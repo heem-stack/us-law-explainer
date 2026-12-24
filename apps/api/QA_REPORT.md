@@ -116,3 +116,33 @@ type annotations, and the B008 `Depends()`-in-default-argument hits, are
 both false positives against idiomatic, working SQLAlchemy 2.0 / FastAPI
 patterns — verified by the fact that relationship traversal and dependency
 injection both work correctly in the test suite).
+
+## Addendum: deployment-readiness (apps/api was never deployed anywhere reachable)
+
+A project-wide finding surfaced that `usalawexplained.com` renders
+hardcoded mock data because `apps/api` has never been deployed, so
+`apps/web` has nothing real to call. In response:
+
+- **Found a real gap**: there was no CORS configuration at all. Even once
+  deployed, every browser request from the deployed frontend's origin
+  would have been silently blocked — indistinguishable from "the API is
+  down" from the frontend's point of view. Fixed: configurable
+  `API_ALLOWED_ORIGINS` + `CORSMiddleware`, restricted to `GET` (the only
+  method this API exposes). Verified both that an allowed origin gets a
+  CORS header back and a disallowed one doesn't.
+- **Added a `Dockerfile`** and `.dockerignore`, then built and ran the
+  actual image end-to-end — a real container, on a real Docker network,
+  talking to the real Postgres+pgvector container over the network (not
+  localhost), exercised with real `curl` HTTP requests (not the in-process
+  `TestClient`): `/health`, `/jurisdictions`, and a citation search all
+  returned correct data. `alembic upgrade head` (the image's boot command)
+  correctly no-opped against an already-current database, confirming it's
+  safe to run on every deploy.
+- **Documented the deployment path** in `DEPLOYMENT.md`: container-host
+  options (Fly.io/Railway), managed-Postgres options with pgvector support
+  (Supabase/Neon), the required env vars, and deploy steps. Checked (read
+  only, via this environment's Supabase MCP connector) whether a Supabase
+  project already exists for this app — it doesn't; the account has ~9
+  unrelated projects. Did not create one, or provision any other cloud
+  resource — that's a real, billable/account-affecting action outside
+  this QA pass's remit, left for the team to decide and execute.

@@ -57,13 +57,24 @@ def run_batch(
     sections = sections_needing_drafting(db)
     if limit is not None:
         sections = sections[:limit]
+    # Read each section's id/raw_text/citation into plain values right here,
+    # right after the query, instead of keeping the ORM objects around and
+    # re-reading their attributes later in the loop. Session.commit() (used
+    # per row below) expires every object the session has loaded by default,
+    # so by the second iteration `version.raw_text` would otherwise trigger
+    # a fresh SELECT to re-fetch it -- which hit the same dropped-pooled-
+    # connection problem as the INSERT itself in the real full run, but
+    # outside the INSERT's own retry handling below.
+    plain_sections = [
+        (version.id, version.raw_text, citation) for version, citation in sections
+    ]
 
     results: list[BatchRowResult] = []
-    for version, citation in sections:
+    for version_id, raw_text, citation in plain_sections:
         try:
-            draft = draft_plain_language_summary(version.raw_text, model=model)
+            draft = draft_plain_language_summary(raw_text, model=model)
         except DraftingError as exc:
-            results.append(BatchRowResult(statute_version_id=str(version.id), error=str(exc)))
+            results.append(BatchRowResult(statute_version_id=str(version_id), error=str(exc)))
             continue
 
         # Neon's pooled endpoint (.env's "-pooler" host) has closed the
@@ -77,7 +88,7 @@ def run_batch(
         # retry here costs nothing beyond a fresh INSERT.
         for attempt in range(1, MAX_COMMIT_ATTEMPTS + 1):
             row = PlainLanguageSummary(
-                statute_version_id=version.id,
+                statute_version_id=version_id,
                 summary_text=draft.summary_text,
                 reading_grade_level=draft.reading_grade_level,
                 model_used=draft.model_used,
@@ -100,7 +111,7 @@ def run_batch(
 
         results.append(
             BatchRowResult(
-                statute_version_id=str(version.id),
+                statute_version_id=str(version_id),
                 citation=citation,
                 reading_grade_level=draft.reading_grade_level,
                 in_band=draft.in_band,

@@ -97,6 +97,39 @@ def test_no_sections_needing_drafting_returns_empty(db, monkeypatch):
     assert results == []
 
 
+def test_only_queries_statute_version_once_even_with_commits_in_between(db, monkeypatch):
+    """Regression test: the real full run crashed a third time with
+    draft_plain_language_summary(version.raw_text, ...) itself raising
+    OperationalError -- not the INSERT. Session.commit() (used per row)
+    expires every loaded object by default, so touching a second section's
+    .raw_text after the first section's commit silently re-queried the DB,
+    outside the commit retry's try/except. run_batch must read each
+    section's id/raw_text/citation into plain values up front, once, so it
+    never needs the DB again for a section it already has in hand."""
+    monkeypatch.setattr(batch, "draft_plain_language_summary", _fake_draft)
+    node_a = make_code_node(db, citation="1 U.S.C. § 1")
+    make_statute_version(db, node_a, source_hash="a")
+    node_b = make_code_node(db, citation="2 U.S.C. § 2")
+    make_statute_version(db, node_b, source_hash="b")
+    db.commit()
+
+    original_execute = db.execute
+    select_count = {"statute_version": 0}
+
+    def counting_execute(statement, *args, **kwargs):
+        if "FROM statute_version" in str(statement):
+            select_count["statute_version"] += 1
+        return original_execute(statement, *args, **kwargs)
+
+    monkeypatch.setattr(db, "execute", counting_execute)
+
+    results = batch.run_batch(db, dry_run=False)
+
+    assert len(results) == 2
+    assert all(r.error is None for r in results)
+    assert select_count["statute_version"] == 1
+
+
 def test_retries_commit_once_on_dropped_connection_then_succeeds(db, monkeypatch):
     monkeypatch.setattr(batch, "draft_plain_language_summary", _fake_draft)
     monkeypatch.setattr(batch.time, "sleep", lambda seconds: None)

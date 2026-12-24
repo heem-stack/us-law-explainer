@@ -56,6 +56,47 @@ CA+TX code_node count: 4 (unchanged from before this ingestion)
   ingestion-run date, confirming the per-node effective-date fix (see
   QA_REPORT.md) is correct end-to-end against real data, not just in tests.
 
+## 2026-12-24: text-normalization correction (same-day follow-up)
+
+A web-frontend data-quality report flagged a search snippet containing a
+literal two-character `\n` instead of a real line break. Traced to the
+source: the live NY Senate API's own `text` field contains literal
+backslash+n sequences in place of real line breaks (confirmed directly
+against PEN § 40.00 immediately after `json.loads()`, before this client's
+own code touches it: `chr(10) in text` is `False`, `chr(92)+"n" in text` is
+`True`) -- not a round-trip bug introduced by this pipeline's own string
+handling (ruled out explicitly after the federal ingestion workstream
+independently checked and ruled out its own parsers).
+
+Fixed with `_normalize_text()` in `sources/ny/client.py`, applied to every
+section's raw_text before storage. Re-ran the ingestion to correct the
+already-live data:
+
+```
+Load result: {'nodes_created': 0, 'nodes_reused': 1000,
+              'versions_inserted': 1000, 'versions_unchanged': 0}
+```
+
+0 `code_node` rows touched (structure unchanged); all 1000
+`statute_version` rows got a corrected replacement, with the old
+(unnormalized) rows closed out via `end_date` rather than deleted, per
+spec §7's versioning design -- full history preserved, nothing destroyed.
+
+**Verification caveat worth recording:** an initial verification query
+used SQL `LIKE '%' || chr(92) || 'n%'` to check for remaining literal
+backslash-n sequences and found a suspicious 977/1000 "still affected" --
+this was a false positive from Postgres's `LIKE` operator treating
+backslash as its *own* default pattern-escape character (so the pattern
+was effectively searching for "contains the letter n," not "contains a
+literal backslash followed by n"). Re-checked correctly with a Python-level
+substring search (`chr(92)+"n" in text`, fetched via a plain `SELECT` with
+no `LIKE`): **0 of 1000** current rows contain the artifact. Re-verified
+against the live production API (`/statute/{id}` for NY Penal § 5.00) --
+real line breaks, no literal `\n`. The federal ingestion workstream had
+already flagged this exact `LIKE`-escaping pitfall from its own
+verification work; good thing to remember for any future check of this
+kind.
+
 ## Bug found and fixed during this ingestion
 
 The real NY Senate API serializes a node's child-document collection as

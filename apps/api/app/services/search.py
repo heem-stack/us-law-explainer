@@ -10,11 +10,11 @@ import uuid
 from dataclasses import dataclass
 
 from sqlalchemy import text
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
-from app.models import CodeNode, StatuteVersion
+from app.models import StatuteVersion
 from app.services.embeddings import embed_query
-from app.services.statutes import get_reviewed_summary
+from app.services.statutes import get_reviewed_summaries_by_version_ids
 
 RRF_K = 60
 CANDIDATE_LIMIT = 50
@@ -133,21 +133,38 @@ def hybrid_search(
     citation_hits = _citation_ranked(db, query, CANDIDATE_LIMIT, jurisdiction_id)
     semantic_hits = _semantic_ranked(db, query, CANDIDATE_LIMIT, jurisdiction_id)
     fused = reciprocal_rank_fusion(keyword_hits, citation_hits, semantic_hits)[:limit]
+    fused_ids = [statute_version_id for statute_version_id, _ in fused]
+
+    # Batch-fetch everything needed for the final `limit` results in a
+    # fixed small number of queries, instead of one-query-per-result (a
+    # 20-result search previously issued ~60 extra round trips on top of
+    # the 3 candidate-list queries -- found to be the dominant cost of a
+    # /search request in a production latency investigation, far more
+    # than the candidate queries themselves).
+    statute_versions = (
+        db.query(StatuteVersion)
+        .options(joinedload(StatuteVersion.code_node))
+        .filter(StatuteVersion.id.in_(fused_ids))
+        .all()
+        if fused_ids
+        else []
+    )
+    versions_by_id = {sv.id: sv for sv in statute_versions}
+
+    # Single enforcement-filtered batch query, reusing the same
+    # human_reviewed predicate as app/services/statutes.get_reviewed_summary
+    # -- still exactly one place deciding whether a summary is fit to show,
+    # just batched rather than one query per result.
+    reviewed_summaries_by_version = get_reviewed_summaries_by_version_ids(db, fused_ids)
 
     results = []
     for statute_version_id, score in fused:
-        sv = db.get(StatuteVersion, statute_version_id)
+        sv = versions_by_id.get(statute_version_id)
         if sv is None:
             continue
-        code_node = db.get(CodeNode, sv.code_node_id)
+        code_node = sv.code_node
         snippet = sv.raw_text[:280].rstrip() + ("..." if len(sv.raw_text) > 280 else "")
-
-        # Reuse the single enforcement-filtered query from
-        # app/services/statutes.py rather than re-implementing the filter
-        # here -- two independent copies of a human_reviewed check is
-        # exactly the kind of divergence risk that could silently become a
-        # bypass if one copy is fixed and the other isn't.
-        reviewed_summary = get_reviewed_summary(db, sv.id)
+        reviewed_summary = reviewed_summaries_by_version.get(sv.id)
 
         results.append(
             {

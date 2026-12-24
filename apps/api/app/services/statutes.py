@@ -39,6 +39,40 @@ def get_reviewed_summary(db: Session, statute_version_id: uuid.UUID) -> PlainLan
     )
 
 
+def get_reviewed_summaries_by_version_ids(
+    db: Session, statute_version_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, PlainLanguageSummary]:
+    """Batched form of get_reviewed_summary for callers (search) that need
+    the reviewed summary for many statute versions at once -- same HARD
+    RULE (human_reviewed = true only), applied once in a single query
+    instead of one query per statute version, to avoid an N+1 query
+    pattern that measured as the dominant cost of a /search request (found
+    during a production latency investigation: 63 queries for a 20-result
+    search, ~3-4s even against a local, same-host database -- this
+    multiplies badly once the database isn't co-located with the API)."""
+    if not statute_version_ids:
+        return {}
+    rows = (
+        db.query(PlainLanguageSummary)
+        .filter(
+            PlainLanguageSummary.statute_version_id.in_(statute_version_ids),
+            PlainLanguageSummary.human_reviewed.is_(True),
+        )
+        .order_by(
+            PlainLanguageSummary.statute_version_id,
+            PlainLanguageSummary.reviewed_at.desc().nullslast(),
+        )
+        .all()
+    )
+    by_version: dict[uuid.UUID, PlainLanguageSummary] = {}
+    for row in rows:
+        # Rows arrive grouped by statute_version_id, newest reviewed_at
+        # first within each group -- keep only the first (most recent) per
+        # version, matching get_reviewed_summary's single-row behavior.
+        by_version.setdefault(row.statute_version_id, row)
+    return by_version
+
+
 def get_verified_judicial_treatment(db: Session, statute_version_id: uuid.UUID) -> list[CaseStatuteImpact]:
     """HARD RULE: only verification_status = 'human_verified' rows are ever
     returned -- this is what lets a statute be simultaneously 'on the books'

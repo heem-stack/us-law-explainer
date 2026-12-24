@@ -20,17 +20,65 @@ function looksLikeLocalLawQuery(query: string): boolean {
   return LOCAL_LAW_HINTS.some((hint) => q.includes(hint));
 }
 
+const STOP_WORDS = new Set([
+  "a", "an", "the", "is", "are", "do", "does", "did", "can", "i", "my", "me", "to", "of", "in",
+  "on", "for", "and", "or", "what", "how", "when", "where", "about", "have", "has", "had", "will",
+  "would", "should", "must", "shall", "that", "this", "it", "be", "you", "your",
+]);
+
+function searchTokens(query: string): string[] {
+  return query
+    .toLowerCase()
+    .split(/[^a-z0-9§.]+/i)
+    .filter((t) => t.length > 1 && !STOP_WORDS.has(t));
+}
+
+function searchableText(statute: StatuteDetail): string {
+  return [
+    statute.heading,
+    statute.citation,
+    statute.snippet,
+    statute.plainLanguageSummary,
+    statute.originalText,
+    statute.jurisdiction.name,
+    ...statute.topics,
+  ]
+    .join(" ")
+    .toLowerCase();
+}
+
+/**
+ * Hybrid keyword + natural-language matching, approximated for mock data:
+ * a real exact-citation or substring match always counts, and otherwise a
+ * statute matches if a meaningful share of the query's significant words
+ * appear anywhere in its searchable text — so a natural-language question
+ * like "can police search my car?" matches on "police"/"search"/"car"
+ * rather than requiring the literal phrase, the way the real hybrid
+ * (tsvector + pgvector) search in docs/mvp-tech-spec.md §5 would.
+ */
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Whole-word match, so a short token like "go" doesn't match inside "goods". */
+function containsWord(haystack: string, token: string): boolean {
+  return new RegExp(`\\b${escapeRegExp(token)}\\b`, "i").test(haystack);
+}
+
 function matchesQuery(statute: StatuteDetail, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
-  return (
-    statute.heading.toLowerCase().includes(q) ||
-    statute.citation.toLowerCase().includes(q) ||
-    statute.snippet.toLowerCase().includes(q) ||
-    statute.plainLanguageSummary.toLowerCase().includes(q) ||
-    statute.jurisdiction.name.toLowerCase().includes(q) ||
-    statute.topics.some((t) => t.toLowerCase().includes(q))
-  );
+
+  const haystack = searchableText(statute);
+  if (haystack.includes(q)) return true;
+
+  const tokens = searchTokens(query);
+  if (tokens.length === 0) return false;
+
+  const matchedTokens = tokens.filter((t) => containsWord(haystack, t));
+  // Require at least one real match, and (for multi-word queries) that
+  // it's not just a single incidental word overlapping.
+  return tokens.length === 1 ? matchedTokens.length === 1 : matchedTokens.length >= 2;
 }
 
 export const mockApiClient: LawExplainerApiClient = {

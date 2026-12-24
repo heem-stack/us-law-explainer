@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { apiClient } from "@/lib/api/client";
 import type { Topic } from "@/lib/api/types";
 import { SearchBar } from "@/components/SearchBar";
@@ -53,9 +54,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             {results.length === 0 ? (
               <p className="mt-4 text-slate-700">
                 No statutes matched that search in our sample data yet. Try a different word, or browse by{" "}
-                <a href="/" className="text-blue-700 underline underline-offset-2">
+                <Link href="/" className="text-blue-700 underline underline-offset-2">
                   jurisdiction or topic
-                </a>
+                </Link>
                 .
               </p>
             ) : (

@@ -2,8 +2,12 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Cache Components (Next 16's new default caching model) requires every
+  // dynamic data access to be explicitly wrapped in Suspense or "use cache".
+  // Left off for now since this app reads from an in-memory mock API
+  // client (see src/lib/api/client.ts) rather than a real cached data
+  // source — revisit once apps/api is live and real caching semantics
+  // matter.
   turbopack: {
     rules: {
       "*.css": {

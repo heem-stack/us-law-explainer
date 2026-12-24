@@ -91,5 +91,6 @@ export const US_REGIONS: Region[] = [
 export const ALL_STATES: StateEntry[] = US_REGIONS.flatMap((r) => r.states);
 
 export function stateNameForCode(code: string): string | undefined {
-  return ALL_STATES.find((s) => s.code === code)?.name;
+  const normalized = code.toUpperCase();
+  return ALL_STATES.find((s) => s.code === normalized)?.name;
 }

@@ -1,0 +1,206 @@
+"""Tests for the actual legal-risk control plane: the hard gates that keep an
+unreviewed AI claim from ever reaching human_reviewed=True or
+verification_status='human_verified' through any path other than the explicit
+human-review action in the relevant router.
+"""
+from datetime import date
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from app.db import get_db
+from app.main import app
+from app.models import Base, CaseStatuteImpact, CodeNode, Jurisdiction, PlainLanguageSummary, StatuteVersion
+from app.services import courtlistener as courtlistener_module
+
+
+@pytest.fixture()
+def db_session(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path}/test.db", connect_args={"check_same_thread": False})
+    Base.metadata.create_all(bind=engine)
+    TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, future=True)
+
+    def override_get_db():
+        db = TestingSessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    session = TestingSessionLocal()
+    yield session
+    session.close()
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture()
+def client():
+    return TestClient(app)
+
+
+def _seed_statute(db_session):
+    j = Jurisdiction(level="federal", name="United States")
+    db_session.add(j)
+    db_session.flush()
+    node = CodeNode(jurisdiction_id=j.id, node_type="section", citation="18 U.S.C. § 1001")
+    db_session.add(node)
+    db_session.flush()
+    statute = StatuteVersion(
+        code_node_id=node.id,
+        effective_date=date(2000, 1, 1),
+        status="active",
+        raw_text="Some statute text.",
+        raw_format="uslm_xml",
+        source_hash="h1",
+    )
+    db_session.add(statute)
+    db_session.commit()
+    return statute
+
+
+def test_unreviewed_summary_cannot_become_reviewed_except_via_approve(db_session, client):
+    statute = _seed_statute(db_session)
+    summary = PlainLanguageSummary(
+        statute_version_id=statute.id,
+        summary_text="A draft summary.",
+        model_used="test-model",
+        human_reviewed=False,
+    )
+    db_session.add(summary)
+    db_session.commit()
+    summary_id = summary.id
+
+    # Queue only ever lists unreviewed rows.
+    resp = client.get("/review/plain-language")
+    assert resp.status_code == 200
+    assert "test-model" in resp.text
+
+    # "save_edit" must never flip human_reviewed.
+    client.post(
+        f"/review/plain-language/{summary_id}",
+        data={"summary_text": "Edited text.", "decision": "save_edit", "reviewed_by": "editor1"},
+    )
+    db_session.expire_all()
+    refreshed = db_session.get(PlainLanguageSummary, summary_id)
+    assert refreshed.human_reviewed is False
+
+    # "reject" must never flip human_reviewed either.
+    client.post(
+        f"/review/plain-language/{summary_id}",
+        data={"summary_text": "Edited text.", "decision": "reject", "reviewed_by": "editor1"},
+    )
+    db_session.expire_all()
+    refreshed = db_session.get(PlainLanguageSummary, summary_id)
+    assert refreshed.human_reviewed is False
+
+    # Only "approve" flips it, and only with a named reviewer.
+    client.post(
+        f"/review/plain-language/{summary_id}",
+        data={"summary_text": "Final approved text.", "decision": "approve", "reviewed_by": "editor1"},
+    )
+    db_session.expire_all()
+    refreshed = db_session.get(PlainLanguageSummary, summary_id)
+    assert refreshed.human_reviewed is True
+    assert refreshed.reviewed_by == "editor1"
+
+    # Approved rows drop out of the unreviewed queue.
+    resp = client.get("/review/plain-language")
+    assert "Nothing waiting for review" in resp.text
+
+
+def test_case_statute_impact_cannot_be_verified_without_citation_confirmation(
+    db_session, client, monkeypatch
+):
+    statute = _seed_statute(db_session)
+    impact = CaseStatuteImpact(
+        statute_version_id=statute.id,
+        case_name="Doe v. Roe",
+        case_citation="000 U.S. 000",
+        court="Supreme Court of the United States",
+        decision_date=date(2020, 1, 1),
+        impact_type="struck_down_in_part",
+        verification_status="ai_candidate",
+    )
+    db_session.add(impact)
+    db_session.commit()
+    impact_id = impact.id
+
+    # No COURTLISTENER_API_TOKEN configured in test settings -> must refuse to verify.
+    resp = client.post(
+        f"/review/legal-status/{impact_id}",
+        data={"decision": "verify", "reviewed_by": "editor1", "notes": ""},
+    )
+    assert resp.status_code == 422
+    db_session.expire_all()
+    refreshed = db_session.get(CaseStatuteImpact, impact_id)
+    assert refreshed.verification_status == "ai_candidate"
+
+    # Even with a token configured, a citation CourtListener cannot confirm must
+    # also refuse to verify -- citation existence is a precondition, not optional.
+    from app.services.courtlistener import CitationLookupResult
+
+    def fake_lookup_not_found(citation_text, *, timeout=10.0):
+        return CitationLookupResult(
+            query=citation_text, found=False, cluster_id=None, case_name=None,
+            absolute_url=None, status="not_found", raw=None,
+        )
+
+    monkeypatch.setattr(courtlistener_module, "lookup_citation", fake_lookup_not_found)
+    monkeypatch.setattr("app.routers.legal_status.lookup_citation", fake_lookup_not_found)
+
+    resp = client.post(
+        f"/review/legal-status/{impact_id}",
+        data={"decision": "verify", "reviewed_by": "editor1", "notes": ""},
+    )
+    assert resp.status_code == 422
+    db_session.expire_all()
+    refreshed = db_session.get(CaseStatuteImpact, impact_id)
+    assert refreshed.verification_status == "ai_candidate"
+
+    # Only once CourtListener confirms the case exists AND a human submits "verify"
+    # does verification_status become human_verified.
+    def fake_lookup_found(citation_text, *, timeout=10.0):
+        return CitationLookupResult(
+            query=citation_text, found=True, cluster_id="12345", case_name="Doe v. Roe",
+            absolute_url="/opinion/12345/doe-v-roe/", status="found", raw=None,
+        )
+
+    monkeypatch.setattr("app.routers.legal_status.lookup_citation", fake_lookup_found)
+
+    resp = client.post(
+        f"/review/legal-status/{impact_id}",
+        data={"decision": "verify", "reviewed_by": "editor1", "notes": "Confirmed holding matches."},
+    )
+    assert resp.status_code in (200, 303)
+    db_session.expire_all()
+    refreshed = db_session.get(CaseStatuteImpact, impact_id)
+    assert refreshed.verification_status == "human_verified"
+    assert refreshed.reviewed_by == "editor1"
+    assert refreshed.courtlistener_id == "12345"
+
+
+def test_reject_sets_rejected_not_human_verified(db_session, client, monkeypatch):
+    statute = _seed_statute(db_session)
+    impact = CaseStatuteImpact(
+        statute_version_id=statute.id,
+        case_name="Fake v. Case",
+        case_citation="999 U.S. 999",
+        court="Supreme Court of the United States",
+        decision_date=date(2021, 1, 1),
+        impact_type="upheld",
+        verification_status="ai_candidate",
+    )
+    db_session.add(impact)
+    db_session.commit()
+    impact_id = impact.id
+
+    client.post(
+        f"/review/legal-status/{impact_id}",
+        data={"decision": "reject", "reviewed_by": "editor1", "notes": "Citation does not exist."},
+    )
+    db_session.expire_all()
+    refreshed = db_session.get(CaseStatuteImpact, impact_id)
+    assert refreshed.verification_status == "rejected"

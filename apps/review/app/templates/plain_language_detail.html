@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Review summary{% endblock %}
+{% block content %}
+<h1>{{ code_node.citation if code_node else statute.id }}</h1>
+<p class="caveat">Legal-information tool only. This summary is a plain-language restatement, not legal advice. It is invisible to end users until you approve it.</p>
+
+<div class="side-by-side">
+  <div class="panel">
+    <h3>Original statute text</h3>
+    <p><small>Status: {{ statute.status }} &middot; effective {{ statute.effective_date }}</small></p>
+    <div>{{ statute.raw_text }}</div>
+  </div>
+  <div class="panel">
+    <h3>LLM-drafted plain-language summary</h3>
+    <p>
+      <strong>Flesch-Kincaid grade (live):</strong> {{ live_grade }}
+      {% if in_band %}<span class="pill ok">in 4-6 band</span>
+      {% else %}<span class="pill warn">outside 4-6 band -- consider rewriting</span>{% endif %}
+      <br/><small>Model: {{ summary.model_used }}</small>
+    </p>
+    <form method="post" action="/review/plain-language/{{ summary.id }}">
+      <textarea name="summary_text">{{ summary.summary_text }}</textarea>
+      <p>
+        <label>Reviewer name: <input type="text" name="reviewed_by" required /></label>
+      </p>
+      <div class="actions">
+        <button type="submit" name="decision" value="save_edit">Save edit (keep in queue)</button>
+        <button type="submit" name="decision" value="approve" class="approve">Approve &amp; publish</button>
+        <button type="submit" name="decision" value="reject" class="reject">Reject</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

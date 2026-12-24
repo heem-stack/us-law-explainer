@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Curated disparity data{% endblock %}
+{% block content %}
+<h1>Curated disparity data</h1>
+<p class="caveat">
+  Hand-curated only. MVP ships no AI-generated disparity claims (mvp-tech-spec.md §6.3). Every row below
+  must be attributed, dated, and scoped to the population studied -- never phrased as this platform's own
+  conclusion.
+</p>
+<p><a href="/review/disparity/new">+ Add a new entry</a></p>
+<table>
+  <thead>
+    <tr><th>Dimension</th><th>Finding</th><th>Source</th><th>Year</th><th>Population studied</th></tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ row.dimension }}</td>
+      <td>{{ row.finding_text }}</td>
+      <td><a href="{{ row.source_url }}" target="_blank" rel="noopener">{{ row.source_name }}</a></td>
+      <td>{{ row.source_year }}</td>
+      <td>{{ row.population_studied }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5">No curated entries yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

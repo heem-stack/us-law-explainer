@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Verify case-statute link{% endblock %}
+{% block content %}
+<h1>{{ code_node.citation if code_node else statute.id }}</h1>
+<p class="caveat">
+  Two separate checks, both required. (1) <strong>Does the case exist?</strong> -- checked automatically
+  below via CourtListener. (2) <strong>Does it actually support this claim?</strong> -- only you can judge
+  that; read the linked opinion before signing off. A real citation attached to a misstated holding is the
+  most common failure mode found in commercial legal-AI tools (17-33% hallucination rate even when citing
+  real cases) -- citation existence alone is NOT proof the claim is correct.
+</p>
+
+<div class="side-by-side">
+  <div class="panel">
+    <h3>Statute text</h3>
+    <p><small>{{ statute.status }} &middot; effective {{ statute.effective_date }}</small></p>
+    <div>{{ statute.raw_text }}</div>
+  </div>
+  <div class="panel">
+    <h3>AI-proposed candidate</h3>
+    <p><strong>Case:</strong> {{ impact.case_name }}</p>
+    <p><strong>Citation:</strong> {{ impact.case_citation }}</p>
+    <p><strong>Court:</strong> {{ impact.court }} &middot; {{ impact.decision_date }}</p>
+    <p><strong>Claimed impact:</strong> <span class="pill warn">{{ impact.impact_type }}</span></p>
+    {% if impact.notes %}<p><strong>Ingestion notes / holding excerpt:</strong> {{ impact.notes }}</p>{% endif %}
+
+    <h4>Step 1 -- Does the case exist? (automated)</h4>
+    {% if citation_check.status == "not_configured" %}
+      <p><span class="pill bad">Not checked</span> {{ citation_check.detail }}</p>
+    {% elif citation_check.status == "found" %}
+      <p><span class="pill ok">Confirmed</span> CourtListener: "{{ citation_check.case_name }}"
+         {% if citation_check.absolute_url %}&mdash; <a href="https://www.courtlistener.com{{ citation_check.absolute_url }}" target="_blank" rel="noopener">read the full opinion &rarr;</a>{% endif %}
+      </p>
+    {% elif citation_check.status == "ambiguous" %}
+      <p><span class="pill warn">Multiple matches</span> -- confirm manually which case this is before relying on it.</p>
+    {% elif citation_check.status == "not_found" %}
+      <p><span class="pill bad">Not found</span> -- this citation does not resolve to a real case. Reject this candidate.</p>
+    {% else %}
+      <p><span class="pill bad">Error checking</span> {{ citation_check.detail or "CourtListener lookup failed." }}</p>
+    {% endif %}
+
+    <h4>Step 2 -- Does the case actually support this claim? (you decide)</h4>
+    <p>Read the opinion above, then confirm or reject.</p>
+
+    <form method="post" action="/review/legal-status/{{ impact.id }}">
+      <p><label>Reviewer name: <input type="text" name="reviewed_by" required /></label></p>
+      <p><label>Notes: <br/><textarea name="notes" style="min-height:4rem">{{ impact.notes or "" }}</textarea></label></p>
+      <div class="actions">
+        <button type="submit" name="decision" value="verify" class="approve">Confirm &amp; mark human_verified</button>
+        <button type="submit" name="decision" value="reject" class="reject">Reject</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,23 +1,105 @@
-# Review & Verification Tooling
+# apps/review -- editorial review tool
 
-Owns the human-in-the-loop control plane described in `docs/mvp-tech-spec.md`
-§6 — this is the most legally load-bearing part of the product.
+Internal admin tool for the US Law Explainer. **Not the public-facing product.**
+This is the legal-risk control plane described in `docs/mvp-tech-spec.md` §6: the
+only place in the system allowed to flip `plain_language_summary.human_reviewed`
+to `true` or `case_statute_impact.verification_status` to `'human_verified'`.
 
-Three pieces:
-1. **Plain-language review queue** — editors review/edit LLM-drafted summaries
-   before `human_reviewed = true` is set.
-2. **Legal-status verification queue** — editors confirm an LLM-proposed
-   `case_statute_impact` row against a CourtListener-verified citation before
-   `verification_status = 'human_verified'` is set. A citation existing is not
-   enough — the editor must confirm the case actually supports the claimed
-   impact (courts have been known to be miscited by legal-AI tools at a
-   17–33% rate even when the citation itself is real).
-3. **Curated disparity-dataset loader** — for MVP, disparity annotations are
-   hand-transcribed from named sources (USSC, Guttmacher, Brennan Center,
-   MAP), never AI-generated. This tool is for editorial staff to add/edit
-   those records with mandatory `source_name`, `source_url`, `source_year`,
-   and `population_studied` fields.
+See `docs/mvp-tech-spec.md` §6/§11 and `docs/research-report.md` for the full
+product context. `app/models.py` mirrors the live schema owned by
+`apps/api/app/models/*` -- see that directory for the actual DDL/migrations.
 
-Nothing from this tool's queues reaches the public API/frontend until an
-editor approves it — enforce this at the database/API layer, not just in
-this tool's own UI.
+## Three queues
+
+1. **Plain-language review** (`/review/plain-language`) -- lists
+   `plain_language_summary` rows with `human_reviewed = false`, shows the
+   original statute text next to the LLM draft and a **from-scratch Flesch-Kincaid
+   grade-level score** (`app/services/flesch_kincaid.py` -- no third-party scoring
+   library), and lets an editor edit/approve/reject. Only "approve" sets
+   `human_reviewed = true`.
+
+2. **Legal-status verification** (`/review/legal-status`) -- lists
+   `case_statute_impact` rows with `verification_status = 'ai_candidate'`, calls
+   the Free Law Project's CourtListener citation-lookup API
+   (`app/services/courtlistener.py`) to confirm the cited case exists, and shows
+   the editor a link to the actual opinion so they can separately judge whether
+   the case supports the claimed `impact_type` -- that second judgment is never
+   automated. A human "verify" action is refused (HTTP 422) unless the citation
+   existence check passes in that same request; only that action sets
+   `verification_status = 'human_verified'`.
+
+3. **Curated disparity loader** (`/review/disparity`) -- a form and a bulk
+   YAML/JSON import for editorial staff to add `demographic_impact_annotation`
+   rows by hand. `source_name`, `source_url`, `source_year`, and
+   `population_studied` are enforced as required at the Pydantic validation
+   layer (`app/schemas.py::DemographicAnnotationCreate`), not merely nullable
+   columns. **No AI-generated disparity claim is ever accepted here** -- there is
+   no code path in this app that writes to this table except a human-submitted
+   form or a human-reviewed import file.
+
+## Running locally
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env            # defaults to a local sqlite file
+python -m seed.seed_data         # creates tables + loads demo data (sqlite only)
+python -m uvicorn app.main:app --reload
+```
+
+Open http://127.0.0.1:8000/review/plain-language.
+
+Point `DATABASE_URL` in `.env` at the real shared Postgres instance (the one
+`apps/api`'s migrations create) to review real ingested data; `app/models.py`
+must never run migrations against it -- `Base.metadata.create_all()` is only
+ever called from `seed/seed_data.py` against a local sqlite file.
+
+## Tests
+
+```bash
+python -m pytest tests/ -v
+```
+
+`tests/test_gates.py` is the most important file in this app: it asserts, against
+a real FastAPI app and a real (sqlite) database, that there is no code path other
+than the explicit human-review action that can set `human_reviewed = true` or
+`verification_status = 'human_verified'` -- including that a "save edit" or
+"reject" action never flips either flag, and that "verify" is refused whenever
+CourtListener cannot confirm the citation exists (whether because no API token is
+configured or because the lookup itself returns not-found).
+
+## LLM call instrumentation
+
+`app/services/llm_tracing.py` wraps LLM-drafting calls with LangSmith's
+`@traceable` decorator (see `app/services/llm_drafting.py` for the reference
+shape an ingestion pipeline should copy) so the team can trace/debug the
+drafting pipeline later. Tracing is strictly opt-in (`LANGSMITH_TRACING=true`
+in `.env`) and a soft dependency: if langsmith isn't installed or configured,
+drafting functions run exactly as if undecorated. Tracing is never load-bearing
+for the safety gate -- that gate is the `human_reviewed` /
+`verification_status` columns, enforced in `app/routers/*.py` and (per
+`mvp-tech-spec.md` §8) independently again at the public API layer.
+
+## Visual design
+
+`docs/design-system.md` (owned by the design-strategy workstream) governs the
+visual language for any UI surface in this app. The current templates in
+`app/templates/` are plain, functional HTML/CSS and have **not yet** been
+brought into line with that doc -- notably: no AI-chatbot visual language
+(no sparkle icons, gradients, chat-bubble metaphors, or "AI" framing in
+labels -- this should read as a plain review/moderation queue), no emojis,
+and the end-user legal-status badge colors (green/gray/red, §3.3) must not be
+reused for this tool's own `ai_candidate`/`human_verified`/`rejected` states --
+use the neutral palette + accent blue (§3.1) and a distinct treatment here
+instead. Destructive actions (the "Reject" buttons) should use the outline-red
+treatment from §6.1, not solid-filled red. This is a follow-up pass, not yet done.
+
+## Known gaps / follow-up work
+
+CourtListener's free tier is 125 req/day, far too low for bulk use, so the
+"re-check at sign-off time" behavior in `app/routers/legal_status.py` will
+need either a Free Law Project membership/commercial agreement or a caching
+layer before this scales past a handful of reviews per day. The
+`case_statute_impact` schema also has no dedicated field for a verbatim
+holding excerpt -- the detail page links out to the live opinion instead,
+which is a weaker UI than pasting the holding text inline; worth adding a
+column for that if ingestion can supply it.

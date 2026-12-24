@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>{% block title %}US Law Explainer -- Review{% endblock %}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; color: #1a1a1a; }
+    header { background: #1a1a1a; color: #fff; padding: 0.75rem 1.5rem; display: flex; gap: 1.5rem; align-items: center; }
+    header a { color: #fff; text-decoration: none; font-size: 0.95rem; }
+    header a.brand { font-weight: 700; margin-right: 1rem; }
+    header .banner { margin-left: auto; font-size: 0.8rem; color: #ffd27a; }
+    main { padding: 1.5rem; max-width: 1100px; margin: 0 auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid #ddd; vertical-align: top; }
+    th { background: #f3f3f3; }
+    .pill { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+    .pill.ok { background: #d7f3df; color: #1c6b34; }
+    .pill.warn { background: #fde7c7; color: #8a5a00; }
+    .pill.bad { background: #fbd8d8; color: #9a1f1f; }
+    .side-by-side { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin: 1rem 0; }
+    .panel { border: 1px solid #ddd; border-radius: 6px; padding: 1rem; background: #fafafa; }
+    textarea { width: 100%; min-height: 10rem; font-family: inherit; font-size: 0.95rem; }
+    .actions { display: flex; gap: 0.5rem; margin-top: 1rem; }
+    button { padding: 0.5rem 1rem; border-radius: 4px; border: 1px solid #333; background: #fff; cursor: pointer; }
+    button.approve { background: #1c6b34; color: #fff; border-color: #1c6b34; }
+    button.reject { background: #9a1f1f; color: #fff; border-color: #9a1f1f; }
+    .caveat { font-size: 0.85rem; color: #555; border-left: 3px solid #999; padding-left: 0.75rem; margin: 0.5rem 0; }
+    code { background: #eee; padding: 0.1rem 0.3rem; border-radius: 3px; }
+    form.inline { display: inline; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">US Law Explainer</a>
+    <a href="/review/plain-language">Plain-language queue</a>
+    <a href="/review/legal-status">Legal-status queue</a>
+    <a href="/review/disparity">Disparity data</a>
+    <span class="banner">Internal editorial tool -- legal information, not legal advice. Nothing here is public until a human approves it.</span>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

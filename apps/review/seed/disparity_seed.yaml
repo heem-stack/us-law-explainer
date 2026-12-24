@@ -1,0 +1,66 @@
+# Demonstration entries for the curated disparity loader (mvp-tech-spec.md §6.3).
+# Every entry is hand-transcribed from a named, dated, published source -- none is
+# AI-generated, per the MVP rule that disparity claims are curated, not generated.
+# Sources are drawn from docs/research-report.md ("US laws rights explainer app.md").
+entries:
+  - dimension: race
+    finding_text: >
+      A 2023 multivariate regression analysis by the U.S. Sentencing Commission found
+      that, among federal offenders, Black male defendants received prison sentences
+      that were, on average, 13.4% longer than those of white male defendants in
+      cases the Commission classified as comparable. The Commission's own report is
+      explicit that this analysis "cannot explain why the observed differences in
+      sentencing outcomes exist, but can only show that they exist" -- it is
+      presented here as an association documented by the Commission, not as a claim
+      about this platform's own opinion of why it occurs.
+    source_name: U.S. Sentencing Commission
+    source_url: https://www.ussc.gov/research/research-reports/2023-demographic-differences-federal-sentencing
+    source_year: 2023
+    population_studied: Federal offenders sentenced under the U.S. Sentencing Guidelines, comparable-case subset (per USSC's own regression methodology).
+    added_by: review-workstream-seed
+
+  - dimension: geography
+    finding_text: >
+      Guttmacher Institute reporting identifies roughly 10 U.S. states that still
+      have pre-Roe abortion bans on their books that are not currently being
+      enforced following Dobbs v. Jackson Women's Health Organization (2022) --
+      a "zombie law" pattern, since the underlying statute was never repealed and
+      could become enforceable again if current case law changes. NOTE: this
+      specific count was sourced in our research pass only through secondary
+      reporting, not Guttmacher's primary dataset directly, and should be
+      independently re-verified against Guttmacher's live state policy tracker
+      before being treated as authoritative in production.
+    source_name: Guttmacher Institute (state abortion policy tracking)
+    source_url: https://www.guttmacher.org/state-policy
+    source_year: 2024
+    population_studied: State-level abortion statutes, pre-Roe-era bans specifically, as tracked by Guttmacher's state policy team.
+    added_by: review-workstream-seed
+
+  - dimension: geography
+    finding_text: >
+      The Brennan Center for Justice maintains a state-by-state map of felony
+      disenfranchisement law, tracking which states permanently or temporarily bar
+      people with felony convictions from voting, and under what conditions voting
+      rights are restored. States vary widely, from automatic restoration upon
+      release to permanent disenfranchisement absent a governor's individual
+      clemency.
+    source_name: Brennan Center for Justice (felony disenfranchisement map)
+    source_url: https://www.brennancenter.org/our-work/research-reports/felony-disenfranchisement-laws-map
+    source_year: 2024
+    population_studied: Adults with felony convictions, by state of residence/conviction.
+    added_by: review-workstream-seed
+
+  - dimension: gender
+    finding_text: >
+      The Movement Advancement Project (MAP) scores each state across more than 50
+      laws in seven categories relevant to LGBTQ people (including sexual
+      orientation and gender identity as separate, parallel tracks), assigning
+      weighted point values and sorting states into five tiers -- High, Medium,
+      Fair, Low, and Negative -- by the percentage of total possible points
+      achieved. A state's tier reflects its codified legal landscape as of MAP's
+      methodology, not this platform's own assessment of fairness.
+    source_name: Movement Advancement Project (LGBTQ Equality Maps methodology)
+    source_url: https://mapresearch.org/about/methodology/equality/
+    source_year: 2024
+    population_studied: LGBTQ residents, scored per state across sexual-orientation and gender-identity law categories separately.
+    added_by: review-workstream-seed

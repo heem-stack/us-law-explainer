@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Legal-status verification queue{% endblock %}
+{% block content %}
+<h1>Legal-status verification queue</h1>
+<p>{{ items|length }} AI-proposed candidate(s) awaiting verification. None of these are visible to end users yet
+   -- "struck down" badges only ship for <code>verification_status = 'human_verified'</code> rows.</p>
+<table>
+  <thead>
+    <tr><th>Statute</th><th>Proposed case</th><th>Claimed impact</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for row in items %}
+    <tr>
+      <td>{{ row.code_node.citation if row.code_node else row.statute.id }}</td>
+      <td>{{ row.impact.case_name }}<br/><small>{{ row.impact.case_citation }}</small></td>
+      <td><span class="pill warn">{{ row.impact.impact_type }}</span></td>
+      <td><a href="/review/legal-status/{{ row.impact.id }}">Review &rarr;</a></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4">Nothing waiting for review.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

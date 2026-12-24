@@ -67,8 +67,15 @@ def _collect_documents(*, live: bool, sources: tuple[str, ...], fr_date: date) -
 
     if "ecfr" in sources:
         if live:
-            ecfr_xml = fetch_part_xml(1, "1", date.today().isoformat())
-            ecfr_as_of = date.today()
+            # eCFR doesn't always have a snapshot for the literal current
+            # date (confirmed: a live request for "today" 404ed when that
+            # day's rendering wasn't published yet) -- ask the API what it
+            # actually has instead of assuming "today" works.
+            from federal_ingestion.sources.ecfr.client import fetch_titles
+
+            title_info = next(t for t in fetch_titles() if t["number"] == 1)
+            ecfr_as_of = date.fromisoformat(title_info["up_to_date_as_of"])
+            ecfr_xml = fetch_part_xml(1, "1", ecfr_as_of.isoformat())
         else:
             ecfr_xml = (FIXTURES / "ecfr_title1_part1.xml").read_bytes()
             ecfr_as_of = date(2026, 12, 22)

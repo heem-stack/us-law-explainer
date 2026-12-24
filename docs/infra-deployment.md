@@ -85,3 +85,15 @@ DNSSEC); it does not carry over automatically.
 - CI for the Python workstreams (apps/api, apps/ingestion/*, apps/review) —
   GitHub Actions is the natural default given GitHub is already the source
   host, but nothing is configured yet.
+
+## Launch gates (must resolve before any public-reachable deployment)
+
+- **apps/review has zero authentication/authorization.** Anyone with network
+  access to it could invoke the human-review approval endpoints. Fine as
+  long as it's never deployed anywhere reachable beyond trusted operators
+  (e.g. localhost/VPN-only); **not** fine for any public or semi-public
+  deployment. Add real auth (even a simple shared-secret/basic-auth layer
+  at minimum) before apps/review is ever exposed beyond that.
+- Outside counsel review of the UPL and defamation-adjacent risk areas
+  (already flagged in `docs/mvp-tech-spec.md` §11) — unresolved, and more
+  urgent once real (non-mock) data goes live.

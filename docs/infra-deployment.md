@@ -39,20 +39,22 @@ fails — that's expected and not a sign anything else is broken.
 
 ## DNS / custom domain: usalawexplained.com
 
-The domain is registered and currently DNS-managed at Squarespace, **not yet
-on Cloudflare**. Pointing it at this app means either:
-1. Moving the zone to Cloudflare (change nameservers at Squarespace to
-   Cloudflare's), which gives full Cloudflare features (WAF, caching) but
-   is a bigger, less-easily-reversed change, or
-2. Adding a CNAME at Squarespace's existing DNS pointing a subdomain (or the
-   apex, if Squarespace supports ALIAS/ANAME) at
-   `us-law-explainer.pages.dev`, which is lower-risk but loses some
-   Cloudflare features.
+Done. The zone was added to Cloudflare and Squarespace's nameservers were
+switched to Cloudflare's (`koa.ns.cloudflare.com`, `novalee.ns.cloudflare.com`)
+on 2026-12-24. DNSSEC was disabled at Squarespace to allow the nameserver
+change (standard for this kind of migration) — **re-enable DNSSEC on the
+Cloudflare side** (Cloudflare dashboard → DNS → Settings → DNSSEC) once the
+zone shows `active`; it does not carry over automatically.
 
-**Not done yet, deliberately** — there's nothing worth serving at this
-domain until the frontend actually builds and deploys successfully, and a
-nameserver change during active early development adds propagation-delay
-risk for no present benefit. Revisit once Pages is building green.
+- `usalawexplained.com` and `www.usalawexplained.com` both have proxied
+  CNAME records pointing at `us-law-explainer.pages.dev`
+- Both are registered as custom domains on the Cloudflare Pages project
+  (status `initializing` until nameserver propagation completes and
+  Cloudflare issues the certificate — can take up to 48 hours per
+  Squarespace's own estimate, often much faster)
+- **The frontend isn't actually deployable yet** (see the Next.js adapter
+  gap above), so the domain will show an error page until that's resolved
+  and a build succeeds — expected, not a sign anything here is broken.
 
 ## What's NOT yet decided
 

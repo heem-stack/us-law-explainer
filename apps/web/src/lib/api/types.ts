@@ -106,8 +106,27 @@ export interface SearchResult {
   results: StatuteSummary[];
 }
 
+/**
+ * One node of a jurisdiction's hierarchical code tree (title/chapter/
+ * section), per `GET /jurisdiction/:id/code` (docs/mvp-tech-spec.md §8).
+ * Used for browsing a jurisdiction with no search text — e.g. clicking a
+ * state on the home page — which is a different operation from `search`:
+ * there's no query to rank against, so the backend returns the real code
+ * structure instead of ranked StatuteSummary hits.
+ */
+export interface CodeTreeNode {
+  id: string;
+  nodeType: string;
+  citation: string;
+  heading: string;
+  sortOrder: number | null;
+  children: CodeTreeNode[];
+}
+
 export interface LawExplainerApiClient {
   search(query: string, filters?: { jurisdictionId?: string; topic?: Topic }): Promise<SearchResult>;
   getJurisdictions(): Promise<Jurisdiction[]>;
   getStatute(id: string): Promise<StatuteDetail | null>;
+  /** Browse a jurisdiction's full code tree — no search text involved. */
+  getJurisdictionCode(jurisdictionId: string): Promise<CodeTreeNode[]>;
 }

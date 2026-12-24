@@ -1,4 +1,4 @@
-import type { LawExplainerApiClient, SearchResult, StatuteDetail, Topic } from "./types";
+import type { CodeTreeNode, LawExplainerApiClient, SearchResult, StatuteDetail, Topic } from "./types";
 import { MOCK_STATUTES, MOCK_JURISDICTIONS } from "./mock-data";
 
 /** Fake network latency so loading states are exercised like the real API. */
@@ -114,5 +114,23 @@ export const mockApiClient: LawExplainerApiClient = {
   async getStatute(id) {
     const statute = MOCK_STATUTES.find((s) => s.id === id) ?? null;
     return delay(statute);
+  },
+
+  async getJurisdictionCode(jurisdictionId) {
+    // Approximates the real /jurisdiction/:id/code tree shape with a flat
+    // list of leaf nodes (one per mock statute in that jurisdiction) --
+    // enough to exercise the browse UI against mock data without a real
+    // multi-level code hierarchy to mirror.
+    const nodes: CodeTreeNode[] = MOCK_STATUTES.filter((s) => s.jurisdiction.id === jurisdictionId).map(
+      (s, i) => ({
+        id: s.id,
+        nodeType: "section",
+        citation: s.citation,
+        heading: s.heading,
+        sortOrder: i,
+        children: [],
+      }),
+    );
+    return delay(nodes);
   },
 };

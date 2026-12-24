@@ -1,11 +1,10 @@
 import type {
   CaseImpact,
+  CodeTreeNode,
   DisparityFinding,
   Jurisdiction,
   LawExplainerApiClient,
   LegalStatus,
-  SearchResult,
-  StatuteDetail,
   StatuteSummary,
   Topic,
 } from "./types";
@@ -130,6 +129,26 @@ interface ApiStatuteDetail {
   demographic_impact_annotations: ApiDemographicAnnotation[];
 }
 
+interface ApiCodeTreeNode {
+  id: string;
+  node_type: string;
+  citation: string;
+  heading: string;
+  sort_order: number | null;
+  children: ApiCodeTreeNode[];
+}
+
+function toCodeTreeNode(n: ApiCodeTreeNode): CodeTreeNode {
+  return {
+    id: n.id,
+    nodeType: n.node_type,
+    citation: n.citation,
+    heading: n.heading,
+    sortOrder: n.sort_order,
+    children: n.children.map(toCodeTreeNode),
+  };
+}
+
 function toJurisdictionStub(id: string): Jurisdiction {
   // /search doesn't embed the full jurisdiction object, only its id -- this
   // stub is replaced with the real jurisdiction by callers that already
@@ -186,6 +205,18 @@ function toDisparityFinding(a: ApiDemographicAnnotation): DisparityFinding {
 
 export const realApiClient: LawExplainerApiClient = {
   async search(query, filters) {
+    // GET /search requires q with min_length=1 (app/routes/search.py) and
+    // 422s on empty/missing q -- a real search always has text to search
+    // for. A jurisdiction/topic click with no text is a *browse*, not a
+    // search (see getJurisdictionCode), so this must never be reached with
+    // an empty query; guarded here too so a caller mistake degrades to an
+    // empty result instead of an uncaught fetch error crashing the page.
+    if (!query.trim()) {
+      return { query, isLocalLawQuery: false, results: [] };
+    }
+    // Note: /search does not yet accept jurisdiction/topic filter params
+    // (see app/routes/search.py) -- these are included for forward
+    // compatibility but are currently ignored server-side.
     const params = new URLSearchParams({ q: query });
     if (filters?.jurisdictionId) params.set("jurisdiction", filters.jurisdictionId);
     if (filters?.topic) params.set("topic", filters.topic);
@@ -238,5 +269,10 @@ export const realApiClient: LawExplainerApiClient = {
       effectiveDate: detail.current_version.effective_date,
       disparityFindings: detail.demographic_impact_annotations.map(toDisparityFinding),
     };
+  },
+
+  async getJurisdictionCode(jurisdictionId) {
+    const data = await fetchJson<ApiCodeTreeNode[]>(`/jurisdiction/${jurisdictionId}/code`);
+    return data.map(toCodeTreeNode);
   },
 };

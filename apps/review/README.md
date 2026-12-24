@@ -67,6 +67,14 @@ than the explicit human-review action that can set `human_reviewed = true` or
 CourtListener cannot confirm the citation exists (whether because no API token is
 configured or because the lookup itself returns not-found).
 
+`tests/test_schema_drift.py` guards the schema mirror described above: it
+statically parses `apps/api/app/models/*.py` with `ast` (no import -- avoids
+both a runtime coupling to apps/api and a `app`-package name collision
+between the two services) and asserts the column set and CHECK-constraint
+enum values match `app/models.py`. It will not catch a column that silently
+changed type without changing name, but it does catch the far more common
+drift: a renamed/added/removed column or a changed enum value.
+
 ## LLM call instrumentation
 
 `app/services/llm_tracing.py` wraps LLM-drafting calls with LangSmith's

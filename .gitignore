@@ -19,3 +19,4 @@ build/
 coverage/
 .pytest_cache/
 *.sqlite3
+*.egg-info/

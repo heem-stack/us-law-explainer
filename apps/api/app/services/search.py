@@ -26,26 +26,32 @@ class RankedHit:
     rank: int  # 1-indexed
 
 
-def _keyword_ranked(db: Session, query: str, limit: int) -> list[RankedHit]:
+def _keyword_ranked(
+    db: Session, query: str, limit: int, jurisdiction_id: uuid.UUID | None
+) -> list[RankedHit]:
     # websearch_to_tsquery (not plainto_tsquery) because it never raises a
     # syntax error on malformed/Google-style user input (quotes, "-exclude",
     # OR) -- the right default for a user-facing search box.
     rows = db.execute(
         text(
             """
-            SELECT id
-            FROM statute_version
-            WHERE search_tsv @@ websearch_to_tsquery('english', :q)
-            ORDER BY ts_rank(search_tsv, websearch_to_tsquery('english', :q)) DESC
+            SELECT sv.id
+            FROM statute_version sv
+            JOIN code_node cn ON cn.id = sv.code_node_id
+            WHERE sv.search_tsv @@ websearch_to_tsquery('english', :q)
+              AND (CAST(:jurisdiction_id AS uuid) IS NULL OR cn.jurisdiction_id = CAST(:jurisdiction_id AS uuid))
+            ORDER BY ts_rank(sv.search_tsv, websearch_to_tsquery('english', :q)) DESC
             LIMIT :limit
             """
         ),
-        {"q": query, "limit": limit},
+        {"q": query, "limit": limit, "jurisdiction_id": jurisdiction_id},
     ).fetchall()
     return [RankedHit(statute_version_id=row[0], rank=i + 1) for i, row in enumerate(rows)]
 
 
-def _citation_ranked(db: Session, query: str, limit: int) -> list[RankedHit]:
+def _citation_ranked(
+    db: Session, query: str, limit: int, jurisdiction_id: uuid.UUID | None
+) -> list[RankedHit]:
     """Exact/substring match against code_node.citation.
 
     Spec §5 requires keyword search to be 'tuned for exact citation lookup
@@ -66,28 +72,33 @@ def _citation_ranked(db: Session, query: str, limit: int) -> list[RankedHit]:
             FROM statute_version sv
             JOIN code_node cn ON cn.id = sv.code_node_id
             WHERE cn.citation ILIKE :pattern ESCAPE '\\'
+              AND (CAST(:jurisdiction_id AS uuid) IS NULL OR cn.jurisdiction_id = CAST(:jurisdiction_id AS uuid))
             ORDER BY (lower(cn.citation) = lower(:q)) DESC, length(cn.citation) ASC
             LIMIT :limit
             """
         ),
-        {"q": query, "pattern": f"%{escaped}%", "limit": limit},
+        {"q": query, "pattern": f"%{escaped}%", "limit": limit, "jurisdiction_id": jurisdiction_id},
     ).fetchall()
     return [RankedHit(statute_version_id=row[0], rank=i + 1) for i, row in enumerate(rows)]
 
 
-def _semantic_ranked(db: Session, query: str, limit: int) -> list[RankedHit]:
+def _semantic_ranked(
+    db: Session, query: str, limit: int, jurisdiction_id: uuid.UUID | None
+) -> list[RankedHit]:
     vector_literal = "[" + ",".join(repr(float(v)) for v in embed_query(query)) + "]"
     rows = db.execute(
         text(
             """
-            SELECT id
-            FROM statute_version
-            WHERE embedding IS NOT NULL
-            ORDER BY embedding <=> (:qvec)::vector
+            SELECT sv.id
+            FROM statute_version sv
+            JOIN code_node cn ON cn.id = sv.code_node_id
+            WHERE sv.embedding IS NOT NULL
+              AND (CAST(:jurisdiction_id AS uuid) IS NULL OR cn.jurisdiction_id = CAST(:jurisdiction_id AS uuid))
+            ORDER BY sv.embedding <=> (:qvec)::vector
             LIMIT :limit
             """
         ),
-        {"qvec": vector_literal, "limit": limit},
+        {"qvec": vector_literal, "limit": limit, "jurisdiction_id": jurisdiction_id},
     ).fetchall()
     return [RankedHit(statute_version_id=row[0], rank=i + 1) for i, row in enumerate(rows)]
 
@@ -104,10 +115,23 @@ def reciprocal_rank_fusion(
     return sorted(scores.items(), key=lambda item: item[1], reverse=True)
 
 
-def hybrid_search(db: Session, query: str, limit: int = 20) -> list[dict]:
-    keyword_hits = _keyword_ranked(db, query, CANDIDATE_LIMIT)
-    citation_hits = _citation_ranked(db, query, CANDIDATE_LIMIT)
-    semantic_hits = _semantic_ranked(db, query, CANDIDATE_LIMIT)
+def hybrid_search(
+    db: Session, query: str, limit: int = 20, jurisdiction_id: uuid.UUID | None = None
+) -> list[dict]:
+    """jurisdiction_id, when given, restricts every candidate list (keyword,
+    citation, semantic) to statutes whose code_node belongs to that
+    jurisdiction -- pushed down into each SQL query rather than filtered
+    after RRF fusion, so the per-list LIMIT and ranking are computed over
+    the correct candidate pool, not over all jurisdictions with results
+    then discarded.
+
+    Previously there was no way to pass a jurisdiction filter into search
+    at all -- the route didn't accept the parameter, so FastAPI silently
+    dropped it if a caller sent one, and "browse California, then search"
+    returned results from every jurisdiction mixed together."""
+    keyword_hits = _keyword_ranked(db, query, CANDIDATE_LIMIT, jurisdiction_id)
+    citation_hits = _citation_ranked(db, query, CANDIDATE_LIMIT, jurisdiction_id)
+    semantic_hits = _semantic_ranked(db, query, CANDIDATE_LIMIT, jurisdiction_id)
     fused = reciprocal_rank_fusion(keyword_hits, citation_hits, semantic_hits)[:limit]
 
     results = []

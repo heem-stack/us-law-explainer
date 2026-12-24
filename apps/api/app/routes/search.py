@@ -1,3 +1,5 @@
+import uuid
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
@@ -12,9 +14,17 @@ router = APIRouter(tags=["search"])
 def search(
     q: str = Query(..., min_length=1, description="Natural-language or citation query"),
     limit: int = Query(20, ge=1, le=100),
+    # alias="jurisdiction" to match apps/web's real API client
+    # (lib/api/real-client.ts sends `?jurisdiction=<uuid>`), not a guessed
+    # name -- a mismatched param name is silently dropped by FastAPI
+    # (unknown query params are ignored, not errored) exactly like the bug
+    # this fixes, so it has to match the real caller's contract exactly.
+    jurisdiction_id: uuid.UUID | None = Query(
+        None, alias="jurisdiction", description="Restrict results to this jurisdiction"
+    ),
     db: Session = Depends(get_db),
 ) -> SearchResponseOut:
-    raw_results = hybrid_search(db, q, limit=limit)
+    raw_results = hybrid_search(db, q, limit=limit, jurisdiction_id=jurisdiction_id)
     results = [
         SearchResultOut(
             statute_version_id=r["statute_version_id"],

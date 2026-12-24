@@ -119,6 +119,46 @@ def test_search_matches_by_citation_even_when_absent_from_raw_text(client, db_se
     assert any(r["citation"] == "18 U.S.C. § 1001" for r in body["results"])
 
 
+def test_search_filters_by_jurisdiction(client, db_session):
+    """Previously /search had no jurisdiction query param at all -- FastAPI
+    silently drops unknown query params rather than erroring, so a
+    jurisdiction filter from the frontend was always a no-op: 'browse
+    California, then search' returned every jurisdiction's results mixed
+    together, mislabeled as being in California. Verified against two real
+    jurisdictions (federal + California) with the same matching phrase in
+    both, so an unfiltered search would return both -- the filtered search
+    must return only the requested jurisdiction's statute."""
+    federal = make_jurisdiction(db_session, level="federal", name="United States")
+    california = make_jurisdiction(db_session, level="state", name="California", abbreviation="CA")
+
+    federal_node = make_code_node(db_session, federal, citation="18 U.S.C. § 3000")
+    make_statute_version(
+        db_session,
+        federal_node,
+        raw_text="a shared distinctive phrase florbnorble appears in both jurisdictions",
+    )
+
+    ca_node = make_code_node(db_session, california, citation="Cal. Penal Code § 400")
+    make_statute_version(
+        db_session,
+        ca_node,
+        raw_text="a shared distinctive phrase florbnorble appears in both jurisdictions",
+    )
+    db_session.commit()
+
+    # Unfiltered: both jurisdictions' statutes match.
+    unfiltered = client.get("/search", params={"q": "florbnorble"})
+    assert unfiltered.status_code == 200
+    unfiltered_citations = {r["citation"] for r in unfiltered.json()["results"]}
+    assert {"18 U.S.C. § 3000", "Cal. Penal Code § 400"}.issubset(unfiltered_citations)
+
+    # Filtered to California: only the California statute comes back.
+    filtered = client.get("/search", params={"q": "florbnorble", "jurisdiction": str(california.id)})
+    assert filtered.status_code == 200
+    filtered_citations = {r["citation"] for r in filtered.json()["results"]}
+    assert filtered_citations == {"Cal. Penal Code § 400"}
+
+
 def test_search_returns_results_for_keyword_match(client, db_session):
     jurisdiction = make_jurisdiction(db_session)
     node = make_code_node(db_session, jurisdiction, citation="18 U.S.C. § 2000")

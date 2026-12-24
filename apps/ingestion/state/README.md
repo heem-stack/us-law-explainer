@@ -60,6 +60,48 @@ repo's root `.env`) and `NY_SENATE_API_KEY` (free signup at
 legislation.nysenate.gov; not yet in `.env` — add it there, this app's
 `config.py` reads the same root `.env` file).
 
+## Access-policy / ToS risk notes (non-lawyer engineering judgment — not legal advice)
+
+Per `docs/research-report.md` and this repo's `contract-law-library` skill
+(Landy, *The IT Digital Legal Companion*, Ch. "Terms of Use for Websites"),
+state government legislative sites are a lower-risk category than the
+commercial vendor sites (Municode etc.) the research flagged for ToS
+exposure — but "lower risk" isn't "no risk," and automated access to a
+site with no posted policy at all isn't the same as one with an explicit
+yes. Status per adapter built so far:
+
+- **MI** — lowest-risk posture: the site posts an explicit Automated Data
+  Collection Policy permitting bulk collection at ≤1 req/sec, and the
+  client self-throttles to exactly that limit.
+- **DC** — lowest-risk posture: the site's own text says "please do not
+  scrape. Instead, bulk download the HTML or XML," linking to the
+  `dccouncil/law-xml` GitHub repo; the adapter fetches from that repo, not
+  from `code.dccouncil.gov` itself. Following a site's own stated
+  preference is both the most defensible practice and simpler engineering.
+- **MD** — the unresolved case: no `robots.txt` exists (confirmed 404) and
+  no terms-of-use/disclaimer link was found on `mgaleg.maryland.gov`'s
+  homepage during this pass, so there is neither a posted automated-access
+  policy to follow nor one to violate. The relevant doctrine here is
+  browsewrap enforceability — a site's terms (if any existed) bind a visitor
+  only if conspicuously presented with a real opportunity to review before
+  use (Landy, Ch.16–17) — which cuts in favor of low enforceability risk
+  for an unannounced policy, but note this book (2008) predates the
+  specific scraping/CFAA case law (e.g. *hiQ v. LinkedIn*) that would be
+  the more directly on-point authority for an automated-access dispute,
+  which is outside this library's coverage.
+
+**Before scaling the Maryland-style scraper to the other 31 Tier B
+states:** check each state's own `robots.txt` and any terms-of-use page as
+part of building that state's adapter (not just at audit time), add a
+descriptive `User-Agent` identifying the scraper and a contact point (not
+done yet in `sources/md/scraper.py` — currently a generic `Mozilla/5.0`
+string, which is dishonest about being automated and should be fixed before
+any production run), and self-rate-limit even where no policy is posted
+(mirroring MI's 1 req/sec as a reasonable default). None of this is a
+substitute for an actual attorney review before public launch, which
+`docs/mvp-tech-spec.md` §11 already flags as the single highest-priority
+non-engineering task for the whole project.
+
 ## What's left for a follow-up pass
 
 - Re-verify the 12 `unverified` audit entries with a real browser (several

@@ -33,6 +33,13 @@ from lxml import html as lxml_html
 
 BASE_URL = "https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText"
 
+# Identify the scraper honestly rather than spoofing a browser UA -- no
+# robots.txt or terms-of-use page was found for this site during the format
+# audit (see apps/ingestion/state/README.md's "Access-policy / ToS risk
+# notes"), so there is nothing to "comply with," but a traceable UA is the
+# baseline good-citizen practice regardless.
+_USER_AGENT = "us-law-explainer-state-ingestion/0.1 (statute-text research bot; contact: see repo README)"
+
 # Populate from mgaleg.maryland.gov/mgawebsite/Laws/Statutes's own article
 # list before a real ingestion run; left empty here since no verified
 # code-to-article mapping was found during the format audit.
@@ -53,7 +60,7 @@ class MarylandSection:
 
 class MarylandScraper:
     def __init__(self, *, timeout: float = 30.0) -> None:
-        self._client = httpx.Client(timeout=timeout, headers={"User-Agent": "Mozilla/5.0"})
+        self._client = httpx.Client(timeout=timeout, headers={"User-Agent": _USER_AGENT})
 
     def close(self) -> None:
         self._client.close()

@@ -29,6 +29,7 @@ the model to simplify once more if the first draft misses the 4th-6th
 grade band). It NEVER sets human_reviewed; that is apps/review's "approve"
 action alone (step 3), unchanged by this module.
 """
+import re
 from dataclasses import dataclass
 
 import httpx
@@ -70,6 +71,28 @@ RETRY_FEEDBACK_TEMPLATE = (
 
 class DraftingError(RuntimeError):
     pass
+
+
+_PREAMBLE_RE = re.compile(r"^(here(?:'s| is)|below is)[^\n]*:\s*\n+", re.IGNORECASE)
+_BOLD_RE = re.compile(r"\*\*(.*?)\*\*")
+_BULLET_RE = re.compile(r"^[*\-]\s+", re.MULTILINE)
+
+
+def _clean_draft_text(text: str) -> str:
+    """Strips framing/formatting llama3.1:8b adds despite SYSTEM_PROMPT's
+    explicit "no preamble, no markdown" instruction -- confirmed on the
+    first real pilot batch against this project's live data: every one of
+    5 drafts opened with a "Here is the rewritten text...:" lead-in, and
+    several used markdown bullets/bold for definition lists. Neither
+    belongs in a plain-language summary served to a reader, so this strips
+    them before scoring or returning the draft -- a smaller instruction-
+    following model than Claude needs this cleanup where the Claude-API
+    version of this module didn't.
+    """
+    text = _PREAMBLE_RE.sub("", text.strip())
+    text = _BOLD_RE.sub(r"\1", text)
+    text = _BULLET_RE.sub("", text)
+    return text.strip()
 
 
 @dataclass
@@ -180,9 +203,10 @@ def draft_plain_language_summary(
                 f"Your previous draft:\n{last_text}"
             )
 
-        last_text = ollama_client.chat(
+        raw_text = ollama_client.chat(
             model=model, system=SYSTEM_PROMPT, user_message=user_message
-        ).strip()
+        )
+        last_text = _clean_draft_text(raw_text)
         if not last_text:
             raise DraftingError("Ollama returned no text content for this draft.")
 

@@ -2,7 +2,7 @@
 Ollama client -- never a real local Ollama call."""
 import pytest
 
-from drafting.llm_drafting import DraftingError, draft_plain_language_summary
+from drafting.llm_drafting import DraftingError, _clean_draft_text, draft_plain_language_summary
 
 
 class FakeOllamaClient:
@@ -113,3 +113,36 @@ def test_model_used_is_recorded_on_the_result():
     )
 
     assert result.model_used == "llama3.1:8b"
+
+
+def test_clean_draft_text_strips_preamble_and_markdown():
+    """Confirmed on the real pilot batch: llama3.1:8b ignores SYSTEM_PROMPT's
+    "no preamble, no markdown" instruction more often than not."""
+    raw = (
+        "Here is the rewritten text at a 4th-6th grade level:\n\n"
+        "* **Officer**: Someone who is allowed by law to do a job.\n"
+        "* **Writing**: Anything that can be printed or typed."
+    )
+    cleaned = _clean_draft_text(raw)
+
+    assert "Here is" not in cleaned
+    assert "**" not in cleaned
+    assert not cleaned.startswith("*")
+    assert "Officer: Someone who is allowed by law to do a job." in cleaned
+
+
+def test_clean_draft_text_leaves_plain_text_unchanged():
+    plain = "This law tells how new rules are made by officials."
+    assert _clean_draft_text(plain) == plain
+
+
+def test_draft_result_is_cleaned_of_preamble_before_scoring():
+    raw_with_preamble = (
+        "Here's the simplified version:\n\n" + SIMPLE_DRAFT
+    )
+    client = FakeOllamaClient([raw_with_preamble])
+
+    result = draft_plain_language_summary("some statute text", client=client)
+
+    assert result.summary_text == SIMPLE_DRAFT
+    assert "Here's" not in result.summary_text

@@ -237,6 +237,7 @@ These are never shown to end users; they exist so a human editor can triage AI-d
 | Citation found | `accent-600` `#1D4ED8` | `accent-100` `#E8EEFC` | check-outline |
 | Not found | `ink-700` `#3A3F4B` | `surface-2` `#EDEFF3` | question-outline (neutral — "not found" is a work item, not a failure) |
 | Ambiguous (multiple matches) | `#92400E` (`review-amber-text`) | `#FDF3E7` (`review-amber-bg`) | alert-outline |
+| Unknown (lookup not configured / lookup error) | `#92400E` (`review-amber-text`) | `#FDF3E7` (`review-amber-bg`) | alert-outline — same amber as Ambiguous: both need editor attention before the candidate can move forward |
 
 **Candidate review state** (`ai_candidate` / `human_verified` / `rejected` from `case_statute_impact.verification_status`):
 

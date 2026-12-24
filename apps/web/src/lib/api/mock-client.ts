@@ -1,6 +1,5 @@
 import type { LawExplainerApiClient, SearchResult, StatuteDetail, Topic } from "./types";
 import { MOCK_STATUTES, MOCK_JURISDICTIONS } from "./mock-data";
-import { ALL_STATES } from "@/lib/us-states";
 
 /** Fake network latency so loading states are exercised like the real API. */
 function delay<T>(value: T, ms = 150): Promise<T> {
@@ -117,7 +116,3 @@ export const mockApiClient: LawExplainerApiClient = {
     return delay(statute);
   },
 };
-
-export function isKnownStateCode(code: string): boolean {
-  return ALL_STATES.some((s) => s.code.toLowerCase() === code.toLowerCase());
-}

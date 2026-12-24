@@ -1,3 +1,5 @@
+import { ChevronDownIcon } from "./icons";
+
 /**
  * Panel B — verbatim Statute Text, per docs/design-system.md §5.1: its own
  * surface-1 card, set in the statute (serif) type, always visible
@@ -24,9 +26,10 @@ export function StatuteTextPanel({ originalText }: { originalText: string }) {
       </p>
 
       {/* Mobile: collapsed under a disclosure by default. */}
-      <details className="mt-3 lg:hidden">
-        <summary className="cursor-pointer list-none text-[14px] font-medium text-accent-600 underline underline-offset-2">
+      <details className="group mt-3 lg:hidden">
+        <summary className="flex cursor-pointer list-none items-center gap-1 text-[14px] font-medium text-accent-600 underline underline-offset-2">
           View full statute text
+          <ChevronDownIcon className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
         </summary>
         <p className="mt-3 max-w-[68ch] whitespace-pre-line font-serif text-[17px] leading-[27px] text-ink-700">
           {originalText}

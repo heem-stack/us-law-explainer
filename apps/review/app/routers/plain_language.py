@@ -6,11 +6,13 @@ grade-level score, and lets an editor edit/approve/reject. Approval is the
 ONLY code path in this entire app that sets human_reviewed = true.
 """
 from datetime import datetime, timezone
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -79,19 +81,26 @@ def detail(summary_id: UUID, request: Request, db: Session = Depends(get_db)):
 def submit_review(
     summary_id: UUID,
     summary_text: str = Form(...),
-    decision: str = Form(...),
+    decision: Literal["approve", "reject", "save_edit"] = Form(...),
     reviewed_by: str = Form(...),
     db: Session = Depends(get_db),
 ):
-    action = PlainLanguageReviewAction(
-        summary_text=summary_text, decision=decision, reviewed_by=reviewed_by
-    )
+    try:
+        action = PlainLanguageReviewAction(
+            summary_text=summary_text, decision=decision, reviewed_by=reviewed_by
+        )
+    except ValidationError as exc:
+        raise HTTPException(422, exc.errors())
 
     summary = db.get(PlainLanguageSummary, summary_id)
     if summary is None:
         raise HTTPException(404, "plain_language_summary row not found")
 
     summary.summary_text = action.summary_text
+    # Persist the score for the text actually being saved -- it was previously
+    # only ever computed live for display and never written back, so the
+    # column stayed NULL forever and apps/api had no recorded score to serve.
+    summary.reading_grade_level = flesch_kincaid_grade(action.summary_text)
 
     if action.decision == "approve":
         summary.human_reviewed = True

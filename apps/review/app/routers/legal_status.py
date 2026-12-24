@@ -8,11 +8,13 @@ verification_status = 'human_verified'; this router is the ONLY code path to
 that state anywhere in the system.
 """
 from datetime import datetime, timezone
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -86,12 +88,15 @@ def detail(impact_id: UUID, request: Request, db: Session = Depends(get_db)):
 @router.post("/{impact_id}")
 def submit_review(
     impact_id: UUID,
-    decision: str = Form(...),
+    decision: Literal["verify", "reject"] = Form(...),
     reviewed_by: str = Form(...),
     notes: str = Form(""),
     db: Session = Depends(get_db),
 ):
-    action = CaseStatuteImpactReviewAction(decision=decision, reviewed_by=reviewed_by, notes=notes or None)
+    try:
+        action = CaseStatuteImpactReviewAction(decision=decision, reviewed_by=reviewed_by, notes=notes or None)
+    except ValidationError as exc:
+        raise HTTPException(422, exc.errors())
 
     impact = db.get(CaseStatuteImpact, impact_id)
     if impact is None:

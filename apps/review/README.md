@@ -29,10 +29,11 @@ product context. `app/models.py` mirrors the live schema owned by
    `verification_status = 'human_verified'`.
 
 3. **Curated disparity loader** (`/review/disparity`) -- a form and a bulk
-   YAML/JSON import for editorial staff to add `demographic_impact_annotation`
-   rows by hand. `source_name`, `source_url`, `source_year`, and
-   `population_studied` are enforced as required at the Pydantic validation
-   layer (`app/schemas.py::DemographicAnnotationCreate`), not merely nullable
+   YAML/JSON file-upload form (both reachable from `/review/disparity`) for
+   editorial staff to add `demographic_impact_annotation` rows by hand.
+   `source_name`, `source_url`, `source_year`, and `population_studied` are
+   enforced as required at the Pydantic validation layer
+   (`app/schemas.py::DemographicAnnotationCreate`), not merely nullable
    columns. **No AI-generated disparity claim is ever accepted here** -- there is
    no code path in this app that writes to this table except a human-submitted
    form or a human-reviewed import file.
@@ -89,17 +90,20 @@ for the safety gate -- that gate is the `human_reviewed` /
 
 ## Visual design
 
-`docs/design-system.md` (owned by the design-strategy workstream) governs the
-visual language for any UI surface in this app. The current templates in
-`app/templates/` are plain, functional HTML/CSS and have **not yet** been
-brought into line with that doc -- notably: no AI-chatbot visual language
-(no sparkle icons, gradients, chat-bubble metaphors, or "AI" framing in
-labels -- this should read as a plain review/moderation queue), no emojis,
-and the end-user legal-status badge colors (green/gray/red, §3.3) must not be
-reused for this tool's own `ai_candidate`/`human_verified`/`rejected` states --
-use the neutral palette + accent blue (§3.1) and a distinct treatment here
-instead. Destructive actions (the "Reject" buttons) should use the outline-red
-treatment from §6.1, not solid-filled red. This is a follow-up pass, not yet done.
+`app/templates/` follows `docs/design-system.md` §6.7 ("Review-tooling
+components (internal only)"): the neutral/accent palette and type scale from
+§3-4, the destructive-button treatment from §6.1 for "Reject" buttons, and
+dedicated pill components for citation-match state
+(`.pill-citation-found/-notfound/-ambiguous/-unknown`) and candidate review
+state (`.pill-review-candidate/-verified/-rejected`) -- all using their own
+hex values, never the end-user legal-status badge's reserved green/gray/red
+(§3.3), per §6.7's own framing: a screenshot of either surface should never
+be mistaken for the other. No emojis or AI-chatbot visual language anywhere.
+
+Not yet implemented: §6.7's "model confidence display" (High/Medium/Low text
+label) -- `case_statute_impact` has no confidence column to render, so there
+is nothing to show yet; add one if/when the drafting pipeline starts
+producing a confidence signal worth surfacing.
 
 ## Known gaps / follow-up work
 
@@ -110,4 +114,11 @@ layer before this scales past a handful of reviews per day. The
 `case_statute_impact` schema also has no dedicated field for a verbatim
 holding excerpt -- the detail page links out to the live opinion instead,
 which is a weaker UI than pasting the holding text inline; worth adding a
-column for that if ingestion can supply it.
+column for that if ingestion can supply it. `app/services/courtlistener.py`'s
+parsing of CourtListener's citation-lookup response shape (`citations[].clusters[]`
+with `id`/`case_name`/`absolute_url`) is based on documentation, not a live
+API response -- it should be verified against a real call before launch.
+
+See `docs/apps-review-gap-analysis.md` for the full findings+fixes report
+from the project-wide QA pass (schema-mutation gate audit, dead/ghost code
+hunt, and every bug found and fixed).

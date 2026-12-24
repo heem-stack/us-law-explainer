@@ -8,6 +8,16 @@
   conclusion.
 </p>
 <p><a href="/review/disparity/new">+ Add a new entry</a></p>
+
+<div class="panel">
+  <h3>Bulk import (reviewed YAML/JSON file)</h3>
+  <p class="caveat">Every entry in the file is validated the same way as the single-entry form above --
+    a malformed or incomplete entry fails the whole import, nothing is partially saved.</p>
+  <form method="post" action="/review/disparity/import" enctype="multipart/form-data">
+    <p><input type="file" name="file" accept=".yaml,.yml,.json" required /></p>
+    <div class="actions"><button type="submit">Import file</button></div>
+  </form>
+</div>
 <table>
   <thead>
     <tr><th>Dimension</th><th>Finding</th><th>Source</th><th>Year</th><th>Population studied</th></tr>

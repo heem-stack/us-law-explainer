@@ -13,8 +13,8 @@
       <td>{{ row.code_node.citation if row.code_node else row.statute.id }}</td>
       <td>{{ row.live_grade }}</td>
       <td>
-        {% if row.in_band %}<span class="pill ok">in band</span>
-        {% else %}<span class="pill warn">outside 4-6</span>{% endif %}
+        {% if row.in_band %}<span class="pill pill-band-ok">in band</span>
+        {% else %}<span class="pill pill-band-warn">outside 4-6</span>{% endif %}
       </td>
       <td>{{ row.summary.model_used }}</td>
       <td><a href="/review/plain-language/{{ row.summary.id }}">Review &rarr;</a></td>

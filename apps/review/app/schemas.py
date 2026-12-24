@@ -1,9 +1,8 @@
-from datetime import date, datetime
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
-IMPACT_TYPES = Literal["struck_down_whole", "struck_down_in_part", "upheld", "narrowed"]
 DIMENSIONS = Literal["race", "ethnicity", "gender", "age", "geography"]
 
 
@@ -32,7 +31,7 @@ class DemographicAnnotationCreate(BaseModel):
     editorial data, never an AI-generated claim (mvp-tech-spec.md §6.3 / §1.2).
     """
 
-    code_node_id: str | None = None
+    code_node_id: UUID | None = None
     dimension: DIMENSIONS
     finding_text: str = Field(..., min_length=1)
     source_name: str = Field(..., min_length=1)

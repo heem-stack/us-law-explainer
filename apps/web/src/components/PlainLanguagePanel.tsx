@@ -3,69 +3,71 @@
 import { useId, useState } from "react";
 import { ReadAloudButton } from "./ReadAloudButton";
 
-type ReadingLevel = "plain" | "original";
+type ReadingLevel = "standard" | "simple";
 
 /**
- * The plain-language panel: a human-reviewed, 4th-6th grade summary with a
- * toggle to see the original statute text, plus read-aloud.
+ * Panel A — Plain-Language Summary, plus its utility row (reading-level
+ * toggle + read-aloud), per docs/design-system.md §5.1 and §7.3: both
+ * controls live directly above Panel A, scoped to it, never floating or
+ * in a global menu.
  *
- * Hard rule from docs/mvp-tech-spec.md §9: this is visually and
- * structurally separate from LegalStatusBadge.tsx and DisparityPanel.tsx.
+ * Note on the reading-level toggle: docs/design-system.md §7.3 specifies
+ * two already-reviewed levels, "Standard" and "Simple." The current data
+ * model (apps/api/app/models/plain_language_summary.py, matching
+ * docs/mvp-tech-spec.md §4) stores exactly one human-reviewed summary per
+ * statute version, not two independently reviewed levels — so both
+ * options render the same summary text for now. The control is kept
+ * (rather than removed) so the UI doesn't need to change again once a
+ * second reviewed level exists; this is a placeholder affordance, not a
+ * fabricated second reading level.
  */
 export function PlainLanguagePanel({
   plainLanguageSummary,
   readingGradeLevel,
-  originalText,
 }: {
   plainLanguageSummary: string;
   readingGradeLevel: number;
-  originalText: string;
 }) {
-  const [level, setLevel] = useState<ReadingLevel>("plain");
+  const [level, setLevel] = useState<ReadingLevel>("standard");
   const groupId = useId();
-  const displayedText = level === "plain" ? plainLanguageSummary : originalText;
 
   return (
-    <section aria-labelledby="plain-language-heading" className="rounded-lg border-2 border-blue-200 bg-blue-50 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="plain-language-heading" className="text-sm font-semibold uppercase tracking-wide text-blue-800">
-          What this law means
-        </h2>
-
-        <fieldset className="flex items-center gap-1 rounded-md border border-blue-300 bg-white p-1">
-          <legend className="sr-only">Reading level</legend>
+    <div>
+      <div className="mb-3 flex flex-wrap items-center gap-3" role="group" aria-label="Summary display options">
+        <div className="inline-flex rounded-md border border-border-subtle bg-surface-0 p-0.5">
           <ReadingLevelOption
-            id={`${groupId}-plain`}
+            id={`${groupId}-standard`}
             name={`${groupId}-level`}
-            checked={level === "plain"}
-            onChange={() => setLevel("plain")}
+            checked={level === "standard"}
+            onChange={() => setLevel("standard")}
+            ariaLabel="Switch to standard reading level"
+          >
+            Standard
+          </ReadingLevelOption>
+          <ReadingLevelOption
+            id={`${groupId}-simple`}
+            name={`${groupId}-level`}
+            checked={level === "simple"}
+            onChange={() => setLevel("simple")}
+            ariaLabel="Switch to simple reading level"
           >
             Simple
-            <span className="sr-only"> (about a {Math.round(readingGradeLevel)}th-grade reading level)</span>
           </ReadingLevelOption>
-          <ReadingLevelOption
-            id={`${groupId}-original`}
-            name={`${groupId}-level`}
-            checked={level === "original"}
-            onChange={() => setLevel("original")}
-          >
-            Original legal text
-          </ReadingLevelOption>
-        </fieldset>
+        </div>
+
+        <ReadAloudButton text={plainLanguageSummary} />
       </div>
 
-      <p className="mt-4 whitespace-pre-line text-lg leading-relaxed text-slate-900">{displayedText}</p>
-
-      {level === "plain" && (
-        <p className="mt-2 text-sm text-blue-800">
+      <section aria-labelledby="plain-language-heading" className="rounded-md border border-border-subtle bg-surface-0 p-6 shadow-[0_4px_12px_rgba(20,33,61,0.06)]">
+        <h2 id="plain-language-heading" className="text-[24px] font-bold leading-[32px] text-ink-900">
+          Plain-Language Summary
+        </h2>
+        <p className="mt-3 max-w-[70ch] text-[18px] leading-[29px] text-ink-700">{plainLanguageSummary}</p>
+        <p className="mt-3 text-[13px] font-medium leading-[18px] text-ink-500">
           Written at about a {Math.round(readingGradeLevel)}th-grade reading level and reviewed by a human editor.
         </p>
-      )}
-
-      <div className="mt-4">
-        <ReadAloudButton text={displayedText} label={level === "plain" ? "the simple explanation" : "the original text"} />
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
 
@@ -74,19 +76,21 @@ function ReadingLevelOption({
   name,
   checked,
   onChange,
+  ariaLabel,
   children,
 }: {
   id: string;
   name: string;
   checked: boolean;
   onChange: () => void;
+  ariaLabel: string;
   children: React.ReactNode;
 }) {
   return (
     <label
       htmlFor={id}
-      className={`cursor-pointer rounded px-3 py-1 text-sm font-medium transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue-700 ${
-        checked ? "bg-blue-700 text-white" : "text-blue-800 hover:bg-blue-100"
+      className={`cursor-pointer rounded px-3 py-1.5 text-[14px] font-medium transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-600 ${
+        checked ? "bg-accent-100 text-accent-600" : "text-ink-700 hover:bg-surface-2"
       }`}
     >
       <input
@@ -95,6 +99,7 @@ function ReadingLevelOption({
         name={name}
         checked={checked}
         onChange={onChange}
+        aria-label={ariaLabel}
         className="sr-only"
       />
       {children}

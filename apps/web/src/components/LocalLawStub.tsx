@@ -4,18 +4,20 @@
  * Municode / American Legal Publishing / General Code / Code Publishing
  * Co. (docs/research-report.md), so instead of ingesting local text we
  * link out to where a reader can look it up themselves, with a clear
- * disclaimer that this platform hasn't verified that content.
+ * disclaimer that this platform hasn't verified that content. Styled per
+ * docs/design-system.md §6.6: same card treatment as elsewhere, surface-1
+ * background, plain outbound links, one-line meta-type disclaimer.
  */
 export function LocalLawStub({ query }: { query?: string }) {
   return (
     <section
       aria-labelledby="local-law-heading"
-      className="rounded-lg border-2 border-amber-300 bg-amber-50 p-6"
+      className="rounded-md border border-border-subtle bg-surface-1 p-6"
     >
-      <h2 id="local-law-heading" className="text-xl font-bold text-amber-900">
+      <h2 id="local-law-heading" className="text-[24px] font-bold leading-[32px] text-ink-900">
         Local laws aren&apos;t covered by this platform yet
       </h2>
-      <p className="mt-2 text-slate-800">
+      <p className="mt-2 text-ink-700">
         {query ? (
           <>
             Your search for <strong>&ldquo;{query}&rdquo;</strong> looks like it&apos;s about a county or
@@ -33,7 +35,7 @@ export function LocalLawStub({ query }: { query?: string }) {
             href="https://library.municode.com/"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900"
+            className="font-medium text-accent-600 underline underline-offset-2"
           >
             Municode Library
           </a>{" "}
@@ -44,16 +46,15 @@ export function LocalLawStub({ query }: { query?: string }) {
             href="https://codelibrary.amlegal.com/"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900"
+            className="font-medium text-accent-600 underline underline-offset-2"
           >
             American Legal Publishing Code Library
           </a>{" "}
           — another common host for local ordinances.
         </li>
       </ul>
-      <p className="mt-4 text-sm text-amber-900">
-        <strong>Not verified by this platform:</strong> those sites are run by outside companies.
-        We haven&apos;t reviewed their content for accuracy or currency.
+      <p className="mt-4 text-[13px] font-medium leading-[18px] text-ink-500">
+        Local laws aren&apos;t covered yet — this link leaves the platform and isn&apos;t verified by it.
       </p>
     </section>
   );

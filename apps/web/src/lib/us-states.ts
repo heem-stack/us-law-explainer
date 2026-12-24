@@ -90,6 +90,16 @@ export const US_REGIONS: Region[] = [
 
 export const ALL_STATES: StateEntry[] = US_REGIONS.flatMap((r) => r.states);
 
+/**
+ * States A-Z, with DC listed last rather than interleaved alphabetically —
+ * matches the jurisdiction-picker ordering in docs/design-system.md §6.6
+ * ("Federal, then states alphabetically, then DC").
+ */
+export const STATES_ALPHABETICAL_THEN_DC: StateEntry[] = [
+  ...ALL_STATES.filter((s) => s.code !== "DC").sort((a, b) => a.name.localeCompare(b.name)),
+  ...ALL_STATES.filter((s) => s.code === "DC"),
+];
+
 export function stateNameForCode(code: string): string | undefined {
   const normalized = code.toUpperCase();
   return ALL_STATES.find((s) => s.code === normalized)?.name;

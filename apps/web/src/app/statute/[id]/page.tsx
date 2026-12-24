@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { apiClient } from "@/lib/api/client";
 import { PlainLanguagePanel } from "@/components/PlainLanguagePanel";
+import { StatuteTextPanel } from "@/components/StatuteTextPanel";
 import { LegalStatusBadge } from "@/components/LegalStatusBadge";
 import { DisparityPanel } from "@/components/DisparityPanel";
 
@@ -23,36 +24,47 @@ export default async function StatutePage({ params }: StatutePageProps) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <p className="text-sm font-semibold text-slate-500">{statute.citation}</p>
-      <h1 className="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">{statute.heading}</h1>
-      <p className="mt-1 text-slate-600">
-        {statute.jurisdiction.name}
-        {" · "}
-        <a
-          href={statute.sourceUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-blue-700 underline underline-offset-2 hover:text-blue-900"
-        >
-          View official source
-        </a>
-      </p>
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+      {/* Citation header: statute (serif) type, badge inline top-right on desktop. */}
+      <div className="flex flex-col gap-3 border-b border-border-subtle pb-6 lg:flex-row lg:items-start lg:justify-between">
+        <div>
+          <p className="font-serif text-[17px] text-ink-500">{statute.citation}</p>
+          <h1 className="mt-1 font-serif text-[32px] font-bold leading-[40px] text-ink-900">{statute.heading}</h1>
+          <p className="mt-1 text-[14px] text-ink-500">
+            {statute.jurisdiction.name}
+            {" · "}
+            <a
+              href={statute.sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-accent-600 underline underline-offset-2"
+            >
+              View official source
+            </a>
+          </p>
+        </div>
+        <div className="lg:pt-1">
+          <LegalStatusBadge legalStatus={statute.legalStatus} />
+        </div>
+      </div>
 
       {/*
-        Three visually and structurally separate panels, per the hard
-        product rule in docs/mvp-tech-spec.md §9: plain-language text,
-        legal-status badge (fact, sourced to a court holding), and the
-        disparity panel (characterization, sourced to a named dataset)
-        must never be merged into one score, badge, or sentence.
+        Three visually and structurally separate regions, per the hard
+        product rule in docs/design-system.md §5 / docs/mvp-tech-spec.md §9:
+        Panel A (plain-language) and Panel B (verbatim statute text) sit
+        side by side; Panel C (disparities) is full-width, with a ≥32px
+        gap and its own surface-1 tint, and never shares styling, color,
+        or a score with the legal-status badge above.
       */}
-      <div className="mt-6 space-y-6">
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <PlainLanguagePanel
           plainLanguageSummary={statute.plainLanguageSummary}
           readingGradeLevel={statute.readingGradeLevel}
-          originalText={statute.originalText}
         />
-        <LegalStatusBadge legalStatus={statute.legalStatus} />
+        <StatuteTextPanel originalText={statute.originalText} />
+      </div>
+
+      <div className="mt-8 pt-8">
         <DisparityPanel findings={statute.disparityFindings} />
       </div>
     </div>

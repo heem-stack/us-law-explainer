@@ -1,11 +1,16 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { PauseIcon, SpeakerIcon } from "./icons";
 
 /**
  * Reads the given text aloud using the browser's built-in Web Speech API
  * (no external TTS service/API key required). Degrades to a disabled,
  * explained button if the browser doesn't support it.
+ *
+ * Per docs/design-system.md §7.3: plain outline speaker icon + "Listen"
+ * label (secondary-button styling); becomes "Pause" with a filled pause
+ * icon while speaking. No waveform animation, no AI-voice branding.
  */
 function subscribeNever() {
   return () => {};
@@ -25,7 +30,7 @@ function useSpeechSynthesisSupported() {
   );
 }
 
-export function ReadAloudButton({ text, label }: { text: string; label: string }) {
+export function ReadAloudButton({ text }: { text: string }) {
   const supported = useSpeechSynthesisSupported();
   const [speaking, setSpeaking] = useState(false);
 
@@ -60,10 +65,12 @@ export function ReadAloudButton({ text, label }: { text: string; label: string }
       onClick={handleClick}
       disabled={!supported}
       aria-pressed={speaking}
-      className="inline-flex items-center gap-2 rounded-md border border-slate-400 px-3 py-1.5 text-sm font-medium text-slate-800 hover:border-blue-700 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+      aria-label={speaking ? "Pause reading the summary aloud" : "Read summary aloud"}
+      title={!supported ? "Read aloud isn't supported in this browser" : undefined}
+      className="inline-flex h-9 items-center gap-2 rounded-md border border-border-strong bg-surface-0 px-3 text-[14px] font-medium text-ink-900 hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600"
     >
-      <span aria-hidden="true">{speaking ? "⏹" : "🔊"}</span>
-      {supported ? (speaking ? `Stop reading ${label}` : `Read ${label} aloud`) : "Read aloud not supported in this browser"}
+      {speaking ? <PauseIcon className="h-4 w-4 shrink-0" /> : <SpeakerIcon className="h-4 w-4 shrink-0" />}
+      {speaking ? "Pause" : "Listen"}
     </button>
   );
 }

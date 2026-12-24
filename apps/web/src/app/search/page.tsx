@@ -43,7 +43,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
           <LocalLawStub query={query || jurisdictionParam} />
         ) : (
           <>
-            <h1 className="text-xl font-bold text-slate-900">
+            <h1 className="text-[32px] font-bold leading-[40px] text-ink-900">
               {results.length} result{results.length === 1 ? "" : "s"}
               {query && <> for &ldquo;{query}&rdquo;</>}
               {jurisdictionId === "us" && <> in federal law</>}
@@ -52,9 +52,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             </h1>
 
             {results.length === 0 ? (
-              <p className="mt-4 text-slate-700">
+              <p className="mt-4 text-ink-700">
                 No statutes matched that search in our sample data yet. Try a different word, or browse by{" "}
-                <Link href="/" className="text-blue-700 underline underline-offset-2">
+                <Link href="/" className="font-medium text-accent-600 underline underline-offset-2">
                   jurisdiction or topic
                 </Link>
                 .

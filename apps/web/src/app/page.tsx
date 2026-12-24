@@ -6,10 +6,10 @@ export default function HomePage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <section aria-labelledby="hero-heading" className="mb-10">
-        <h1 id="hero-heading" className="text-3xl font-extrabold text-slate-900 sm:text-4xl">
+        <h1 id="hero-heading" className="text-[32px] font-bold leading-[40px] text-ink-900">
           Know your rights, in plain English
         </h1>
-        <p className="mt-3 max-w-2xl text-lg text-slate-700">
+        <p className="mt-3 max-w-2xl text-[16px] text-ink-700">
           Look up federal and state law, see whether it&apos;s still in force, and see
           cited, sourced data on who it affects — written so anyone can understand it.
         </p>
@@ -18,11 +18,11 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="mb-10 border-t border-slate-200 pt-8">
+      <section className="mb-10 border-t border-border-subtle pt-8">
         <JurisdictionPicker />
       </section>
 
-      <section className="border-t border-slate-200 pt-8">
+      <section className="border-t border-border-subtle pt-8">
         <TopicList />
       </section>
     </div>

@@ -1,11 +1,5 @@
 import type { LegalStatus } from "@/lib/api/types";
-
-const STATUS_LABELS: Record<LegalStatus["statuteStatus"], string> = {
-  active: "Current and enforced",
-  amended: "Current and enforced (amended)",
-  repealed: "Repealed",
-  superseded: "Superseded",
-};
+import { CheckIcon, SlashIcon, TriangleWarningIcon } from "./icons";
 
 const IMPACT_LABELS: Record<NonNullable<LegalStatus["caseImpact"]>["impactType"], string> = {
   struck_down_whole: "struck down",
@@ -15,76 +9,61 @@ const IMPACT_LABELS: Record<NonNullable<LegalStatus["caseImpact"]>["impactType"]
 };
 
 /**
- * The legal-status badge: a FACT, sourced to a named court holding.
+ * The legal-status badge: a pill (icon + text in one bordered container,
+ * per docs/design-system.md §6.2) carrying a FACT sourced to a named court
+ * holding. Status is never color-only — icon and text word both carry it.
  *
- * Hard rule from docs/mvp-tech-spec.md §9: this must be a visually and
- * structurally separate panel from the disparity panel (DisparityPanel.tsx)
- * — never merged into one score, badge, or sentence. Do not add disparity
- * data, editorial characterization, or anything not sourced to a court
- * holding into this component.
+ * Hard rule (design-system.md §2.3, §5.2): this never lives inside the
+ * disparity panel, never shares a color with a disparity finding, and is
+ * never merged into one score with DisparityPanel.tsx.
  */
 export function LegalStatusBadge({ legalStatus }: { legalStatus: LegalStatus }) {
   const { statuteStatus, caseImpact } = legalStatus;
+  const isStruckDown =
+    caseImpact?.impactType === "struck_down_whole" || caseImpact?.impactType === "struck_down_in_part";
 
-  if (statuteStatus === "repealed" || statuteStatus === "superseded") {
+  if (isStruckDown && caseImpact) {
+    const year = new Date(caseImpact.decisionDate).getFullYear();
     return (
-      <section
-        aria-labelledby="legal-status-heading"
-        className="rounded-lg border-2 border-slate-400 bg-slate-100 p-5"
-      >
-        <h2 id="legal-status-heading" className="text-sm font-semibold uppercase tracking-wide text-slate-600">
-          Legal status
-        </h2>
-        <div className="mt-2 flex items-start gap-3">
-          <span aria-hidden="true" className="text-2xl leading-none">
-            🪦
-          </span>
-          <p className="text-lg font-bold text-slate-800">{STATUS_LABELS[statuteStatus]}</p>
-        </div>
-      </section>
+      <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-status-struck-border bg-status-struck-bg px-2.5 text-[12px] font-semibold uppercase tracking-wide text-status-struck-text">
+        <TriangleWarningIcon className="h-3.5 w-3.5 shrink-0" />
+        {IMPACT_LABELS[caseImpact.impactType]} — see{" "}
+        <a
+          href={`https://www.courtlistener.com/?q=${encodeURIComponent(caseImpact.caseCitation)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="normal-case underline underline-offset-2"
+        >
+          {caseImpact.caseName} ({year})
+        </a>
+      </span>
     );
   }
 
-  if (caseImpact && (caseImpact.impactType === "struck_down_whole" || caseImpact.impactType === "struck_down_in_part")) {
-    const year = new Date(caseImpact.decisionDate).getFullYear();
+  if (statuteStatus === "repealed" || statuteStatus === "superseded") {
     return (
-      <section
-        aria-labelledby="legal-status-heading"
-        className="rounded-lg border-2 border-slate-400 bg-slate-100 p-5"
-      >
-        <h2 id="legal-status-heading" className="text-sm font-semibold uppercase tracking-wide text-slate-600">
-          Legal status
-        </h2>
-        <div className="mt-2 flex items-start gap-3">
-          <span aria-hidden="true" className="text-2xl leading-none">
-            🪦
-          </span>
-          <div>
-            <p className="text-lg font-bold text-slate-800">
-              Zombie law — {IMPACT_LABELS[caseImpact.impactType]} by courts, but never erased from the books
-            </p>
-            <p className="mt-1 text-slate-700">
-              {caseImpact.impactType === "struck_down_whole" ? "Struck down" : "Struck down in part"} by{" "}
-              <cite className="italic">{caseImpact.caseName}</cite>, {caseImpact.caseCitation} ({caseImpact.court},{" "}
-              {year}).
-            </p>
-          </div>
-        </div>
-      </section>
+      <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-status-repealed-border bg-status-repealed-bg px-2.5 text-[12px] font-semibold uppercase tracking-wide text-status-repealed-text">
+        <SlashIcon className="h-3.5 w-3.5 shrink-0" />
+        {statuteStatus === "repealed" ? "Repealed" : "Superseded"}
+      </span>
     );
   }
 
   return (
-    <section aria-labelledby="legal-status-heading" className="rounded-lg border-2 border-green-700 bg-green-50 p-5">
-      <h2 id="legal-status-heading" className="text-sm font-semibold uppercase tracking-wide text-green-800">
-        Legal status
-      </h2>
-      <div className="mt-2 flex items-center gap-3">
-        <span aria-hidden="true" className="text-2xl leading-none text-green-700">
-          ✅
-        </span>
-        <p className="text-lg font-bold text-green-900">{STATUS_LABELS[statuteStatus]}</p>
-      </div>
-    </section>
+    <span className="inline-flex h-7 items-center gap-1.5 rounded-md border border-status-active-border bg-status-active-bg px-2.5 text-[12px] font-semibold uppercase tracking-wide text-status-active-text">
+      <CheckIcon className="h-3.5 w-3.5 shrink-0" />
+      Active
+    </span>
   );
+}
+
+/** A short, non-pill summary used in search-result list items. */
+export function legalStatusListLabel(legalStatus: LegalStatus): string {
+  const isStruckDown =
+    legalStatus.caseImpact?.impactType === "struck_down_whole" ||
+    legalStatus.caseImpact?.impactType === "struck_down_in_part";
+  if (isStruckDown) return "Struck down by a court";
+  if (legalStatus.statuteStatus === "repealed") return "Repealed";
+  if (legalStatus.statuteStatus === "superseded") return "Superseded";
+  return "Active";
 }

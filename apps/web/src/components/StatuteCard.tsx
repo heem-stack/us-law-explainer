@@ -1,38 +1,27 @@
 import Link from "next/link";
 import type { StatuteSummary } from "@/lib/api/types";
-
-const STATUS_PILL: Record<string, { label: string; className: string }> = {
-  active: { label: "Current and enforced", className: "bg-green-100 text-green-900" },
-  amended: { label: "Current and enforced", className: "bg-green-100 text-green-900" },
-  repealed: { label: "Repealed", className: "bg-slate-200 text-slate-800" },
-  superseded: { label: "Superseded", className: "bg-slate-200 text-slate-800" },
-};
+import { legalStatusListLabel } from "./LegalStatusBadge";
 
 export function StatuteCard({ statute }: { statute: StatuteSummary }) {
-  const hasCourtImpact =
-    statute.legalStatus.caseImpact?.impactType === "struck_down_whole" ||
-    statute.legalStatus.caseImpact?.impactType === "struck_down_in_part";
-  const pill = hasCourtImpact
-    ? { label: "Zombie law — struck down", className: "bg-slate-200 text-slate-800" }
-    : STATUS_PILL[statute.legalStatus.statuteStatus];
-
   return (
-    <li className="rounded-lg border border-slate-300 p-5 hover:border-blue-700">
+    <li className="rounded-md border border-border-subtle bg-surface-0 p-5 shadow-[0_4px_12px_rgba(20,33,61,0.06)] hover:border-border-strong">
       <Link
         href={`/statute/${statute.id}`}
-        className="group block rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+        className="group block rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600"
       >
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-slate-500">{statute.citation}</span>
-          <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${pill.className}`}>{pill.label}</span>
+          <span className="font-serif text-[14px] font-medium text-ink-500">{statute.citation}</span>
+          <span className="text-[13px] font-medium leading-[18px] text-ink-500">
+            · {legalStatusListLabel(statute.legalStatus)}
+          </span>
         </div>
-        <h3 className="mt-1 text-lg font-bold text-slate-900 group-hover:text-blue-700 group-hover:underline">
+        <h3 className="mt-1 text-[20px] font-semibold leading-[28px] text-ink-900 group-hover:text-accent-600 group-hover:underline">
           {statute.heading}
         </h3>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-[13px] font-medium leading-[18px] text-ink-500">
           {statute.jurisdiction.name} · {statute.topics.join(", ")}
         </p>
-        <p className="mt-2 text-slate-700">{statute.snippet}</p>
+        <p className="mt-2 text-ink-700">{statute.snippet}</p>
       </Link>
     </li>
   );

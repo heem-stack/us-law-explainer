@@ -1,26 +1,45 @@
 @import "tailwindcss";
 
 /*
- * Every component in this app assumes a light theme (bg-white,
- * text-slate-900, etc. set directly as Tailwind utilities) and hasn't been
- * audited for dark-mode contrast yet, so we don't auto-switch based on
- * prefers-color-scheme here — that previously made text nearly invisible
- * against a dark background. Revisit when dark mode is a planned feature,
- * at which point every component needs matching dark: variants, not just
- * this file.
+ * Design tokens from docs/design-system.md. Hex values, scale, and usage
+ * rules are binding — see that doc before changing any of these. Every
+ * component in this app assumes this light theme only; there is no dark
+ * mode (removed deliberately, see git history — components aren't audited
+ * for dark-mode contrast).
  */
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-source-serif);
+
+  /* §3.1 Neutrals */
+  --color-ink-900: #14213d;
+  --color-ink-700: #3a3f4b;
+  --color-ink-500: #6b7280;
+  --color-ink-400: #9ca3af;
+  --color-surface-0: #ffffff;
+  --color-surface-1: #f6f7f9;
+  --color-surface-2: #edeff3;
+  --color-border-subtle: #e2e4e9;
+  --color-border-strong: #c7cbd3;
+
+  /* §3.2 Accent — interactive only, never decorative */
+  --color-accent-600: #1d4ed8;
+  --color-accent-700: #1e40af;
+  --color-accent-100: #e8eefc;
+
+  /* §3.3 Legal-status colors — reserved for the legal-status badge only */
+  --color-status-active-text: #15803d;
+  --color-status-active-bg: #eaf7ee;
+  --color-status-active-border: #bbe3c8;
+  --color-status-repealed-text: #52525b;
+  --color-status-repealed-bg: #f1f1f3;
+  --color-status-repealed-border: #d4d4d8;
+  --color-status-struck-text: #b91c1c;
+  --color-status-struck-bg: #fdecec;
+  --color-status-struck-border: #f3c6c6;
 }
 
 body {
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-surface-1);
+  color: var(--color-ink-700);
 }

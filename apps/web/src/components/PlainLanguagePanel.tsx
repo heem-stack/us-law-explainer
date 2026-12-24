@@ -19,11 +19,13 @@ import { ReadAloudButton } from "./ReadAloudButton";
  * version on the fly — that would be exactly the kind of unreviewed
  * content the review-gate rule exists to prevent.
  *
- * So instead of a dead toggle, this now shows a single, honest "Standard"
- * indicator (not a button — nothing to click, nothing to switch). Once a
- * second, independently human-reviewed reading level exists in the data
- * model, re-introduce a Standard/Simple segmented control here and wire
- * each option to its own real summary text.
+ * Per docs/design-system.md §7.3 (updated after this bug was found): the
+ * utility row omits any reading-level indicator or label entirely — not
+ * even a static "Standard" placeholder — until a second, independently
+ * human-reviewed reading level exists in the data model. Only the
+ * read-aloud control is shown. Once a real second level exists,
+ * re-introduce a Standard/Simple segmented control here and wire each
+ * option to its own real summary text.
  */
 export function PlainLanguagePanel({
   plainLanguageSummary,
@@ -35,10 +37,6 @@ export function PlainLanguagePanel({
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <span className="inline-flex h-8 items-center rounded-md border border-border-subtle bg-accent-100 px-3 text-[14px] font-medium text-accent-600">
-          Standard
-        </span>
-
         <ReadAloudButton text={plainLanguageSummary} />
       </div>
 

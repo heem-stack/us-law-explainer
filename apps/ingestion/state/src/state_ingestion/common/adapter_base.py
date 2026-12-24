@@ -1,8 +1,9 @@
 """Common interface every per-state adapter implements.
 
-Adding a new state is meant to be: subclass `StateAdapter`, implement
-`fetch_code_node_tree` and `fetch_statute_text`, and register it in
-`state_ingestion.registry`. No adapter talks to Postgres directly — each
+Adding a new state is meant to be: subclass `StructuredSourceAdapter` or
+`ScrapedSourceAdapter`, implement `fetch()` (the only abstract method this
+interface actually declares), and register it in `state_ingestion.registry`.
+No adapter talks to Postgres directly — each
 produces an `IRDocument` (see `common.ir`) that a separate, not-yet-built
 normalize/load step consumes, matching the federal app's separation of
 parsing from persistence.

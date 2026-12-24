@@ -9,8 +9,6 @@ dependencies = [
     "pydantic-settings>=2.0",
     "lxml>=5.0",
     "cssselect>=1.2",
-    "selectolax>=0.3",
-    "python-dotenv>=1.0",
 ]
 
 [project.optional-dependencies]

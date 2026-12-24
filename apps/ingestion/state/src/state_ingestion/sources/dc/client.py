@@ -34,8 +34,6 @@ from lxml import etree
 
 RAW_BASE = "https://raw.githubusercontent.com/dccouncil/law-xml/main/"
 
-_NS = {"xi": "http://www.w3.org/2001/XInclude"}
-
 
 class DcCodeError(RuntimeError):
     pass
@@ -55,32 +53,52 @@ class DcCodeClient:
     def __exit__(self, *exc: object) -> None:
         self.close()
 
-    def _get_xml(self, url: str) -> etree._Element:
+    def _get_xml(self, url: str, *, expected_root: str) -> etree._Element:
         time.sleep(self._request_delay_seconds)
         resp = self._client.get(url)
         resp.raise_for_status()
-        return etree.fromstring(resp.content)
+        root = etree.fromstring(resp.content)
+        root_name = etree.QName(root).localname
+        if root_name != expected_root:
+            raise DcCodeError(
+                f"{url}: expected root element <{expected_root}>, got <{root_name}> -- "
+                "the law-xml schema may have changed."
+            )
+        return root
 
     def get_title_index(self, title_number: str) -> etree._Element:
         url = urljoin(RAW_BASE, f"us/dc/council/code/titles/{title_number}/index.xml")
-        return self._get_xml(url)
+        return self._get_xml(url, expected_root="container")
 
     def get_section(self, title_number: str, href: str) -> etree._Element:
         """`href` as given in an `<xi:include href="...">`, relative to the
         title's own directory (e.g. "./sections/1-101.xml")."""
         base = f"https://raw.githubusercontent.com/dccouncil/law-xml/main/us/dc/council/code/titles/{title_number}/"
         url = urljoin(base, href)
-        return self._get_xml(url)
+        return self._get_xml(url, expected_root="section")
+
+
+def _is_element(node: object) -> bool:
+    """`container_el`'s children can include XML comments/processing
+    instructions (lxml represents those with a non-string `.tag`, e.g. the
+    `etree.Comment` factory function) -- `etree.QName()` raises on those, so
+    skip anything that isn't a real element before calling it."""
+    return isinstance(getattr(node, "tag", None), str)
 
 
 def _child_text(el: etree._Element, local_name: str) -> str | None:
     """`el.findtext(local_name)` returns None under a default namespace
     (as both section and container files declare) unless the tag is
     namespace-qualified; match on local-name instead so callers don't need
-    to know or pass the namespace URI."""
+    to know or pass the namespace URI.
+
+    Uses `itertext()` rather than `.text` so nested inline markup inside the
+    matched element (e.g. a `<cite>` embedded directly in `<text>` for an
+    inline cross-reference) isn't silently dropped -- `.text` alone only
+    returns the text before the element's first child."""
     for child in el:
-        if etree.QName(child).localname == local_name:
-            return child.text
+        if _is_element(child) and etree.QName(child).localname == local_name:
+            return "".join(child.itertext())
     return None
 
 
@@ -112,6 +130,8 @@ def walk_title(
             "sections": [],
         }
         for child in container_el:
+            if not _is_element(child):
+                continue
             tag = etree.QName(child).localname
             if tag == "container":
                 node["containers"].append(_walk(child))

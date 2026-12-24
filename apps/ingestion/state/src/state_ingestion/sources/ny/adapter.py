@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import date
 
 from state_ingestion.common.adapter_base import StructuredSourceAdapter
-from state_ingestion.common.ir import IRDocument, IRJurisdiction
+from state_ingestion.common.ir import IRDocument
 from state_ingestion.sources.ny.client import NySenateClient, fetch_law
 
 # A handful of consolidated and unconsolidated NY law chapters to start with.
@@ -27,11 +27,15 @@ class NewYorkAdapter(StructuredSourceAdapter):
     state_name = "New York"
 
     def __init__(self, law_ids: list[str] | None = None, api_key: str | None = None) -> None:
-        self.law_ids = law_ids or NEW_YORK_LAW_IDS
+        # `is None` (not `law_ids or ...`), so an explicitly empty list
+        # means "fetch nothing" instead of silently falling back to the
+        # defaults -- `[] or NEW_YORK_LAW_IDS` would otherwise substitute
+        # the defaults for an intentionally empty selection.
+        self.law_ids = law_ids if law_ids is not None else NEW_YORK_LAW_IDS
         self._api_key = api_key
 
     def fetch(self, as_of: date | None = None) -> IRDocument:
-        doc = IRDocument(jurisdiction=IRJurisdiction(name=self.state_name, abbreviation=self.state_abbr))
+        doc = IRDocument(jurisdiction=self.jurisdiction())
         with NySenateClient(api_key=self._api_key) as client:
             for law_id in self.law_ids:
                 law_doc = fetch_law(client, law_id, as_of=as_of)

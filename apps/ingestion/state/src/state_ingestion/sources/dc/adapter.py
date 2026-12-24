@@ -10,7 +10,7 @@ from datetime import date
 
 from state_ingestion.common.adapter_base import StructuredSourceAdapter
 from state_ingestion.common.hashing import source_hash
-from state_ingestion.common.ir import IRCodeNode, IRDocument, IRJurisdiction, IRStatuteVersion
+from state_ingestion.common.ir import IRCodeNode, IRDocument, IRStatuteVersion
 from state_ingestion.sources.dc.client import DcCodeClient, walk_title
 
 # container prefix (as it literally appears in index.xml, e.g. "Chapter") ->
@@ -48,7 +48,15 @@ def _flatten_container(container: dict, parent_identifier: str | None, path: str
     for child in container.get("containers", []):
         flat.extend(_flatten_container(child, identifier, identifier))
     for section in container.get("sections", []):
-        section_identifier = f"/dc/code/title/{section['num']}"
+        # Previously hardcoded a literal "title" segment here instead of
+        # using the actual title-rooted `identifier` this container built up
+        # (`path`/`identifier` already carries "/dc/code/title{N}/..."), so
+        # every section across every title collapsed onto the same
+        # "/dc/code/title/{num}" prefix regardless of which title it came
+        # from. Harmless today only because DC's own section numbers (e.g.
+        # "1-101") already encode the title number, but the identifier
+        # didn't actually reflect the container hierarchy it was built from.
+        section_identifier = f"{identifier}/section/{section['num']}"
         flat.append(
             {
                 "_kind": "section",
@@ -67,7 +75,9 @@ class DcAdapter(StructuredSourceAdapter):
     state_name = "District of Columbia"
 
     def __init__(self, title_numbers: list[str] | None = None, max_sections_per_title: int | None = 50) -> None:
-        self.title_numbers = title_numbers or DC_TITLE_NUMBERS
+        # `is None`, not `title_numbers or ...` -- an explicitly empty list
+        # must mean "fetch nothing," not silently substitute the defaults.
+        self.title_numbers = title_numbers if title_numbers is not None else DC_TITLE_NUMBERS
         self.max_sections_per_title = max_sections_per_title
 
     def fetch(self, as_of: date | None = None) -> IRDocument:
@@ -78,7 +88,7 @@ class DcAdapter(StructuredSourceAdapter):
                 "release history for point-in-time needs instead."
             )
 
-        doc = IRDocument(jurisdiction=IRJurisdiction(name=self.state_name, abbreviation=self.state_abbr))
+        doc = IRDocument(jurisdiction=self.jurisdiction())
         with DcCodeClient() as client:
             for title_number in self.title_numbers:
                 tree = walk_title(client, title_number, max_sections=self.max_sections_per_title)

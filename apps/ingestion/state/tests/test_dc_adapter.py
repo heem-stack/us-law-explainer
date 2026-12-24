@@ -1,0 +1,97 @@
+from datetime import date
+
+import httpx
+import pytest
+import respx
+
+from state_ingestion.sources.dc.adapter import DcAdapter
+
+# Mirrors the real structure fetched during the format audit from
+# raw.githubusercontent.com/dccouncil/law-xml/main/us/dc/council/code/titles/1/
+# (index.xml's nested <container>/<xi:include> tree, and one real section
+# file, 1-101.xml), trimmed to a small tree for testing.
+INDEX_XML = """<?xml version='1.0' encoding='utf-8'?>
+<container xmlns="https://code.dccouncil.us/schemas/dc-library"
+           xmlns:xi="http://www.w3.org/2001/XInclude" containing-doc="D.C. Code">
+  <prefix>Title</prefix>
+  <num>1</num>
+  <heading>Government Organization.</heading>
+  <container>
+    <prefix>Chapter</prefix>
+    <num>1</num>
+    <heading>District of Columbia Government Development.</heading>
+    <container>
+      <prefix>Subchapter</prefix>
+      <num>I</num>
+      <heading>District of Columbia Establishment.</heading>
+      <xi:include href="./sections/1-101.xml"/>
+      <xi:include href="./sections/1-102.xml"/>
+    </container>
+  </container>
+</container>
+"""
+
+SECTION_1_101_XML = """<?xml version='1.0' encoding='utf-8'?>
+<section xmlns="https://code.dccouncil.us/schemas/dc-library">
+  <num>1-101</num>
+  <heading>Territorial area.</heading>
+  <text>The District of Columbia is that portion of the territory of the United States ceded by the State of Maryland for the permanent seat of government of the United States.</text>
+</section>
+"""
+
+SECTION_1_102_XML = """<?xml version='1.0' encoding='utf-8'?>
+<section xmlns="https://code.dccouncil.us/schemas/dc-library">
+  <num>1-102</num>
+  <heading>Another section.</heading>
+  <text>Placeholder body text for the second section.</text>
+</section>
+"""
+
+
+@respx.mock
+def test_dc_adapter_resolves_xincludes_into_ir_document():
+    base = "https://raw.githubusercontent.com/dccouncil/law-xml/main/us/dc/council/code/titles/1/"
+    respx.get(base + "index.xml").mock(return_value=httpx.Response(200, content=INDEX_XML.encode()))
+    respx.get(base + "sections/1-101.xml").mock(
+        return_value=httpx.Response(200, content=SECTION_1_101_XML.encode())
+    )
+    respx.get(base + "sections/1-102.xml").mock(
+        return_value=httpx.Response(200, content=SECTION_1_102_XML.encode())
+    )
+
+    adapter = DcAdapter(title_numbers=["1"])
+    doc = adapter.fetch()
+
+    assert doc.jurisdiction.abbreviation == "DC"
+    # title container + chapter container + subchapter container + 2 sections = 5
+    assert len(doc.nodes) == 5
+    assert len(doc.statute_versions) == 2
+
+    section_101 = next(n for n in doc.nodes if n.citation == "D.C. Code § 1-101")
+    subchapter = next(n for n in doc.nodes if n.heading == "District of Columbia Establishment.")
+    assert section_101.parent_identifier == subchapter.identifier
+
+    assert any("ceded by the State of Maryland" in v.raw_text for v in doc.statute_versions)
+    assert all(v.raw_format == "state_xml" for v in doc.statute_versions)
+
+
+@respx.mock
+def test_dc_adapter_respects_max_sections_limit():
+    base = "https://raw.githubusercontent.com/dccouncil/law-xml/main/us/dc/council/code/titles/1/"
+    respx.get(base + "index.xml").mock(return_value=httpx.Response(200, content=INDEX_XML.encode()))
+    respx.get(base + "sections/1-101.xml").mock(
+        return_value=httpx.Response(200, content=SECTION_1_101_XML.encode())
+    )
+    # Deliberately no mock for 1-102.xml: if the limit didn't work, this
+    # test would fail with a connection error instead of silently passing.
+
+    adapter = DcAdapter(title_numbers=["1"], max_sections_per_title=1)
+    doc = adapter.fetch()
+
+    assert len(doc.statute_versions) == 1
+
+
+def test_dc_adapter_rejects_as_of():
+    adapter = DcAdapter()
+    with pytest.raises(NotImplementedError):
+        adapter.fetch(as_of=date(2020, 1, 1))

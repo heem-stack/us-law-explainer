@@ -1,4 +1,4 @@
-"""Real Claude API implementation of plain-language summary drafting.
+"""Real local-LLM implementation of plain-language summary drafting.
 
 apps/review/app/services/llm_drafting.py (a documented placeholder that
 raises NotImplementedError) explicitly defers the real implementation to
@@ -8,8 +8,16 @@ copies that placeholder's @traceable_llm_call wrapping convention exactly
 docstring for why it's a copy, not an import, of
 apps/review/app/services/llm_tracing.py).
 
+Targets a LOCAL Ollama instance (http://localhost:11434 by default), not a
+hosted API -- this is the user's explicit choice (relayed via the
+review-workstream session mid-build): no cloud LLM account, an
+open-source instruction-tuned model run locally instead. No API key is
+used or needed; the gate is "is Ollama reachable", checked explicitly and
+raised clearly (never silently) if not, since there's no SDK auth error to
+surface the problem for us.
+
 Per docs/mvp-tech-spec.md §6.1:
-    1. LLM (Claude API) drafts a summary from statute_version.raw_text.
+    1. LLM drafts a summary from statute_version.raw_text.
     2. Automated Flesch-Kincaid scoring; drafts outside grade 4-6 are
        flagged for rewrite, not auto-rejected -- the score gates the
        review queue, it doesn't replace it.
@@ -17,21 +25,21 @@ Per docs/mvp-tech-spec.md §6.1:
     4. No draft is ever shown to end users before step 3 completes.
 
 This module only ever implements step 1 plus the step-2 self-check (asking
-Claude to simplify once more if the first draft misses the 4th-6th grade
-band). It NEVER sets human_reviewed; that is apps/review's "approve" action
-alone (step 3), unchanged by this module.
+the model to simplify once more if the first draft misses the 4th-6th
+grade band). It NEVER sets human_reviewed; that is apps/review's "approve"
+action alone (step 3), unchanged by this module.
 """
 from dataclasses import dataclass
 
-import anthropic
+import httpx
 
 from drafting.config import settings
 from drafting.flesch_kincaid_source import flesch_kincaid_grade, in_target_band
 from drafting.llm_tracing import traceable_llm_call
 
-DEFAULT_MODEL = "claude-sonnet-5-6"
+DEFAULT_MODEL = "llama3.1:8b"
 MAX_DRAFT_ATTEMPTS = 2
-MAX_OUTPUT_TOKENS = 1024
+REQUEST_TIMEOUT_SECONDS = 180.0
 
 SYSTEM_PROMPT = """You rewrite US statute text into plain language for a general \
 public audience reading at a 4th-6th grade level (per the Flesch-Kincaid Grade \
@@ -73,17 +81,60 @@ class DraftResult:
     attempts: int
 
 
-def _client() -> anthropic.Anthropic:
-    if not settings.anthropic_api_key:
-        raise DraftingError(
-            "ANTHROPIC_API_KEY is not set in the repo-root .env -- cannot call the Claude API."
-        )
-    return anthropic.Anthropic(api_key=settings.anthropic_api_key)
+class OllamaClient:
+    """Thin wrapper over Ollama's local HTTP API (/api/tags, /api/chat).
+    Not the `ollama` pip package -- a plain httpx client keeps this
+    package's dependency footprint the same as its siblings (apps/review
+    and apps/ingestion/federal both already depend on httpx for exactly
+    this kind of small HTTP client)."""
+
+    def __init__(self, base_url: str | None = None, timeout: float = REQUEST_TIMEOUT_SECONDS):
+        self.base_url = (base_url or settings.ollama_base_url).rstrip("/")
+        self.timeout = timeout
+
+    def check_reachable(self) -> None:
+        """Raises DraftingError immediately (not on the first chat call) if
+        Ollama isn't running -- "fail clearly, not silently" per the brief,
+        since there's no API-key error to surface this for us."""
+        try:
+            response = httpx.get(f"{self.base_url}/api/tags", timeout=5.0)
+            response.raise_for_status()
+        except httpx.HTTPError as exc:
+            raise DraftingError(
+                f"Ollama is not reachable at {self.base_url} ({exc}). "
+                "Start it (e.g. `ollama serve`) and make sure the model is pulled "
+                "(`ollama pull llama3.1:8b`) before drafting."
+            ) from exc
+
+    def chat(self, *, model: str, system: str, user_message: str) -> str:
+        try:
+            response = httpx.post(
+                f"{self.base_url}/api/chat",
+                json={
+                    "model": model,
+                    "messages": [
+                        {"role": "system", "content": system},
+                        {"role": "user", "content": user_message},
+                    ],
+                    "stream": False,
+                },
+                timeout=self.timeout,
+            )
+            response.raise_for_status()
+        except httpx.HTTPError as exc:
+            raise DraftingError(f"Ollama request failed: {exc}") from exc
+
+        data = response.json()
+        try:
+            return data["message"]["content"]
+        except (KeyError, TypeError) as exc:
+            raise DraftingError(f"Unexpected Ollama response shape: {data!r}") from exc
 
 
-def _extract_text(response: anthropic.types.Message) -> str:
-    parts = [block.text for block in response.content if getattr(block, "type", None) == "text"]
-    return "".join(parts).strip()
+def _default_client() -> OllamaClient:
+    client = OllamaClient()
+    client.check_reachable()
+    return client
 
 
 @traceable_llm_call(run_type="llm", name="draft_plain_language_summary")
@@ -92,9 +143,10 @@ def draft_plain_language_summary(
     *,
     model: str = DEFAULT_MODEL,
     max_attempts: int = MAX_DRAFT_ATTEMPTS,
-    client: anthropic.Anthropic | None = None,
+    client: OllamaClient | None = None,
 ) -> DraftResult:
-    """Drafts a plain-language summary of `statute_text` via the Claude API.
+    """Drafts a plain-language summary of `statute_text` via a local Ollama
+    model.
 
     Self-checks each draft with flesch_kincaid_grade (reusing
     apps/review's scorer -- see drafting/flesch_kincaid_source.py) and, if
@@ -104,17 +156,17 @@ def draft_plain_language_summary(
     it never lands in-band -- `in_band=False` on the result is the signal
     for a human reviewer to look harder, not a reason to withhold the draft
     from the queue. Caller (batch.py) is responsible for everything after
-    this: inserting the row with human_reviewed=False and reading_grade_level
-    set from this result.
+    this: inserting the row with human_reviewed=False, model_used=model,
+    and reading_grade_level set from this result.
 
-    Raises DraftingError if the Claude API key isn't configured or a
-    response comes back with no text content (never silently returns an
-    empty/placeholder summary).
+    Raises DraftingError if Ollama isn't reachable (checked explicitly up
+    front when no client is passed in) or a response comes back with no
+    text content (never silently returns an empty/placeholder summary).
     """
     if max_attempts < 1:
         raise ValueError("max_attempts must be >= 1")
 
-    anthropic_client = client or _client()
+    ollama_client = client or _default_client()
 
     last_text = ""
     last_grade = 0.0
@@ -128,15 +180,11 @@ def draft_plain_language_summary(
                 f"Your previous draft:\n{last_text}"
             )
 
-        response = anthropic_client.messages.create(
-            model=model,
-            max_tokens=MAX_OUTPUT_TOKENS,
-            system=SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": user_message}],
-        )
-        last_text = _extract_text(response)
+        last_text = ollama_client.chat(
+            model=model, system=SYSTEM_PROMPT, user_message=user_message
+        ).strip()
         if not last_text:
-            raise DraftingError("Claude API returned no text content for this draft.")
+            raise DraftingError("Ollama returned no text content for this draft.")
 
         last_grade = flesch_kincaid_grade(last_text)
         if in_target_band(last_grade):

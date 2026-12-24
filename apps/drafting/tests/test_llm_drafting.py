@@ -1,44 +1,26 @@
 """Tests drafting.llm_drafting.draft_plain_language_summary against a fake
-Anthropic client -- never a real Claude API call."""
-from dataclasses import dataclass
-
+Ollama client -- never a real local Ollama call."""
 import pytest
 
-from drafting import llm_drafting
 from drafting.llm_drafting import DraftingError, draft_plain_language_summary
 
 
-@dataclass
-class FakeTextBlock:
-    text: str
-    type: str = "text"
-
-
-@dataclass
-class FakeMessage:
-    content: list[FakeTextBlock]
-
-
-class FakeAnthropicClient:
-    """Returns each entry in `texts` in order, one per .messages.create()
-    call, so a test can script a first-draft-then-retry sequence."""
+class FakeOllamaClient:
+    """Returns each entry in `texts` in order, one per .chat() call, so a
+    test can script a first-draft-then-retry sequence."""
 
     def __init__(self, texts: list[str]):
         self._texts = list(texts)
         self.calls: list[dict] = []
 
-    class _Messages:
-        def __init__(self, outer: "FakeAnthropicClient"):
-            self._outer = outer
+    def chat(self, *, model: str, system: str, user_message: str) -> str:
+        self.calls.append({"model": model, "system": system, "user_message": user_message})
+        return self._texts.pop(0)
 
-        def create(self, **kwargs):
-            self._outer.calls.append(kwargs)
-            text = self._outer._texts.pop(0)
-            return FakeMessage(content=[FakeTextBlock(text=text)])
 
-    @property
-    def messages(self):
-        return self._Messages(self)
+class UnreachableOllamaClient:
+    def check_reachable(self):
+        raise DraftingError("Ollama is not reachable at http://localhost:11434 (simulated)")
 
 
 # Scores inside the 4th-6th grade Flesch-Kincaid band (verified by actually
@@ -61,7 +43,7 @@ COMPLEX_DRAFT = (
 
 
 def test_drafts_within_band_on_first_attempt_without_retry():
-    client = FakeAnthropicClient([SIMPLE_DRAFT])
+    client = FakeOllamaClient([SIMPLE_DRAFT])
 
     result = draft_plain_language_summary("some statute text", client=client)
 
@@ -72,7 +54,7 @@ def test_drafts_within_band_on_first_attempt_without_retry():
 
 
 def test_retries_once_when_first_draft_misses_the_band():
-    client = FakeAnthropicClient([COMPLEX_DRAFT, SIMPLE_DRAFT])
+    client = FakeOllamaClient([COMPLEX_DRAFT, SIMPLE_DRAFT])
 
     result = draft_plain_language_summary("some statute text", client=client)
 
@@ -83,13 +65,13 @@ def test_retries_once_when_first_draft_misses_the_band():
     # the retry call must include feedback referencing the first grade, and
     # must still carry the original statute text so the model isn't drafting
     # blind on the second attempt
-    retry_prompt = client.calls[1]["messages"][0]["content"]
+    retry_prompt = client.calls[1]["user_message"]
     assert "some statute text" in retry_prompt
     assert COMPLEX_DRAFT in retry_prompt
 
 
 def test_gives_up_after_max_attempts_still_returns_last_draft_out_of_band():
-    client = FakeAnthropicClient([COMPLEX_DRAFT, COMPLEX_DRAFT])
+    client = FakeOllamaClient([COMPLEX_DRAFT, COMPLEX_DRAFT])
 
     result = draft_plain_language_summary(
         "some statute text", max_attempts=2, client=client
@@ -102,30 +84,32 @@ def test_gives_up_after_max_attempts_still_returns_last_draft_out_of_band():
 
 
 def test_empty_response_raises_drafting_error():
-    client = FakeAnthropicClient([""])
+    client = FakeOllamaClient([""])
 
     with pytest.raises(DraftingError):
         draft_plain_language_summary("some statute text", client=client)
 
 
-def test_missing_api_key_raises_drafting_error_when_no_client_given(monkeypatch):
-    monkeypatch.setattr(llm_drafting.settings, "anthropic_api_key", "")
+def test_unreachable_ollama_raises_drafting_error_when_no_client_given(monkeypatch):
+    from drafting import llm_drafting
+
+    monkeypatch.setattr(llm_drafting, "OllamaClient", lambda *a, **k: UnreachableOllamaClient())
 
     with pytest.raises(DraftingError):
         draft_plain_language_summary("some statute text")
 
 
 def test_max_attempts_must_be_positive():
-    client = FakeAnthropicClient([SIMPLE_DRAFT])
+    client = FakeOllamaClient([SIMPLE_DRAFT])
     with pytest.raises(ValueError):
         draft_plain_language_summary("x", max_attempts=0, client=client)
 
 
 def test_model_used_is_recorded_on_the_result():
-    client = FakeAnthropicClient([SIMPLE_DRAFT])
+    client = FakeOllamaClient([SIMPLE_DRAFT])
 
     result = draft_plain_language_summary(
-        "some statute text", model="claude-sonnet-5-6", client=client
+        "some statute text", model="llama3.1:8b", client=client
     )
 
-    assert result.model_used == "claude-sonnet-5-6"
+    assert result.model_used == "llama3.1:8b"

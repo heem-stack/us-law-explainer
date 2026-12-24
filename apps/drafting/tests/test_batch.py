@@ -1,6 +1,6 @@
 """Tests drafting.batch.run_batch end-to-end against a throwaway sqlite
 database, with drafting.llm_drafting.draft_plain_language_summary
-monkeypatched out -- never a real Claude API call or the live database."""
+monkeypatched out -- never a real Ollama call or the live database."""
 from datetime import date
 
 from sqlalchemy import select
@@ -11,7 +11,7 @@ from drafting.models import PlainLanguageSummary
 from tests.conftest import make_code_node, make_statute_version
 
 
-def _fake_draft(statute_text, *, model="claude-sonnet-5-6", **kwargs):
+def _fake_draft(statute_text, *, model="llama3.1:8b", **kwargs):
     return DraftResult(
         summary_text=f"Plain version of: {statute_text}",
         reading_grade_level=5.0,
@@ -35,7 +35,7 @@ def test_inserted_rows_are_never_human_reviewed(db, monkeypatch):
     assert rows[0].human_reviewed is False
     assert rows[0].reviewed_by is None
     assert rows[0].reviewed_at is None
-    assert rows[0].model_used == "claude-sonnet-5-6"
+    assert rows[0].model_used == "llama3.1:8b"
     assert rows[0].reading_grade_level == 5.0
 
 
@@ -69,7 +69,7 @@ def test_dry_run_drafts_and_scores_but_writes_nothing(db, monkeypatch):
 def test_drafting_error_on_one_section_does_not_abort_the_rest(db, monkeypatch):
     calls = {"n": 0}
 
-    def flaky_draft(statute_text, *, model="claude-sonnet-5-6", **kwargs):
+    def flaky_draft(statute_text, *, model="llama3.1:8b", **kwargs):
         calls["n"] += 1
         if calls["n"] == 1:
             raise DraftingError("simulated API failure")

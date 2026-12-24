@@ -13,6 +13,13 @@ def make_engine(database_url: str | None = None) -> Engine:
         raise RuntimeError(
             "No database configured. Set POSTGRES_DATABASE_URL in the repo's .env."
         )
+    # Repo convention (every other package's .env) writes bare "postgresql://",
+    # matching psycopg2 (apps/review's own driver choice -- see its .env.example).
+    # Newer SQLAlchemy defaults a driverless "postgresql://" URL to the psycopg
+    # (v3) dialect if nothing picks a driver explicitly, which isn't installed
+    # here -- pin it to psycopg2 instead of silently requiring a second driver.
+    if url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
     return create_engine(url)
 
 

@@ -19,6 +19,29 @@ from app.services.statutes import get_reviewed_summaries_by_version_ids
 RRF_K = 60
 CANDIDATE_LIMIT = 50
 
+# Restricts a `statute_version sv` query to only the current version per
+# code_node -- same ordering as app/services/statutes.get_current_statute_
+# version's `.order_by(end_date.is_(None).desc(), effective_date.desc())`
+# (end_date IS NULL wins, i.e. still in force; otherwise most recently
+# effective). Can't share the actual Python between the two: one is a
+# single-code_node ORM lookup, this is a set-based filter applied across
+# every candidate row in a search. If either ordering ever changes, change
+# both -- found missing here when a code_node's superseded version (closed
+# out via end_date, not deleted, by the versioning design) started showing
+# up in search results alongside its replacement, both independently
+# searchable and rankable, once a code_node first had more than one
+# statute_version row in production.
+_CURRENT_VERSION_JOIN = """
+    JOIN (
+        SELECT id, code_node_id,
+               ROW_NUMBER() OVER (
+                   PARTITION BY code_node_id
+                   ORDER BY (end_date IS NULL) DESC, effective_date DESC
+               ) AS rn
+        FROM statute_version
+    ) cv ON cv.id = sv.id AND cv.rn = 1
+"""
+
 
 @dataclass
 class RankedHit:
@@ -34,9 +57,10 @@ def _keyword_ranked(
     # OR) -- the right default for a user-facing search box.
     rows = db.execute(
         text(
-            """
+            f"""
             SELECT sv.id
             FROM statute_version sv
+            {_CURRENT_VERSION_JOIN}
             JOIN code_node cn ON cn.id = sv.code_node_id
             WHERE sv.search_tsv @@ websearch_to_tsquery('english', :q)
               AND (CAST(:jurisdiction_id AS uuid) IS NULL OR cn.jurisdiction_id = CAST(:jurisdiction_id AS uuid))
@@ -67,9 +91,10 @@ def _citation_ranked(
     escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     rows = db.execute(
         text(
-            """
+            f"""
             SELECT sv.id
             FROM statute_version sv
+            {_CURRENT_VERSION_JOIN}
             JOIN code_node cn ON cn.id = sv.code_node_id
             WHERE cn.citation ILIKE :pattern ESCAPE '\\'
               AND (CAST(:jurisdiction_id AS uuid) IS NULL OR cn.jurisdiction_id = CAST(:jurisdiction_id AS uuid))
@@ -88,9 +113,10 @@ def _semantic_ranked(
     vector_literal = "[" + ",".join(repr(float(v)) for v in embed_query(query)) + "]"
     rows = db.execute(
         text(
-            """
+            f"""
             SELECT sv.id
             FROM statute_version sv
+            {_CURRENT_VERSION_JOIN}
             JOIN code_node cn ON cn.id = sv.code_node_id
             WHERE sv.embedding IS NOT NULL
               AND (CAST(:jurisdiction_id AS uuid) IS NULL OR cn.jurisdiction_id = CAST(:jurisdiction_id AS uuid))

@@ -162,6 +162,44 @@ def test_search_does_not_issue_a_query_per_result(client, db_session):
     assert query_count <= 10, f"expected a small constant query count, got {query_count}"
 
 
+def test_search_excludes_superseded_statute_versions(client, db_session):
+    """Found live in production once a code_node first had more than one
+    statute_version row (NY, after a text-correction re-ingestion): search
+    was returning the same citation twice -- the current version AND its
+    superseded predecessor (closed out via end_date, not deleted, per the
+    append-only versioning design), both independently searchable and
+    rankable. Only the current version (end_date IS NULL, else most
+    recently effective -- same rule as get_current_statute_version) should
+    ever surface in search results."""
+    jurisdiction = make_jurisdiction(db_session)
+    node = make_code_node(db_session, jurisdiction, citation="Test Code § 25.00 (versioning fixture)")
+    make_statute_version(
+        db_session,
+        node,
+        effective_date=date(2015, 1, 1),
+        end_date=date(2026, 1, 1),  # superseded -- closed out, not deleted
+        status="superseded",
+        raw_text="zorquilix wafflebrant old wording with a stray artifact",
+        source_hash="old-version",
+    )
+    make_statute_version(
+        db_session,
+        node,
+        effective_date=date(2026, 1, 1),
+        end_date=None,  # current
+        status="active",
+        raw_text="zorquilix wafflebrant corrected wording",
+        source_hash="current-version",
+    )
+    db_session.commit()
+
+    response = client.get("/search", params={"q": "zorquilix wafflebrant"})
+    assert response.status_code == 200
+    matches = [r for r in response.json()["results"] if r["citation"] == "Test Code § 25.00 (versioning fixture)"]
+    assert len(matches) == 1
+    assert "corrected wording" in matches[0]["snippet"]
+
+
 def test_search_filters_by_jurisdiction(client, db_session):
     """Previously /search had no jurisdiction query param at all -- FastAPI
     silently drops unknown query params rather than erroring, so a

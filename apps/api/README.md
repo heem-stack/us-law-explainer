@@ -2,10 +2,131 @@
 
 Owns: PostgreSQL schema + migrations, the REST API, and hybrid search.
 
-See `docs/mvp-tech-spec.md` §4 (schema), §5 (search), §8 (API layer) for the
-full spec this workstream implements. Stack: Python (FastAPI recommended),
-PostgreSQL 16+ with the `pgvector` extension.
+See `docs/mvp-tech-spec.md` §4 (schema), §5 (search), §6 (review/verification
+data model), and §8 (API layer) for the full spec this workstream
+implements. Stack: Python (FastAPI), PostgreSQL 16+ with the `pgvector`
+extension, SQLAlchemy + Alembic.
 
-Build this first among the workstreams — the other apps depend on this
-schema being stable (even if only documented as a contract early on, before
-the DB is live).
+## Local setup
+
+```bash
+python -m venv .venv
+./.venv/Scripts/python.exe -m pip install -e ".[dev]"   # Windows
+# source .venv/bin/activate && pip install -e ".[dev]"  # macOS/Linux
+```
+
+Start Postgres with `pgvector` (any Postgres 16+ with the extension
+installed works; this is the easiest local option):
+
+```bash
+docker run -d --name law_explainer_pg -e POSTGRES_PASSWORD=postgres \
+  -e POSTGRES_DB=law_explainer -p 5544:5432 pgvector/pgvector:pg16
+```
+
+Set `API_DATABASE_URL` (or edit the default in `app/config.py`) to point at
+it, e.g.:
+
+```
+API_DATABASE_URL=postgresql+psycopg://postgres:postgres@localhost:5544/law_explainer
+```
+
+Run migrations, then seed fixture data:
+
+```bash
+alembic upgrade head
+python scripts/seed.py
+```
+
+Run the API:
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Run tests (needs the same migrated Postgres instance; each test runs in a
+rolled-back transaction, so it's safe to run against a seeded database):
+
+```bash
+pytest
+```
+
+## Schema
+
+Implements the tables from tech spec §4: `jurisdiction`, `code_node`,
+`statute_version` (append-only, versioned, with a generated `tsvector`
+column and a `pgvector` embedding column), `case_statute_impact`,
+`plain_language_summary`, `demographic_impact_annotation`, and
+`citation_edge`.
+
+**Hard rule preserved in the schema and enforced in code** (see
+`app/services/statutes.py`): `statute_version.status` (is this law "on the
+books") and `case_statute_impact` (has a court struck it down) are
+independent — a statute can be simultaneously `active` and have a
+`human_verified` `struck_down_whole` impact row ("zombie law"). These never
+collapse into a single status field. `tests/test_schema_constraints.py::
+test_statute_can_be_simultaneously_active_and_struck_down` asserts this
+directly.
+
+## API-layer enforcement
+
+Per spec §8, enforcement happens in the API layer, not just the UI:
+
+- `GET /statute/:id` only ever returns a `plain_language_summary` where
+  `human_reviewed = true`.
+- `GET /statute/:id` only ever returns `case_statute_impact` rows where
+  `verification_status = 'human_verified'`.
+- Hybrid search results only ever surface a `plain_language_summary` under
+  the same filter.
+
+This is enforced centrally in `app/services/statutes.py` and
+`app/services/search.py`, not at the route layer, so no future route can
+accidentally bypass it. `tests/test_enforcement.py` builds fixtures with
+both reviewed/verified and unreviewed/unverified rows for the same statute
+and asserts the unreviewed ones never appear in the API response (checking
+both the parsed JSON and the raw response body text).
+
+## Search
+
+`GET /search?q=...` implements hybrid search per spec §5: PostgreSQL
+`tsvector`/`tsquery` keyword search plus `pgvector` cosine-similarity
+semantic search, combined via Reciprocal Rank Fusion at the API layer (see
+`app/services/search.py`). No separate search engine is stood up, matching
+the spec's reasoning that Postgres is sufficient at MVP (federal + 50
+states) scale.
+
+**Known gap / follow-up:** `app/services/embeddings.py` generates a
+deterministic *pseudo*-embedding for query text — there is no real
+embedding model wired up yet, since model selection and embedding
+generation at ingestion time is shared ground with the ingestion
+workstreams. Swap `embed_query()` for a real call to whatever embedding
+model produces `statute_version.embedding` before this is used against real
+ingested data. Keyword search is fully real; only the semantic half of RRF
+is a placeholder today.
+
+## Endpoints
+
+- `GET /search?q=...&limit=20`
+- `GET /jurisdiction/:id/code` — nested browse tree for a jurisdiction
+- `GET /statute/:id` — `:id` is a `code_node.id`; returns the current
+  statute version, its human-reviewed summary (or `null`), human-verified
+  judicial treatment, and demographic impact annotations
+- `GET /statute/:id/history` — all versions of a code node, newest first
+
+## What's left for a follow-up pass
+
+- Real embedding model integration (see above).
+- `citation_edge` has no dedicated endpoint yet (spec doesn't require one
+  for MVP's `/search`, `/jurisdiction/:id/code`, `/statute/:id`,
+  `/statute/:id/history` surface, but "what cites this" is mentioned in the
+  architecture overview).
+- No pagination on `/jurisdiction/:id/code` — fine at MVP scale (one
+  jurisdiction's code tree), revisit if a jurisdiction's tree gets huge.
+- No auth/rate-limiting layer — out of scope for this workstream's ticket,
+  but needed before public launch.
+- Alembic migration is hand-written (not autogenerated) to get exact
+  control over the generated `tsvector` column, the `ivfflat` vector index,
+  and extension setup; future schema changes should still use
+  `alembic revision --autogenerate` for the diff and then be reviewed by
+  hand given how much of this schema relies on Postgres-specific features
+  autogenerate doesn't always get right (computed columns, custom index
+  ops).

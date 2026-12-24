@@ -140,7 +140,11 @@ function toJurisdictionStub(id: string): Jurisdiction {
 
 function toStatuteSummary(hit: ApiSearchHit): StatuteSummary {
   return {
-    id: hit.statute_version_id,
+    // /statute/{id} on the backend routes by code_node_id, not
+    // statute_version_id -- this must match that, or every search result
+    // link 404s (found via live-site root-cause check: GET /statute/{id}
+    // returns "Statute not found" for a statute_version_id).
+    id: hit.code_node.id,
     citation: hit.citation,
     heading: hit.heading,
     jurisdiction: toJurisdictionStub(hit.code_node.jurisdiction_id),

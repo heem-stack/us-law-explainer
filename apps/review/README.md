@@ -89,17 +89,20 @@ for the safety gate -- that gate is the `human_reviewed` /
 
 ## Visual design
 
-`docs/design-system.md` (owned by the design-strategy workstream) governs the
-visual language for any UI surface in this app. The current templates in
-`app/templates/` are plain, functional HTML/CSS and have **not yet** been
-brought into line with that doc -- notably: no AI-chatbot visual language
-(no sparkle icons, gradients, chat-bubble metaphors, or "AI" framing in
-labels -- this should read as a plain review/moderation queue), no emojis,
-and the end-user legal-status badge colors (green/gray/red, §3.3) must not be
-reused for this tool's own `ai_candidate`/`human_verified`/`rejected` states --
-use the neutral palette + accent blue (§3.1) and a distinct treatment here
-instead. Destructive actions (the "Reject" buttons) should use the outline-red
-treatment from §6.1, not solid-filled red. This is a follow-up pass, not yet done.
+`app/templates/` follows `docs/design-system.md` §6.7 ("Review-tooling
+components (internal only)"): the neutral/accent palette and type scale from
+§3-4, the destructive-button treatment from §6.1 for "Reject" buttons, and
+dedicated pill components for citation-match state
+(`.pill-citation-found/-notfound/-ambiguous/-unknown`) and candidate review
+state (`.pill-review-candidate/-verified/-rejected`) -- all using their own
+hex values, never the end-user legal-status badge's reserved green/gray/red
+(§3.3), per §6.7's own framing: a screenshot of either surface should never
+be mistaken for the other. No emojis or AI-chatbot visual language anywhere.
+
+Not yet implemented: §6.7's "model confidence display" (High/Medium/Low text
+label) -- `case_statute_impact` has no confidence column to render, so there
+is nothing to show yet; add one if/when the drafting pipeline starts
+producing a confidence signal worth surfacing.
 
 ## Known gaps / follow-up work
 

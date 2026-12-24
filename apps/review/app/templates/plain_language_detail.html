@@ -14,8 +14,8 @@
     <h3>LLM-drafted plain-language summary</h3>
     <p>
       <strong>Flesch-Kincaid grade (live):</strong> {{ live_grade }}
-      {% if in_band %}<span class="pill ok">in 4-6 band</span>
-      {% else %}<span class="pill warn">outside 4-6 band -- consider rewriting</span>{% endif %}
+      {% if in_band %}<span class="pill pill-band-ok">in 4-6 band</span>
+      {% else %}<span class="pill pill-band-warn">outside 4-6 band -- consider rewriting</span>{% endif %}
       <br/><small>Model: {{ summary.model_used }}</small>
     </p>
     <form method="post" action="/review/plain-language/{{ summary.id }}">

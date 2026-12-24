@@ -13,7 +13,7 @@ from datetime import date
 
 from state_ingestion.common.adapter_base import StructuredSourceAdapter
 from state_ingestion.common.hashing import source_hash
-from state_ingestion.common.ir import IRCodeNode, IRDocument, IRJurisdiction, IRStatuteVersion
+from state_ingestion.common.ir import IRCodeNode, IRDocument, IRStatuteVersion
 from state_ingestion.sources.mi.client import MiLegislatureClient, parse_chapter
 
 # A handful of chapter numbers to start with; the full set is enumerable
@@ -35,7 +35,10 @@ class MichiganAdapter(StructuredSourceAdapter):
     state_name = "Michigan"
 
     def __init__(self, chapter_numbers: list[str] | None = None) -> None:
-        self.chapter_numbers = chapter_numbers or MICHIGAN_CHAPTER_NUMBERS
+        # `is None`, not `chapter_numbers or ...` -- an explicitly empty
+        # list must mean "fetch nothing," not silently fall back to the
+        # defaults (`[] or MICHIGAN_CHAPTER_NUMBERS` would substitute them).
+        self.chapter_numbers = chapter_numbers if chapter_numbers is not None else MICHIGAN_CHAPTER_NUMBERS
 
     def fetch(self, as_of: date | None = None) -> IRDocument:
         if as_of is not None:
@@ -45,7 +48,7 @@ class MichiganAdapter(StructuredSourceAdapter):
                 "snapshots, not a parameterized API)."
             )
 
-        doc = IRDocument(jurisdiction=IRJurisdiction(name=self.state_name, abbreviation=self.state_abbr))
+        doc = IRDocument(jurisdiction=self.jurisdiction())
         with MiLegislatureClient() as client:
             for chapter_number in self.chapter_numbers:
                 xml_bytes = client.get_chapter_xml(chapter_number)

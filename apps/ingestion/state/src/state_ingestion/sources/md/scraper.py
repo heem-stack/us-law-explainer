@@ -17,10 +17,11 @@ Caveat: Maryland's own two/three-letter `article` codes (e.g. "gag" in the
 confirmed sample, which rendered as the Agriculture article rather than the
 "General and Government" name the abbreviation suggests) are not derivable
 from any pattern found during the audit -- no canonical code-to-article
-list was located. `MARYLAND_ARTICLES` below is therefore deliberately left
-for the caller to populate from a verified source (the site's own "Statutes"
-browse page lists all articles with their codes in the nav), rather than
-guessed at here.
+list was located, so this module has nothing to look one up in and does not
+pretend otherwise with an empty placeholder table. Populate one from a
+verified source (the site's own "Statutes" browse page lists all articles
+with their codes in the nav) before a real ingestion run that needs to
+enumerate articles rather than being handed explicit codes.
 """
 
 from __future__ import annotations
@@ -39,11 +40,6 @@ BASE_URL = "https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText"
 # notes"), so there is nothing to "comply with," but a traceable UA is the
 # baseline good-citizen practice regardless.
 _USER_AGENT = "us-law-explainer-state-ingestion/0.1 (statute-text research bot; contact: see repo README)"
-
-# Populate from mgaleg.maryland.gov/mgawebsite/Laws/Statutes's own article
-# list before a real ingestion run; left empty here since no verified
-# code-to-article mapping was found during the format audit.
-MARYLAND_ARTICLES: dict[str, str] = {}
 
 
 class MarylandScrapeError(RuntimeError):
@@ -98,21 +94,41 @@ def parse_statute_page(page_html: str, article_code: str) -> MarylandSection:
             article_name = text.replace("Article", "", 1).lstrip(" -\u2013").strip()
             break
 
+    # Remove the confirmed nav-button chrome from the DOM itself, rather
+    # than regex-stripping the word "Next" out of the flattened text -- the
+    # previous approach would delete any occurrence of "Next" that happened
+    # to appear in real statute text (e.g. "Next of kin" is a common phrase
+    # in probate/estate statutes).
+    for next_button in statute_div.cssselect("button.sub-navbar-button"):
+        next_button.getparent().remove(next_button)
+
+    # <br> carries no text of its own; text_content() would otherwise join
+    # the text before and after it with no separator at all (e.g.
+    # "foo<br>bar" -> "foobar"). Give each one an explicit newline so
+    # adjacent fragments don't silently run together.
+    for br in statute_div.cssselect("br"):
+        br.tail = "\n" + (br.tail or "")
+
     full_text = statute_div.text_content()
     # &nbsp; (U+00A0) is used throughout for subsection-letter indentation
-    # rather than real markup; collapse it to a normal space before anything
-    # else, so later regexes (and the final stored text) don't carry it.
+    # rather than real markup; collapse it to a normal space.
     full_text = full_text.replace("\u00a0", " ")
-    # Strip page-chrome lines the embedded fragment carries (nav buttons,
-    # validation widget, bill-search box) that are not part of the statute.
-    full_text = re.sub(r"\bNext\b", "", full_text)
-    full_text = re.sub(r"Validation.*$", "", full_text, flags=re.DOTALL)
 
     # Section number appears as "§1–101." (en-dash) right after the article
-    # name; capture it and split the remainder off as the body.
+    # name; capture it and split the remainder off as the body. If this
+    # doesn't match, the page's layout doesn't match what was confirmed
+    # during the audit -- raise rather than silently treating the whole
+    # (possibly an error page, a changed layout, or page chrome we didn't
+    # anticipate) container as if it were valid statute text.
     match = re.search(r"\u00a7\s*([0-9A-Za-z.\u2013-]+)\.", full_text)
-    section_number = match.group(1).replace("\u2013", "-") if match else ""
-    body = full_text[match.end():].strip() if match else full_text.strip()
+    if match is None:
+        raise MarylandScrapeError(
+            f"could not find a '§<section>.' marker in the #StatuteText content for "
+            f"article={article_code!r} -- site layout may have changed; refusing to treat "
+            "the whole container as statute text."
+        )
+    section_number = match.group(1).replace("\u2013", "-")
+    body = full_text[match.end():].strip()
     body = re.sub(r"[ \t]+", " ", body)
     body = re.sub(r"\n\s*\n+", "\n\n", body).strip()
 

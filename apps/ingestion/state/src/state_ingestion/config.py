@@ -18,6 +18,7 @@ class Settings(BaseSettings):
 
     legiscan_api_key: str = ""
     ny_senate_api_key: str = ""
+    postgres_database_url: str = ""
 
 
 settings = Settings()

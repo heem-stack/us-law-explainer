@@ -9,6 +9,7 @@ dependencies = [
     "pydantic-settings>=2.0",
     "lxml>=5.0",
     "cssselect>=1.2",
+    "psycopg[binary]>=3.2",
 ]
 
 [project.optional-dependencies]

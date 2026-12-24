@@ -62,10 +62,11 @@ substantive statutory text, say so plainly in one sentence instead of \
 inventing content to fill the gap."""
 
 RETRY_FEEDBACK_TEMPLATE = (
-    "Your previous draft scored a Flesch-Kincaid grade level of {grade}, outside "
-    "the required 4th-6th grade band. Rewrite it again, simpler this time: shorter "
-    "sentences, more common everyday words, and define any remaining uncommon term "
-    "inline. Keep all the same legal meaning and cross-references."
+    "Your previous draft of this statute scored a Flesch-Kincaid grade level of "
+    "{grade}, outside the required 4th-6th grade band. Rewrite it again, simpler "
+    "this time: shorter sentences, more common everyday words, and define any "
+    "remaining uncommon term inline. Keep all the same legal meaning and "
+    "cross-references."
 )
 
 
@@ -197,10 +198,19 @@ def draft_plain_language_summary(
     for attempt in range(1, max_attempts + 1):
         user_message = statute_text
         if attempt > 1:
+            # Deliberately does NOT re-send the previous draft: each retry is
+            # a fresh attempt from the original text plus feedback, not an
+            # edit-in-place of the last draft. The model doesn't need its own
+            # prior output restated to try again simpler, and on real statute
+            # text (pilot data) the previous draft was often as long as the
+            # original text itself -- including it roughly doubled the
+            # retry call's prompt size, and thus its latency, on this
+            # CPU-only local model, for no measured benefit (the retry never
+            # salvaged an out-of-band draft in the pilot except for one
+            # trivially short section).
             user_message = (
                 f"{RETRY_FEEDBACK_TEMPLATE.format(grade=last_grade)}\n\n"
-                f"Original statute text:\n{statute_text}\n\n"
-                f"Your previous draft:\n{last_text}"
+                f"Original statute text:\n{statute_text}"
             )
 
         raw_text = ollama_client.chat(

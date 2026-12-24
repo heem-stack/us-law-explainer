@@ -64,10 +64,13 @@ def test_retries_once_when_first_draft_misses_the_band():
     assert len(client.calls) == 2
     # the retry call must include feedback referencing the first grade, and
     # must still carry the original statute text so the model isn't drafting
-    # blind on the second attempt
+    # blind on the second attempt -- but must NOT re-send the previous draft
+    # in full: on real statute text that doubled the retry call's prompt
+    # size (and thus its latency on CPU-only inference) for no benefit the
+    # pilot data ever showed.
     retry_prompt = client.calls[1]["user_message"]
     assert "some statute text" in retry_prompt
-    assert COMPLEX_DRAFT in retry_prompt
+    assert COMPLEX_DRAFT not in retry_prompt
 
 
 def test_gives_up_after_max_attempts_still_returns_last_draft_out_of_band():

@@ -62,7 +62,7 @@ class DemographicImpactAnnotationOut(BaseModel):
     source_name: str
     source_url: str
     source_year: int
-    population_studied: str | None
+    population_studied: str
 
 
 class StatuteVersionSummaryOut(BaseModel):
@@ -72,6 +72,7 @@ class StatuteVersionSummaryOut(BaseModel):
     effective_date: date
     end_date: date | None
     status: str
+    raw_text: str
     raw_format: str
     ingested_at: datetime
 

@@ -9,6 +9,21 @@ def test_health(client):
     assert response.json() == {"status": "ok"}
 
 
+def test_list_jurisdictions_returns_all_jurisdictions(client, db_session):
+    """JurisdictionOut had no route returning it -- dead schema, and no way
+    for a client to enumerate jurisdictions to build a browse UI (spec
+    §1.1). Caught in a design-review pass."""
+    make_jurisdiction(db_session, level="federal", name="United States", abbreviation="US")
+    make_jurisdiction(db_session, level="state", name="California", abbreviation="CA")
+    db_session.commit()
+
+    response = client.get("/jurisdictions")
+    assert response.status_code == 200
+    body = response.json()
+    names = {j["name"] for j in body}
+    assert {"United States", "California"}.issubset(names)
+
+
 def test_jurisdiction_code_tree_nests_by_parent(client, db_session):
     jurisdiction = make_jurisdiction(db_session, level="federal", name="United States")
     title = make_code_node(
@@ -69,6 +84,39 @@ def test_statute_history_returns_versions_newest_first(client, db_session):
     assert len(body) == 2
     assert body[0]["source_hash"] == "v2"
     assert body[1]["source_hash"] == "v1"
+
+
+def test_statute_detail_includes_full_current_text(client, db_session):
+    """Spec §8: GET /statute/:id must return 'current text', not just a
+    search snippet or metadata -- caught missing in a design-review pass."""
+    jurisdiction = make_jurisdiction(db_session)
+    node = make_code_node(db_session, jurisdiction, citation="18 U.S.C. § 500")
+    version = make_statute_version(db_session, node, raw_text="The full statute text, in full.")
+    db_session.commit()
+
+    response = client.get(f"/statute/{node.id}")
+    assert response.status_code == 200
+    assert response.json()["current_version"]["raw_text"] == "The full statute text, in full."
+
+
+def test_search_matches_by_citation_even_when_absent_from_raw_text(client, db_session):
+    """Spec §5: keyword search must be 'tuned for exact citation lookup'.
+    raw_text (statute prose) does not contain the statute's own citation
+    string, so a citation-only query must still match via code_node.citation
+    -- caught missing in a design-review pass."""
+    jurisdiction = make_jurisdiction(db_session)
+    node = make_code_node(db_session, jurisdiction, citation="18 U.S.C. § 1001")
+    make_statute_version(
+        db_session,
+        node,
+        raw_text="Whoever knowingly and willfully falsifies a material fact shall be fined.",
+    )
+    db_session.commit()
+
+    response = client.get("/search", params={"q": "18 U.S.C. § 1001"})
+    assert response.status_code == 200
+    body = response.json()
+    assert any(r["citation"] == "18 U.S.C. § 1001" for r in body["results"])
 
 
 def test_search_returns_results_for_keyword_match(client, db_session):

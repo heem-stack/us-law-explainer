@@ -182,6 +182,158 @@ def test_case_statute_impact_cannot_be_verified_without_citation_confirmation(
     assert refreshed.courtlistener_id == "12345"
 
 
+def test_bogus_decision_value_is_422_and_leaves_state_unchanged(db_session, client):
+    """Regression test: an invalid `decision` form value used to raise an
+    uncaught pydantic.ValidationError (500), rather than a clean 422 -- not a
+    gate bypass (nothing was ever written before the crash), but confirm both
+    things explicitly: the field stays unchanged AND the error is handled."""
+    statute = _seed_statute(db_session)
+    summary = PlainLanguageSummary(
+        statute_version_id=statute.id, summary_text="text", model_used="m", human_reviewed=False
+    )
+    impact = CaseStatuteImpact(
+        statute_version_id=statute.id, case_name="n", case_citation="c", court="c",
+        decision_date=date(2020, 1, 1), impact_type="upheld", verification_status="ai_candidate",
+    )
+    db_session.add_all([summary, impact])
+    db_session.commit()
+    summary_id, impact_id = summary.id, impact.id
+
+    resp1 = client.post(
+        f"/review/plain-language/{summary_id}",
+        data={"summary_text": "x", "decision": "bogus", "reviewed_by": "e"},
+    )
+    assert resp1.status_code == 422
+    db_session.expire_all()
+    assert db_session.get(PlainLanguageSummary, summary_id).human_reviewed is False
+
+    resp2 = client.post(
+        f"/review/legal-status/{impact_id}",
+        data={"decision": "bogus", "reviewed_by": "e"},
+    )
+    assert resp2.status_code == 422
+    db_session.expire_all()
+    assert db_session.get(CaseStatuteImpact, impact_id).verification_status == "ai_candidate"
+
+
+def test_approve_persists_reading_grade_level(db_session, client):
+    """reading_grade_level is computed live on every page view but was never
+    written back -- confirm approval now persists the score for the text
+    actually being saved."""
+    statute = _seed_statute(db_session)
+    summary = PlainLanguageSummary(
+        statute_version_id=statute.id, summary_text="placeholder", model_used="m", human_reviewed=False
+    )
+    db_session.add(summary)
+    db_session.commit()
+    summary_id = summary.id
+
+    client.post(
+        f"/review/plain-language/{summary_id}",
+        data={"summary_text": "The cat sat. It was red.", "decision": "approve", "reviewed_by": "editor1"},
+    )
+    db_session.expire_all()
+    refreshed = db_session.get(PlainLanguageSummary, summary_id)
+    assert refreshed.reading_grade_level is not None
+
+
+def test_editing_an_approved_summary_resets_human_reviewed_to_false(db_session, client):
+    """Regression test for a Codex-cross-check finding: save_edit (and reject)
+    on an ALREADY-approved summary used to leave human_reviewed=True while
+    silently swapping in new, never-reviewed text underneath it -- an
+    approval that no longer describes the row it's attached to. Any edit to
+    an approved row must force it back into the unreviewed queue."""
+    statute = _seed_statute(db_session)
+    summary = PlainLanguageSummary(
+        statute_version_id=statute.id, summary_text="original approved text.",
+        model_used="m", human_reviewed=False,
+    )
+    db_session.add(summary)
+    db_session.commit()
+    summary_id = summary.id
+
+    # Approve it first.
+    client.post(
+        f"/review/plain-language/{summary_id}",
+        data={"summary_text": "Original approved text.", "decision": "approve", "reviewed_by": "editor1"},
+    )
+    db_session.expire_all()
+    assert db_session.get(PlainLanguageSummary, summary_id).human_reviewed is True
+
+    # Now edit the already-approved row via save_edit -- must drop back to unreviewed.
+    client.post(
+        f"/review/plain-language/{summary_id}",
+        data={"summary_text": "A completely different, unreviewed sentence.", "decision": "save_edit", "reviewed_by": "editor2"},
+    )
+    db_session.expire_all()
+    refreshed = db_session.get(PlainLanguageSummary, summary_id)
+    assert refreshed.human_reviewed is False
+    assert refreshed.summary_text == "A completely different, unreviewed sentence."
+
+    # It must also be back in the unreviewed queue (the queue table doesn't
+    # render summary_text, only citation/grade/model, so check the count).
+    resp = client.get("/review/plain-language")
+    assert "1 draft(s) awaiting human review" in resp.text
+
+    # Re-approve after the fresh edit -> human_reviewed flips back to true.
+    client.post(
+        f"/review/plain-language/{summary_id}",
+        data={"summary_text": "A completely different, unreviewed sentence.", "decision": "approve", "reviewed_by": "editor2"},
+    )
+    db_session.expire_all()
+    assert db_session.get(PlainLanguageSummary, summary_id).human_reviewed is True
+
+    # And reject on an already-approved row must also un-approve it.
+    client.post(
+        f"/review/plain-language/{summary_id}",
+        data={"summary_text": "Edited again.", "decision": "reject", "reviewed_by": "editor3"},
+    )
+    db_session.expire_all()
+    assert db_session.get(PlainLanguageSummary, summary_id).human_reviewed is False
+
+
+def test_ambiguous_citation_match_also_blocks_verification(db_session, client, monkeypatch):
+    """Regression test for a Codex-cross-check finding: lookup_citation()
+    returns found=True even for status="ambiguous" (multiple matches), and
+    the verify gate originally only checked `found`, not `status` -- so an
+    ambiguous match (silently resolved to whichever result came first) could
+    be marked human_verified exactly like an unambiguous one. Ambiguous must
+    block the same as not-found."""
+    statute = _seed_statute(db_session)
+    impact = CaseStatuteImpact(
+        statute_version_id=statute.id,
+        case_name="Doe v. Roe",
+        case_citation="1 U.S. 1",
+        court="Supreme Court of the United States",
+        decision_date=date(2020, 1, 1),
+        impact_type="upheld",
+        verification_status="ai_candidate",
+    )
+    db_session.add(impact)
+    db_session.commit()
+    impact_id = impact.id
+
+    from app.services.courtlistener import CitationLookupResult
+
+    def fake_lookup_ambiguous(citation_text, *, timeout=10.0):
+        return CitationLookupResult(
+            query=citation_text, found=True, cluster_id="111", case_name="Doe v. Roe (first match)",
+            absolute_url="/opinion/111/doe-v-roe/", status="ambiguous", raw=None,
+        )
+
+    monkeypatch.setattr("app.routers.legal_status.lookup_citation", fake_lookup_ambiguous)
+
+    resp = client.post(
+        f"/review/legal-status/{impact_id}",
+        data={"decision": "verify", "reviewed_by": "editor1", "notes": ""},
+    )
+    assert resp.status_code == 422
+    db_session.expire_all()
+    refreshed = db_session.get(CaseStatuteImpact, impact_id)
+    assert refreshed.verification_status == "ai_candidate"
+    assert refreshed.courtlistener_id is None
+
+
 def test_reject_sets_rejected_not_human_verified(db_session, client, monkeypatch):
     statute = _seed_statute(db_session)
     impact = CaseStatuteImpact(

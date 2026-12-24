@@ -25,7 +25,7 @@ export function JurisdictionPicker() {
         <li>
           <Link
             href="/search?jurisdiction=us"
-            className="flex h-10 items-center rounded-md border border-border-subtle bg-surface-0 px-3 font-semibold text-ink-900 hover:bg-accent-100 hover:text-accent-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600"
+            className="flex h-10 items-center rounded-md px-3 font-semibold text-ink-900 hover:bg-accent-100 hover:text-accent-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600"
           >
             Federal law (U.S. Code &amp; regulations)
           </Link>

@@ -12,8 +12,9 @@ from dataclasses import dataclass
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.models import CodeNode, PlainLanguageSummary, StatuteVersion
+from app.models import CodeNode, StatuteVersion
 from app.services.embeddings import embed_query
+from app.services.statutes import get_reviewed_summary
 
 RRF_K = 60
 CANDIDATE_LIMIT = 50
@@ -40,6 +41,36 @@ def _keyword_ranked(db: Session, query: str, limit: int) -> list[RankedHit]:
             """
         ),
         {"q": query, "limit": limit},
+    ).fetchall()
+    return [RankedHit(statute_version_id=row[0], rank=i + 1) for i, row in enumerate(rows)]
+
+
+def _citation_ranked(db: Session, query: str, limit: int) -> list[RankedHit]:
+    """Exact/substring match against code_node.citation.
+
+    Spec §5 requires keyword search to be 'tuned for exact citation lookup
+    (e.g., "18 U.S.C. § 1001")'. statute_version.search_tsv only indexes
+    raw_text (the statute's prose), which usually does not literally
+    contain its own citation string -- so a citation-only query previously
+    never matched via _keyword_ranked. This is a separate ranked list
+    merged into the same RRF fusion, not a change to the generated
+    search_tsv column (which can't reference code_node, a different
+    table). Exact (case-insensitive) matches rank first, then substring
+    matches ordered by citation length (closer to an exact match first).
+    """
+    escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    rows = db.execute(
+        text(
+            """
+            SELECT sv.id
+            FROM statute_version sv
+            JOIN code_node cn ON cn.id = sv.code_node_id
+            WHERE cn.citation ILIKE :pattern ESCAPE '\\'
+            ORDER BY (lower(cn.citation) = lower(:q)) DESC, length(cn.citation) ASC
+            LIMIT :limit
+            """
+        ),
+        {"q": query, "pattern": f"%{escaped}%", "limit": limit},
     ).fetchall()
     return [RankedHit(statute_version_id=row[0], rank=i + 1) for i, row in enumerate(rows)]
 
@@ -75,8 +106,9 @@ def reciprocal_rank_fusion(
 
 def hybrid_search(db: Session, query: str, limit: int = 20) -> list[dict]:
     keyword_hits = _keyword_ranked(db, query, CANDIDATE_LIMIT)
+    citation_hits = _citation_ranked(db, query, CANDIDATE_LIMIT)
     semantic_hits = _semantic_ranked(db, query, CANDIDATE_LIMIT)
-    fused = reciprocal_rank_fusion(keyword_hits, semantic_hits)[:limit]
+    fused = reciprocal_rank_fusion(keyword_hits, citation_hits, semantic_hits)[:limit]
 
     results = []
     for statute_version_id, score in fused:
@@ -86,15 +118,12 @@ def hybrid_search(db: Session, query: str, limit: int = 20) -> list[dict]:
         code_node = db.get(CodeNode, sv.code_node_id)
         snippet = sv.raw_text[:280].rstrip() + ("..." if len(sv.raw_text) > 280 else "")
 
-        reviewed_summary = (
-            db.query(PlainLanguageSummary)
-            .filter(
-                PlainLanguageSummary.statute_version_id == sv.id,
-                PlainLanguageSummary.human_reviewed.is_(True),
-            )
-            .order_by(PlainLanguageSummary.reviewed_at.desc().nullslast())
-            .first()
-        )
+        # Reuse the single enforcement-filtered query from
+        # app/services/statutes.py rather than re-implementing the filter
+        # here -- two independent copies of a human_reviewed check is
+        # exactly the kind of divergence risk that could silently become a
+        # bypass if one copy is fixed and the other isn't.
+        reviewed_summary = get_reviewed_summary(db, sv.id)
 
         results.append(
             {

@@ -4,29 +4,130 @@
   <meta charset="utf-8" />
   <title>{% block title %}US Law Explainer -- Review{% endblock %}</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 0; color: #1a1a1a; }
-    header { background: #1a1a1a; color: #fff; padding: 0.75rem 1.5rem; display: flex; gap: 1.5rem; align-items: center; }
-    header a { color: #fff; text-decoration: none; font-size: 0.95rem; }
-    header a.brand { font-weight: 700; margin-right: 1rem; }
-    header .banner { margin-left: auto; font-size: 0.8rem; color: #ffd27a; }
-    main { padding: 1.5rem; max-width: 1100px; margin: 0 auto; }
-    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
-    th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid #ddd; vertical-align: top; }
-    th { background: #f3f3f3; }
-    .pill { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
-    .pill.ok { background: #d7f3df; color: #1c6b34; }
-    .pill.warn { background: #fde7c7; color: #8a5a00; }
-    .pill.bad { background: #fbd8d8; color: #9a1f1f; }
-    .side-by-side { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin: 1rem 0; }
-    .panel { border: 1px solid #ddd; border-radius: 6px; padding: 1rem; background: #fafafa; }
-    textarea { width: 100%; min-height: 10rem; font-family: inherit; font-size: 0.95rem; }
-    .actions { display: flex; gap: 0.5rem; margin-top: 1rem; }
-    button { padding: 0.5rem 1rem; border-radius: 4px; border: 1px solid #333; background: #fff; cursor: pointer; }
-    button.approve { background: #1c6b34; color: #fff; border-color: #1c6b34; }
-    button.reject { background: #9a1f1f; color: #fff; border-color: #9a1f1f; }
-    .caveat { font-size: 0.85rem; color: #555; border-left: 3px solid #999; padding-left: 0.75rem; margin: 0.5rem 0; }
-    code { background: #eee; padding: 0.1rem 0.3rem; border-radius: 3px; }
-    form.inline { display: inline; }
+    /* Design tokens from docs/design-system.md §3, §4, §9. This internal tool
+       uses the neutral scale + accent blue only -- never the legal-status
+       badge's reserved green/gray/red (§3.3), per §6.7's own framing: a
+       screenshot of this tool should never be mistaken for the public site. */
+    :root {
+      --ink-900: #14213D;
+      --ink-700: #3A3F4B;
+      --ink-500: #6B7280;
+      --ink-400: #9CA3AF;
+      --surface-0: #FFFFFF;
+      --surface-1: #F6F7F9;
+      --surface-2: #EDEFF3;
+      --border-subtle: #E2E4E9;
+      --border-strong: #C7CBD3;
+      --accent-600: #1D4ED8;
+      --accent-700: #1E40AF;
+      --accent-100: #E8EEFC;
+      --review-amber-text: #92400E;
+      --review-amber-bg: #FDF3E7;
+      /* Used only for the destructive-button variant, per §6.1's explicit
+         sanction of that one reuse -- never for the "Rejected" state pill,
+         which uses the neutral ink colors instead (§6.7). */
+      --status-struck-text: #B91C1C;
+      --status-struck-border: #F3C6C6;
+      --radius: 6px;
+      --space-2: 8px;
+      --space-4: 16px;
+      --space-6: 24px;
+      --space-8: 32px;
+    }
+    body {
+      font-family: -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+      margin: 0;
+      color: var(--ink-700);
+      background: var(--surface-1);
+      font-size: 16px;
+      line-height: 24px;
+    }
+    header {
+      background: var(--ink-900);
+      color: var(--surface-0);
+      padding: var(--space-4) var(--space-6);
+      display: flex;
+      gap: var(--space-6);
+      align-items: center;
+    }
+    header a { color: var(--surface-0); text-decoration: none; font-size: 14px; }
+    header a:hover { text-decoration: underline; }
+    header a.brand { font-weight: 700; margin-right: var(--space-4); color: var(--surface-0); }
+    header .banner { margin-left: auto; font-size: 13px; color: var(--ink-400); max-width: 46ch; text-align: right; }
+    main { padding: var(--space-6); max-width: 1100px; margin: 0 auto; }
+    h1, h2, h3 { color: var(--ink-900); font-weight: 700; }
+    h1 { font-size: 24px; line-height: 32px; }
+    h3, h4 { font-size: 16px; line-height: 24px; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; margin-top: var(--space-4); background: var(--surface-0); border-radius: var(--radius); overflow: hidden; }
+    th, td { text-align: left; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
+    th {
+      background: var(--surface-2);
+      font-size: 12px; line-height: 16px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em;
+      color: var(--ink-700);
+    }
+
+    /* Base pill shape shared by every state pill below -- §6.2/§6.7 sizing:
+       fixed 28px height, 10px horizontal padding, micro type, 6px radius,
+       1px border. */
+    .pill {
+      display: inline-flex; align-items: center; height: 28px; padding: 0 10px;
+      border-radius: var(--radius); border: 1px solid transparent;
+      font-size: 12px; line-height: 16px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    /* Citation-match state (§6.7) -- does the cited case resolve on CourtListener? */
+    .pill-citation-found { color: var(--accent-600); background: var(--accent-100); border-color: var(--accent-100); }
+    .pill-citation-notfound { color: var(--ink-700); background: var(--surface-2); border-color: var(--border-subtle); }
+    .pill-citation-ambiguous { color: var(--review-amber-text); background: var(--review-amber-bg); border-color: var(--review-amber-bg); }
+    /* Not in the spec's 3-state table (not_configured / lookup error) -- treated
+       as the same "needs attention" amber as ambiguous, since both need the
+       editor to do something before they can rely on the automated check. */
+    .pill-citation-unknown { color: var(--review-amber-text); background: var(--review-amber-bg); border-color: var(--review-amber-bg); }
+
+    /* Candidate review state (§6.7) -- case_statute_impact.verification_status */
+    .pill-review-candidate { color: var(--ink-500); background: var(--surface-2); border-color: var(--border-subtle); }
+    .pill-review-verified { color: var(--accent-700); background: var(--accent-100); border-color: var(--accent-100); }
+    .pill-review-rejected { color: var(--ink-700); background: var(--surface-0); border-color: var(--border-strong); }
+
+    /* Flesch-Kincaid reading-band indicator -- not a legal-status or review-
+       state signal, so it borrows the same neutral/amber treatment as the
+       confidence display rather than inventing a fourth color scheme. */
+    .pill-band-ok { color: var(--accent-600); background: var(--accent-100); border-color: var(--accent-100); }
+    .pill-band-warn { color: var(--review-amber-text); background: var(--review-amber-bg); border-color: var(--review-amber-bg); }
+
+    .side-by-side { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); margin: var(--space-4) 0; }
+    .panel { border: 1px solid var(--border-subtle); border-radius: var(--radius); padding: var(--space-4); background: var(--surface-0); }
+    textarea {
+      width: 100%; min-height: 10rem; font-family: inherit; font-size: 16px; line-height: 24px;
+      border: 1px solid var(--border-subtle); border-radius: var(--radius); padding: var(--space-2);
+      color: var(--ink-700);
+    }
+    textarea:focus, input:focus, select:focus {
+      outline: 2px solid var(--accent-600); outline-offset: 2px; border-color: var(--accent-600);
+    }
+    input, select { border: 1px solid var(--border-subtle); border-radius: var(--radius); padding: 6px var(--space-2); font: inherit; color: var(--ink-700); }
+    .actions { display: flex; gap: var(--space-2); margin-top: var(--space-4); }
+
+    /* Buttons -- one scheme, per §6.1, never recolored per context. */
+    button {
+      padding: 8px var(--space-4); border-radius: var(--radius); border: 1px solid var(--border-strong);
+      background: var(--surface-0); color: var(--ink-900); cursor: pointer; font: inherit; font-weight: 600;
+    }
+    button:hover { background: var(--surface-2); }
+    button:focus-visible { outline: 2px solid var(--accent-600); outline-offset: 2px; }
+    button.approve { background: var(--accent-600); color: var(--surface-0); border-color: var(--accent-600); }
+    button.approve:hover { background: var(--accent-700); border-color: var(--accent-700); }
+    /* Destructive (review tooling only, §6.1): outline only, never filled solid --
+       a reject action should look deliberate, not alarming. */
+    button.reject { background: var(--surface-0); color: var(--status-struck-text); border-color: var(--status-struck-border); }
+    button.reject:hover { background: #FDECEC; }
+
+    .caveat { font-size: 13px; line-height: 18px; color: var(--ink-500); border-left: 3px solid var(--border-strong); padding-left: var(--space-2); margin: var(--space-2) 0; }
+    code { background: var(--surface-2); color: var(--ink-700); padding: 2px 4px; border-radius: 4px; }
+    /* Form-validation error panel -- amber "needs attention" treatment, same
+       family as .pill-citation-ambiguous/-unknown, never the legal-status
+       badge's reserved red (§3.3). */
+    .form-error { border: 1px solid var(--review-amber-bg); background: var(--review-amber-bg); color: var(--review-amber-text); }
   </style>
 </head>
 <body>
@@ -35,7 +136,7 @@
     <a href="/review/plain-language">Plain-language queue</a>
     <a href="/review/legal-status">Legal-status queue</a>
     <a href="/review/disparity">Disparity data</a>
-    <span class="banner">Internal editorial tool -- legal information, not legal advice. Nothing here is public until a human approves it.</span>
+    <span class="banner">Internal editorial tool. Legal information, not legal advice. Nothing here is public until a human approves it.</span>
   </header>
   <main>
     {% block content %}{% endblock %}

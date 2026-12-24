@@ -5,6 +5,8 @@ import pytest
 import respx
 
 from state_ingestion.sources.dc.adapter import DcAdapter
+from state_ingestion.sources.dc.client import DcCodeClient, DcCodeError, _child_text
+from lxml import etree
 
 # Mirrors the real structure fetched during the format audit from
 # raw.githubusercontent.com/dccouncil/law-xml/main/us/dc/council/code/titles/1/
@@ -95,3 +97,67 @@ def test_dc_adapter_rejects_as_of():
     adapter = DcAdapter()
     with pytest.raises(NotImplementedError):
         adapter.fetch(as_of=date(2020, 1, 1))
+
+
+def test_child_text_captures_nested_inline_markup():
+    """`<text>` can carry an inline element (e.g. a cross-reference `<cite>`)
+    -- `.text` alone would silently drop everything after it; `_child_text`
+    must capture the full text via itertext()."""
+    section_xml = """<?xml version='1.0' encoding='utf-8'?>
+    <section xmlns="https://code.dccouncil.us/schemas/dc-library">
+      <num>1-101</num>
+      <text>See <cite path="x">section 1-102</cite> for more.</text>
+    </section>
+    """
+    el = etree.fromstring(section_xml.encode())
+    assert _child_text(el, "text") == "See section 1-102 for more."
+
+
+def test_child_text_skips_xml_comments():
+    """A container/section file with an XML comment among its children must
+    not crash `etree.QName()` (comments have a non-string `.tag`)."""
+    section_xml = """<?xml version='1.0' encoding='utf-8'?>
+    <section xmlns="https://code.dccouncil.us/schemas/dc-library">
+      <num>1-101</num>
+      <!-- an editorial comment in the source XML -->
+      <text>Body text.</text>
+    </section>
+    """
+    el = etree.fromstring(section_xml.encode())
+    assert _child_text(el, "text") == "Body text."
+
+
+@respx.mock
+def test_walk_title_skips_comment_nodes_in_container_tree():
+    index_with_comment = """<?xml version='1.0' encoding='utf-8'?>
+    <container xmlns="https://code.dccouncil.us/schemas/dc-library"
+               xmlns:xi="http://www.w3.org/2001/XInclude">
+      <prefix>Title</prefix>
+      <num>1</num>
+      <!-- a comment sitting directly among the container's children -->
+      <xi:include href="./sections/1-101.xml"/>
+    </container>
+    """
+    base = "https://raw.githubusercontent.com/dccouncil/law-xml/main/us/dc/council/code/titles/1/"
+    respx.get(base + "index.xml").mock(
+        return_value=httpx.Response(200, content=index_with_comment.encode())
+    )
+    respx.get(base + "sections/1-101.xml").mock(
+        return_value=httpx.Response(200, content=SECTION_1_101_XML.encode())
+    )
+
+    with DcCodeClient() as client:
+        from state_ingestion.sources.dc.client import walk_title
+
+        tree = walk_title(client, "1")
+    assert len(tree["sections"]) == 1
+
+
+@respx.mock
+def test_get_title_index_raises_on_unexpected_root_element():
+    base = "https://raw.githubusercontent.com/dccouncil/law-xml/main/us/dc/council/code/titles/1/"
+    respx.get(base + "index.xml").mock(
+        return_value=httpx.Response(200, content=b"<not-a-container/>")
+    )
+    with DcCodeClient() as client, pytest.raises(DcCodeError):
+        client.get_title_index("1")

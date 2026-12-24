@@ -80,11 +80,21 @@ def create_annotation(
 
 
 def _load_structured_entries(raw_bytes: bytes, filename: str) -> list[dict]:
-    text = raw_bytes.decode("utf-8")
-    if filename.endswith((".yaml", ".yml")):
-        payload = yaml.safe_load(text)
-    else:
-        payload = json.loads(text)
+    try:
+        text = raw_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise HTTPException(422, f"File is not valid UTF-8 text: {exc}")
+
+    try:
+        if filename.endswith((".yaml", ".yml")):
+            payload = yaml.safe_load(text)
+        else:
+            payload = json.loads(text)
+    except yaml.YAMLError as exc:
+        raise HTTPException(422, f"Could not parse file as YAML: {exc}")
+    except json.JSONDecodeError as exc:
+        raise HTTPException(422, f"Could not parse file as JSON: {exc}")
+
     if isinstance(payload, dict):
         payload = payload.get("entries", [])
     if not isinstance(payload, list):

@@ -12,7 +12,7 @@ import uuid
 
 from sqlalchemy.orm import Session
 
-from app.models import CaseStatuteImpact, CodeNode, DemographicImpactAnnotation, PlainLanguageSummary, StatuteVersion
+from app.models import CaseStatuteImpact, DemographicImpactAnnotation, PlainLanguageSummary, StatuteVersion
 
 
 def get_current_statute_version(db: Session, code_node_id: uuid.UUID) -> StatuteVersion | None:
@@ -56,10 +56,11 @@ def get_verified_judicial_treatment(db: Session, statute_version_id: uuid.UUID) 
 
 
 def get_demographic_annotations(db: Session, code_node_id: uuid.UUID) -> list[DemographicImpactAnnotation]:
-    # Curated by editorial staff (not AI-generated) in MVP per §6.3; every
-    # row is already required to carry source_name/source_url/source_year/
-    # population_studied at write time, so no additional filter is needed
-    # here -- there is no "unreviewed" state for this table in MVP.
+    # Curated by editorial staff (not AI-generated) in MVP per §6.3; the
+    # NOT NULL constraints on source_name/source_url/source_year/
+    # population_studied enforce "required at write time" at the DB level,
+    # so no additional filter is needed here -- there is no "unreviewed"
+    # state for this table in MVP.
     return (
         db.query(DemographicImpactAnnotation)
         .filter(DemographicImpactAnnotation.code_node_id == code_node_id)

@@ -4,6 +4,8 @@ Construction"), extracted verbatim from OLRC's current release point
 
 from pathlib import Path
 
+import pytest
+
 from federal_ingestion.sources.uslm.parser import parse_uslm
 
 FIXTURE = Path(__file__).parent / "fixtures" / "usc_title1_chapter1.xml"
@@ -100,3 +102,9 @@ def test_non_structural_notes_are_not_emitted_as_code_nodes():
     # (editorial, not legal text) that must not appear as citable nodes.
     assert all(n.node_type != "note" for n in doc.nodes)
     assert all(n.node_type != "notes" for n in doc.nodes)
+
+
+def test_raises_on_document_without_main_instead_of_silently_returning_empty():
+    no_main = b'<uscDoc xmlns="http://xml.house.gov/schemas/uslm/1.0"><meta/></uscDoc>'
+    with pytest.raises(ValueError, match="main"):
+        parse_uslm(no_main)

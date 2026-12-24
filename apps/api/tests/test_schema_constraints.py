@@ -112,6 +112,26 @@ def test_demographic_impact_annotation_dimension_check_constraint_rejects_invali
         db_session.flush()
 
 
+def test_demographic_impact_annotation_requires_population_studied(db_session):
+    """Spec §6.3: 'Every record requires source_name, source_url,
+    source_year, and population_studied.' Caught missing (nullable in the
+    DB, contradicted by a service-layer comment claiming it was already
+    enforced) in a design-review pass."""
+    db_session.add(
+        DemographicImpactAnnotation(
+            dimension="race",
+            finding_text="x",
+            source_name="x",
+            source_url="https://example.org",
+            source_year=2023,
+            added_by="editorial-staff",
+            # population_studied omitted
+        )
+    )
+    with pytest.raises(IntegrityError):
+        db_session.flush()
+
+
 def test_statute_version_requires_valid_code_node_foreign_key(db_session):
     import uuid
 

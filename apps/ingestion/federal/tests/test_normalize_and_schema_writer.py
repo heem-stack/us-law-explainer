@@ -70,6 +70,28 @@ def test_reingesting_identical_content_creates_no_new_rows(tmp_path, merged_docu
     assert conn.execute("SELECT COUNT(*) FROM statute_version").fetchone()[0] == 13
 
 
+def test_reingesting_ecfr_on_a_different_day_reuses_the_same_code_node(tmp_path, merged_document):
+    # Regression test for a real bug: the eCFR parser used to embed the
+    # as_of date in the node identifier, so re-ingesting the same part on a
+    # different day minted a brand-new code_node instead of reusing the
+    # existing one — silently defeating change detection on every daily run.
+    conn = connect(tmp_path / "test.db")
+    write_document(conn, merged_document)
+
+    next_day = normalize(
+        parse_ecfr_part(
+            (FIXTURES / "ecfr_title1_part1.xml").read_bytes(), title_number=1, as_of=date(2026, 12, 23)
+        )
+    )
+    stats = write_document(conn, next_day)
+
+    assert stats["nodes_written"] == 0  # reused the existing part/section nodes, not new ones
+    assert stats["versions_unchanged"] == 1  # same text -> no new statute_version either
+    assert conn.execute(
+        "SELECT COUNT(*) FROM code_node WHERE source_identifier LIKE '/us/cfr%'"
+    ).fetchone()[0] == 2  # still just the one eCFR part + section, not a second copy for the new day
+
+
 def test_changed_source_text_creates_new_version_and_closes_old_one(tmp_path, merged_document):
     conn = connect(tmp_path / "test.db")
     write_document(conn, merged_document)

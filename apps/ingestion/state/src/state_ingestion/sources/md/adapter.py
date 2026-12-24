@@ -17,7 +17,7 @@ from datetime import date
 
 from state_ingestion.common.adapter_base import ScrapedSourceAdapter
 from state_ingestion.common.hashing import source_hash
-from state_ingestion.common.ir import IRCodeNode, IRDocument, IRJurisdiction, IRStatuteVersion
+from state_ingestion.common.ir import IRCodeNode, IRDocument, IRStatuteVersion
 from state_ingestion.sources.md.scraper import MarylandScraper
 
 
@@ -71,7 +71,7 @@ class MarylandAdapter(ScrapedSourceAdapter):
                     )
 
         return IRDocument(
-            jurisdiction=IRJurisdiction(name=self.state_name, abbreviation=self.state_abbr),
+            jurisdiction=self.jurisdiction(),
             nodes=nodes,
             statute_versions=statute_versions,
         )

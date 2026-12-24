@@ -92,9 +92,17 @@ class NySenateClient:
 
     def list_laws(self) -> list[dict[str, Any]]:
         """GET /api/3/laws -- all law chapters/types NY publishes (e.g. PEN =
-        Penal Law, EDN = Education Law). Each has a `lawId` used below."""
+        Penal Law, EDN = Education Law). Each has a `lawId` used below.
+
+        The envelope shape wasn't confirmed against a live call (this
+        endpoint has no test coverage yet); defends against `result` being
+        either a bare list or a dict with an `items` key, rather than
+        assuming one and crashing with AttributeError on the other."""
         payload = self._get("/laws", limit=1000)
-        return payload.get("result", {}).get("items", payload.get("result", []))
+        result = payload.get("result", [])
+        if isinstance(result, list):
+            return result
+        return result.get("items", [])
 
     def get_law_tree(
         self, law_id: str, *, as_of: date | None = None, full_text: bool = False
@@ -148,12 +156,16 @@ def fetch_law(
 
     nodes: list[IRCodeNode] = []
     statute_versions: list[IRStatuteVersion] = []
-    effective_date = as_of or date.today()
+    fallback_date = as_of or date.today()
 
     for i, n in enumerate(flat_nodes):
         doc_type = (n.get("docType") or "SECTION").upper()
         node_type = _DOC_TYPE_MAP.get(doc_type, "section")
-        citation = f"NY {n.get('lawName', law_id)} Law § {n.get('locationId', '')}".strip()
+        # `lawName` is already e.g. "Penal Law" / "Vehicle and Traffic Law"
+        # for every NY law chapter -- do not append another " Law" suffix
+        # (that produced citations like "NY Penal Law Law \u00a7 1.00").
+        law_name = n.get("lawName", law_id)
+        citation = f"NY {law_name} \u00a7 {n.get('locationId', '')}".strip()
         nodes.append(
             IRCodeNode(
                 identifier=n["_identifier"],
@@ -170,9 +182,21 @@ def fetch_law(
         if text:
             status = "repealed" if n.get("repealed") else "active"
             raw_text = text
+            # Each node carries its own `activeDate` -- use it as the
+            # version's effective_date rather than `as_of`/today for every
+            # node, since different sections of the same law chapter can
+            # have been amended on different dates.
+            active_date_str = n.get("activeDate")
+            if active_date_str:
+                try:
+                    node_effective_date = date.fromisoformat(active_date_str)
+                except ValueError:
+                    node_effective_date = fallback_date
+            else:
+                node_effective_date = fallback_date
             nodes_version = IRStatuteVersion(
                 code_node_identifier=n["_identifier"],
-                effective_date=effective_date,
+                effective_date=node_effective_date,
                 status=status,
                 raw_text=raw_text,
                 raw_format="state_xml",

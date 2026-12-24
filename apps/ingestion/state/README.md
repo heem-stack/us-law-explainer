@@ -118,3 +118,13 @@ non-engineering task for the whole project.
   `docs/mvp-tech-spec.md` §4 is unbuilt.
 - LegiScan's change-detection signal (`enacted_bills_since`) isn't wired to
   trigger a state adapter re-run yet — currently a standalone client.
+- No orchestrator wiring at all (§7 calls for Airflow or Dagster): every
+  adapter here is a standalone class a caller invokes manually, with no
+  scheduling or data-freshness tracking. Reasonably blocked on the
+  `normalize.py`/load step above existing first.
+- No "human-curation fallback queue when a scraper breaks" (§7's explicit
+  requirement for Tier B states) — likely integrates with `apps/review`,
+  a sibling workstream; cross-team coordination needed before building it.
+
+See `QA_REPORT.md` for a full gap-analysis + remediation pass (bugs found
+and fixed, dead code removed, inter-rater cross-check with `codex exec`).

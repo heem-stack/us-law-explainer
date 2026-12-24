@@ -24,6 +24,6 @@ class DemographicImpactAnnotation(Base):
     source_name: Mapped[str] = mapped_column(Text, nullable=False)
     source_url: Mapped[str] = mapped_column(Text, nullable=False)
     source_year: Mapped[int] = mapped_column(Integer, nullable=False)
-    population_studied: Mapped[str | None] = mapped_column(Text, nullable=True)
+    population_studied: Mapped[str] = mapped_column(Text, nullable=False)
     added_by: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[object] = mapped_column(TIMESTAMP(timezone=True), server_default=func.now())

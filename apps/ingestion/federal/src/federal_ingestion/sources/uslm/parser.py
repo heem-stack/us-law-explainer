@@ -2,14 +2,23 @@
 the U.S. Code (docs/mvp-tech-spec.md §2, §7).
 
 USLM nests structural elements — title > subtitle > chapter > subchapter >
-part > subpart > section > subsection — each carrying an `identifier`
-attribute that is a stable path (e.g. "/us/usc/t1/ch1/s1") and, at whichever
-level actually carries text, a `<content>` element. Which level that is
-varies: most sections hold their text directly, but a section can instead
-nest `<subsection>` elements that each carry their own `<content>` (e.g. 1
-U.S.C. §§ 7-8 in the fixture) — so this walks the whole tree and emits an
-`IRStatuteVersion` for *any* node (section or subsection) that has a direct
-`<content>` child, not just for `section` tags.
+part > subpart > section > subsection > paragraph > subparagraph > clause >
+subclause > item > subitem — each carrying an `identifier` attribute that is
+a stable path (e.g. "/us/usc/t1/ch1/s1") and, at whichever level actually
+carries text, a `<content>` element. Which level that is varies: most
+sections hold their text directly, but a section can instead nest
+`<subsection>`/`<paragraph>`/etc. elements that each carry their own
+`<content>` (e.g. 1 U.S.C. §§ 7-8 nest one level into `<subsection>`; 18
+U.S.C. § 1001 nests two levels into `<subsection><paragraph>`) — so this
+walks the whole tree and emits an `IRStatuteVersion` for *any* node that has
+its own text, not just `section` tags.
+
+A node with nested children can *also* carry its own text around them: a
+`<chapeau>` (lead-in, e.g. "whoever ... knowingly and willfully—" before a
+list of paragraphs) and/or a `<continuation>` (closing clause after the
+list, e.g. "...shall be fined ... or both."). Both are captured as part of
+that node's own `raw_text`, separate from each child's own version, so nothing
+is lost and nothing is duplicated across versions.
 
 Effective date: USLM does not stamp each section with its own effective
 date. We use the release point's `dcterms:created` timestamp (the date OLRC
@@ -32,7 +41,17 @@ DCTERMS_NS = "http://purl.org/dc/terms/"
 
 STRUCTURAL_TAGS = {
     "title", "subtitle", "chapter", "subchapter", "part", "subpart", "section", "subsection",
+    "paragraph", "subparagraph", "clause", "subclause", "item", "subitem",
 }
+
+# Levels below "section" that U.S. legal citation convention nests as a
+# parenthetical off the parent's own citation, e.g. "18 U.S.C. § 1001(a)(1)".
+PARENTHETICAL_LEVELS = {"subsection", "paragraph", "subparagraph", "clause", "subclause", "item", "subitem"}
+
+# Elements that can appear as a *direct* child of a structural node and carry
+# that node's own text — in document order, since a chapeau precedes and a
+# continuation follows the node's nested children.
+TEXT_BEARING_TAGS = ("chapeau", "content", "continuation")
 
 
 def _qn(tag: str) -> str:
@@ -58,11 +77,18 @@ def _heading_text(el: etree._Element) -> str | None:
     return text or None
 
 
-def _content_text(el: etree._Element | None) -> str:
-    if el is None:
-        return ""
-    parts = [fragment.strip() for fragment in el.itertext()]
-    parts = [p for p in parts if p]
+def _own_text(el: etree._Element) -> str:
+    """A node's own text: its `<chapeau>`, `<content>`, and `<continuation>`
+    direct children (whichever are present), in document order — this is
+    the node's text *excluding* any nested structural children's own text,
+    so a parent and its children never duplicate each other's raw_text."""
+    parts: list[str] = []
+    for child in el:
+        if _local_name(child) not in TEXT_BEARING_TAGS:
+            continue
+        fragment = " ".join(t.strip() for t in child.itertext() if t.strip())
+        if fragment:
+            parts.append(fragment)
     return "\n".join(parts)
 
 
@@ -107,7 +133,7 @@ def parse_uslm(xml_bytes: bytes) -> IRDocument:
             citation = f"{num_value} U.S.C." if num_value else "U.S.C."
         elif tag == "section":
             citation = f"{title_num} U.S.C. § {num_value}" if num_value else f"{title_num} U.S.C."
-        elif tag == "subsection" and num_value:
+        elif tag in PARENTHETICAL_LEVELS and num_value:
             citation = f"{parent_citation}({num_value})"
         elif num_value:
             citation = f"{title_num} U.S.C. ch. {num_value}" if tag == "chapter" else f"{title_num} U.S.C. {tag} {num_value}"
@@ -126,11 +152,11 @@ def parse_uslm(xml_bytes: bytes) -> IRDocument:
             )
         )
 
-        # Text lives wherever a node has a direct <content> child — usually
-        # the section itself, but sometimes pushed down to its subsections
-        # (see module docstring) — so check every structural node, not just
-        # tag == "section".
-        raw_text = _content_text(el.find(_qn("content")))
+        # Text lives wherever a node has a direct chapeau/content/continuation
+        # child — usually the section itself, but sometimes pushed down into
+        # nested subsections/paragraphs/etc. (see module docstring) — so
+        # check every structural node, not just tag == "section".
+        raw_text = _own_text(el)
         if raw_text:
             versions.append(
                 IRStatuteVersion(

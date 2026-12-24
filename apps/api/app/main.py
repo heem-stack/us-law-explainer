@@ -1,10 +1,19 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
+from app.config import settings
 from app.routes import jurisdiction, search, statute
 
 app = FastAPI(
     title="US Law Explainer API",
     description="Schema, migrations, and REST API for federal + state statute data.",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.allowed_origins_list,
+    allow_methods=["GET"],
+    allow_headers=["*"],
 )
 
 app.include_router(search.router)

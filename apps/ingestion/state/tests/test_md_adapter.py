@@ -5,7 +5,7 @@ import pytest
 import respx
 
 from state_ingestion.sources.md.adapter import MarylandAdapter
-from state_ingestion.sources.md.scraper import parse_statute_page
+from state_ingestion.sources.md.scraper import MarylandScrapeError, parse_statute_page
 
 # This is the real page chrome + embedded statute fragment confirmed via a
 # direct curl of
@@ -60,3 +60,40 @@ def test_maryland_adapter_rejects_as_of():
     adapter = MarylandAdapter(sections=[])
     with pytest.raises(NotImplementedError):
         adapter.fetch(as_of=date(2020, 1, 1))
+
+
+def test_parse_statute_page_preserves_next_of_kin_in_body_text():
+    """Regression: the old parser blindly regex-stripped every occurrence
+    of the word "Next" out of the flattened text, which would corrupt the
+    common legal phrase "Next of kin" anywhere it appeared in real statute
+    text. The nav buttons are now removed from the DOM by their own class,
+    not by string-matching the word "Next" in the rendered text."""
+    page = REAL_PAGE_FRAGMENT.replace(
+        "In this article the following words have the meanings indicated.",
+        "Next of kin shall be notified in accordance with this section.",
+    )
+    section = parse_statute_page(page, article_code="gag")
+    assert "Next of kin shall be notified" in section.text
+
+
+def test_parse_statute_page_inserts_separator_across_br_tags():
+    """Regression: text_content() joins the text before and after a bare
+    <br> with no separator at all; two adjacent text runs with no
+    whitespace between them and a <br> in between must not be silently
+    concatenated into one word."""
+    page = """<div id="StatuteText"><html>
+    <span style="font-weight: bold;">Article - Test</span>
+    &sect;1&ndash;101.<br>wordone<br>wordtwo<br></html></div>"""
+    section = parse_statute_page(page, article_code="tst")
+    assert "wordone" in section.text
+    assert "wordtwo" in section.text
+    assert "wordonewordtwo" not in section.text
+
+
+def test_parse_statute_page_raises_when_no_section_marker_found():
+    """Regression: if the '§<section>.' marker can't be found (changed
+    layout, an error page, etc.), the old code silently treated the whole
+    container's text as if it were valid statute text instead of failing."""
+    page = '<div id="StatuteText"><html>Something went wrong.</html></div>'
+    with pytest.raises(MarylandScrapeError):
+        parse_statute_page(page, article_code="gag")

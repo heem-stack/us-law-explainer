@@ -4,6 +4,7 @@ monkeypatched out -- never a real Ollama call or the live database."""
 from datetime import date
 
 from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 
 from drafting import batch
 from drafting.llm_drafting import DraftingError, DraftResult
@@ -94,3 +95,56 @@ def test_no_sections_needing_drafting_returns_empty(db, monkeypatch):
     monkeypatch.setattr(batch, "draft_plain_language_summary", _fake_draft)
     results = batch.run_batch(db, dry_run=False)
     assert results == []
+
+
+def test_retries_commit_once_on_dropped_connection_then_succeeds(db, monkeypatch):
+    monkeypatch.setattr(batch, "draft_plain_language_summary", _fake_draft)
+    monkeypatch.setattr(batch.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(db.bind, "dispose", lambda: None)
+    node = make_code_node(db)
+    make_statute_version(db, node)
+    # Commit the fixture rows first: a dropped-connection retry rolls back
+    # the failed insert's own transaction, which would otherwise also wipe
+    # out these merely-flushed (not yet committed) setup rows -- unlike the
+    # real batch, where sections_needing_drafting() always reads rows that
+    # were already committed long before this run started.
+    db.commit()
+
+    original_flush = db.flush
+    calls = {"n": 0}
+
+    def flaky_flush():
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise OperationalError("INSERT ...", {}, Exception("connection closed"))
+        return original_flush()
+
+    monkeypatch.setattr(db, "flush", flaky_flush)
+
+    results = batch.run_batch(db, dry_run=False)
+
+    assert len(results) == 1
+    assert results[0].error is None
+    assert calls["n"] == 2
+    rows = db.execute(select(PlainLanguageSummary)).scalars().all()
+    assert len(rows) == 1
+
+
+def test_gives_up_after_max_commit_attempts(db, monkeypatch):
+    monkeypatch.setattr(batch, "draft_plain_language_summary", _fake_draft)
+    monkeypatch.setattr(batch.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(db.bind, "dispose", lambda: None)
+    node = make_code_node(db)
+    make_statute_version(db, node)
+    db.commit()
+
+    def always_fails():
+        raise OperationalError("INSERT ...", {}, Exception("connection closed"))
+
+    monkeypatch.setattr(db, "flush", always_fails)
+
+    try:
+        batch.run_batch(db, dry_run=False)
+        assert False, "expected OperationalError to propagate after max attempts"
+    except OperationalError:
+        pass

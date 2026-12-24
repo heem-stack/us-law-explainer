@@ -10,14 +10,18 @@ reviewed_at are always left NULL here.
 """
 import argparse
 import sys
+import time
 from dataclasses import dataclass
 
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from drafting.db import make_engine, make_session_factory
 from drafting.llm_drafting import DEFAULT_MODEL, DraftingError, draft_plain_language_summary
 from drafting.models import PlainLanguageSummary
 from drafting.selection import sections_needing_drafting
+
+MAX_COMMIT_ATTEMPTS = 3
 
 
 @dataclass
@@ -62,20 +66,37 @@ def run_batch(
             results.append(BatchRowResult(statute_version_id=str(version.id), error=str(exc)))
             continue
 
-        row = PlainLanguageSummary(
-            statute_version_id=version.id,
-            summary_text=draft.summary_text,
-            reading_grade_level=draft.reading_grade_level,
-            model_used=draft.model_used,
-            human_reviewed=False,
-            reviewed_by=None,
-            reviewed_at=None,
-        )
-        db.add(row)
-        db.flush()
-
-        if not dry_run:
-            db.commit()
+        # Neon's pooled endpoint (.env's "-pooler" host) has closed the
+        # connection out from under this commit twice in the real full run
+        # ("SSL connection has been closed unexpectedly"), each time after it
+        # sat idle during the preceding multi-minute LLM call -- even with
+        # pool_pre_ping enabled on the engine (drafting.db.make_engine), so
+        # that alone isn't sufficient. Retry the commit itself, disposing the
+        # pool first so the retry gets a genuinely fresh connection rather
+        # than risking the same dead one. The draft is already in hand, so a
+        # retry here costs nothing beyond a fresh INSERT.
+        for attempt in range(1, MAX_COMMIT_ATTEMPTS + 1):
+            row = PlainLanguageSummary(
+                statute_version_id=version.id,
+                summary_text=draft.summary_text,
+                reading_grade_level=draft.reading_grade_level,
+                model_used=draft.model_used,
+                human_reviewed=False,
+                reviewed_by=None,
+                reviewed_at=None,
+            )
+            try:
+                db.add(row)
+                db.flush()
+                if not dry_run:
+                    db.commit()
+                break
+            except OperationalError:
+                db.rollback()
+                db.bind.dispose()
+                if attempt == MAX_COMMIT_ATTEMPTS:
+                    raise
+                time.sleep(2)
 
         results.append(
             BatchRowResult(

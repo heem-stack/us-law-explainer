@@ -20,7 +20,13 @@ def make_engine(database_url: str | None = None) -> Engine:
     # here -- pin it to psycopg2 instead of silently requiring a second driver.
     if url.startswith("postgresql://"):
         url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
-    return create_engine(url)
+    # pool_pre_ping: each LLM draft call (20-170+s) leaves the DB connection
+    # idle for long stretches, and Neon (serverless Postgres) closes
+    # connections that sit idle too long -- the batch run hit exactly this
+    # ("SSL connection has been closed unexpectedly") hours into the full
+    # run. Pre-pinging makes SQLAlchemy test and transparently replace a
+    # dead connection on next checkout instead of trying to use it.
+    return create_engine(url, pool_pre_ping=True)
 
 
 def make_session_factory(engine: Engine) -> sessionmaker[Session]:

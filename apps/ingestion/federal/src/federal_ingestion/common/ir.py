@@ -36,6 +36,13 @@ class IRCodeNode(BaseModel):
     heading: str | None = None
     sort_order: int | None = None
     source_url: str | None = None
+    # A citation this node amends/affects, if the source states one at parse
+    # time (e.g. a Federal Register document's own `<CFR>` element naming
+    # the CFR part it amends). Not yet written anywhere by `schema_writer` —
+    # the documented schema's `citation_edge` table is the real destination
+    # for this relationship; carrying it through the IR means that wiring,
+    # when it happens, doesn't need to re-parse the source XML to find it.
+    amends_citation: str | None = None
 
 
 class IRStatuteVersion(BaseModel):

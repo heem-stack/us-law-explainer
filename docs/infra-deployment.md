@@ -23,38 +23,57 @@ container host, Cloudflare Hyperdrive would sit in front of the Postgres
 instance to make that connection fast from the edge — not needed for local
 dev or a conventionally-hosted API.
 
-## Frontend hosting: Cloudflare Pages
+## Frontend hosting: Cloudflare Workers (not Pages)
 
-- Project: `us-law-explainer` → **https://us-law-explainer.pages.dev**
-- Connected to the GitHub repo, `master` branch, watching `apps/web/*`
-- Root directory: `apps/web`; build command: `npm run build`
+**Superseded the original Pages-based plan.** `@cloudflare/next-on-pages` caps
+at Next.js 15.5.2 and this project is on Next 16.5.3 — incompatible, not a
+config issue. The working setup uses `@opennextjs/cloudflare` instead, which
+deploys as a Cloudflare Worker via Workers Builds (Cloudflare's own git-connected
+CI), not through classic Pages.
 
-**Known gap, needs the web-frontend workstream's attention:** a plain
-`next build` output is not directly deployable to Cloudflare Pages/Workers —
-Next.js needs either the `@cloudflare/next-on-pages` adapter or the newer
-OpenNext Cloudflare adapter (`vinext`) wired in first. See the
-`cloudflare:nextjs-on-cloudflare` skill for the current recommended setup.
-Until that's done, pushes to `master` will trigger a Pages build that likely
-fails — that's expected and not a sign anything else is broken.
+- **Worker:** `us-law-explainer-web` → https://us-law-explainer-web.heem-93d.workers.dev
+- **Workers Builds:** connected to the GitHub repo (`heem-stack/us-law-explainer`),
+  `master` branch, root directory `/apps/web`, build command
+  `npx opennextjs-cloudflare build`, deploy command `npx wrangler deploy`.
+  Auto-deploys on every push to master; verified end-to-end with a real build
+  (`build_outcome: success`).
+- **R2 bucket** `web-opennext-cache` — OpenNext's incremental cache. Deliberately
+  deleted and recreated once (2026-12-24) for a clean audit trail after an
+  `@opennextjs/cloudflare migrate` scaffolder silently auto-created it (see
+  the security note below) — same name/config either way.
+- The original Cloudflare Pages project (`us-law-explainer`,
+  `us-law-explainer.pages.dev`) still exists but is **unused** — its custom
+  domain mappings were removed in favor of the Worker. Safe to delete later;
+  left in place for now in case anything still references it.
+
+**Security note for the record:** during initial setup, running
+`npx @opennextjs/cloudflare migrate` silently triggered an interactive
+`wrangler login`, authenticating to the real Cloudflare account with broad
+scopes (including `billing:write`) without being asked. It was caught
+immediately (`wrangler logout` run right after, only a read-only `whoami`
+check performed with the live credential) and is noted here so it isn't
+a surprise if `npx @opennextjs/cloudflare`/`wrangler` triggers it again in
+this environment. The one-time bootstrap deploy that got the Worker's first
+version live was done instead with a narrowly scoped, 7-day-expiring API
+token (Workers/R2 only, this account, no billing access) created manually
+through the dashboard; it was not reused for anything after that deploy and
+the token file (`apps/web/.env.local`) has since been deleted. Ongoing
+deploys use Workers Builds' own internally-managed build token, not this one.
 
 ## DNS / custom domain: usalawexplained.com
 
-Done. The zone was added to Cloudflare and Squarespace's nameservers were
-switched to Cloudflare's (`koa.ns.cloudflare.com`, `novalee.ns.cloudflare.com`)
-on 2026-12-24. DNSSEC was disabled at Squarespace to allow the nameserver
-change (standard for this kind of migration) — **re-enable DNSSEC on the
-Cloudflare side** (Cloudflare dashboard → DNS → Settings → DNSSEC) once the
-zone shows `active`; it does not carry over automatically.
+Done and verified live. The zone was added to Cloudflare and Squarespace's
+nameservers were switched to Cloudflare's (`koa.ns.cloudflare.com`,
+`novalee.ns.cloudflare.com`) on 2026-12-24. DNSSEC was disabled at Squarespace
+to allow the nameserver change (standard for this kind of migration) —
+**re-enable DNSSEC on the Cloudflare side** (dashboard → DNS → Settings →
+DNSSEC); it does not carry over automatically.
 
-- `usalawexplained.com` and `www.usalawexplained.com` both have proxied
-  CNAME records pointing at `us-law-explainer.pages.dev`
-- Both are registered as custom domains on the Cloudflare Pages project
-  (status `initializing` until nameserver propagation completes and
-  Cloudflare issues the certificate — can take up to 48 hours per
-  Squarespace's own estimate, often much faster)
-- **The frontend isn't actually deployable yet** (see the Next.js adapter
-  gap above), so the domain will show an error page until that's resolved
-  and a build succeeds — expected, not a sign anything here is broken.
+- `usalawexplained.com` and `www.usalawexplained.com` are both attached as
+  **Worker Custom Domains** (not Pages custom domains, not plain CNAME
+  records — Cloudflare manages the DNS and TLS cert for these automatically)
+  pointing at `us-law-explainer-web`.
+- Confirmed live: https://usalawexplained.com renders the real home page.
 
 ## What's NOT yet decided
 

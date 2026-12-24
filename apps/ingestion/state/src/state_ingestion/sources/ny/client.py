@@ -1,0 +1,187 @@
+"""New York Senate Open Legislation API client.
+
+Confirmed Tier A source: documented REST API at base /api/3/laws, free API
+key, rate limit 10 req/sec / 4 concurrent connections per key (effective
+Dec 1, 2026, per https://legislation.nysenate.gov/docs).
+
+Endpoint shapes below were read directly from the open-source
+OpenLegislation project's controller/view classes (dev branch), since the
+public docs site's Laws sub-page 404'd at the time of this audit:
+  https://github.com/nysenate/OpenLegislation
+  src/main/java/gov/nysenate/openleg/api/legislation/law/LawGetCtrl.java
+  src/main/java/gov/nysenate/openleg/api/legislation/law/view/*.java
+
+Confirmed endpoints used here:
+  GET /api/3/laws                        -> list of laws (LawInfoView)
+  GET /api/3/laws/{lawId}                -> law tree (LawTreeView), optional
+                                             `date` (ISO date, defaults to
+                                             latest), `full` (bool, include
+                                             text), `fromLocation`, `depth`
+  GET /api/3/laws/{lawId}/{locationId}   -> one document (LawDocWithRefsView),
+                                             optional `date` (ISO date,
+                                             defaults to latest) for
+                                             retrieving the law as it read on
+                                             a specific past date, per
+                                             mvp-tech-spec.md §2's NY row.
+
+Response field names are Jackson-serialized Java getters (lawId, lawName,
+locationId, title, docType, docLevelId, activeDate, repealed, text,
+documents, ...) per the view classes above; this client does not assume an
+envelope shape beyond the documented `result` key used by OpenLegislation's
+BaseResponse, and defends against its absence.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Any
+
+import httpx
+
+from state_ingestion.common.hashing import source_hash
+from state_ingestion.common.ir import IRCodeNode, IRDocument, IRJurisdiction, IRStatuteVersion
+from state_ingestion.config import settings
+
+BASE_URL = "https://legislation.nysenate.gov/api/3"
+
+# OpenLegislation docType -> our node_type vocabulary (common/ir.py NodeType).
+# NY's law tree uses its own docType strings (CHAPTER, ARTICLE, TITLE, SECTION,
+# PART, SUBPART, ...); unrecognized types fall back to "section" rather than
+# raising, since the tree can be deeper than our IR's enum in some codes.
+_DOC_TYPE_MAP = {
+    "CHAPTER": "title",
+    "ARTICLE": "chapter",
+    "TITLE": "subchapter",
+    "PART": "part",
+    "SUBPART": "subpart",
+    "SECTION": "section",
+}
+
+
+class NySenateApiError(RuntimeError):
+    pass
+
+
+class NySenateClient:
+    def __init__(self, api_key: str | None = None, *, timeout: float = 30.0) -> None:
+        self.api_key = api_key or settings.ny_senate_api_key
+        if not self.api_key:
+            raise NySenateApiError(
+                "No NY Senate API key configured. Set NY_SENATE_API_KEY in the repo's .env "
+                "(obtain one at https://legislation.nysenate.gov)."
+            )
+        self._client = httpx.Client(base_url=BASE_URL, timeout=timeout)
+
+    def close(self) -> None:
+        self._client.close()
+
+    def __enter__(self) -> "NySenateClient":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+    def _get(self, path: str, **params: Any) -> dict[str, Any]:
+        query = {"key": self.api_key, **{k: v for k, v in params.items() if v is not None}}
+        resp = self._client.get(path, params=query)
+        resp.raise_for_status()
+        payload = resp.json()
+        if payload.get("success") is False:
+            raise NySenateApiError(f"GET {path} failed: {payload.get('message', payload)}")
+        return payload
+
+    def list_laws(self) -> list[dict[str, Any]]:
+        """GET /api/3/laws -- all law chapters/types NY publishes (e.g. PEN =
+        Penal Law, EDN = Education Law). Each has a `lawId` used below."""
+        payload = self._get("/laws", limit=1000)
+        return payload.get("result", {}).get("items", payload.get("result", []))
+
+    def get_law_tree(
+        self, law_id: str, *, as_of: date | None = None, full_text: bool = False
+    ) -> dict[str, Any]:
+        """GET /api/3/laws/{lawId} -- the law's full chapter/article/section
+        tree. `as_of` maps to the API's `date` param: the tree as published on
+        that date (defaults to latest). `full_text=True` embeds each node's
+        text inline (fewer requests, larger payload) instead of fetching each
+        document separately via get_document()."""
+        payload = self._get(f"/laws/{law_id}", date=as_of.isoformat() if as_of else None, full=full_text)
+        return payload.get("result", {})
+
+    def get_document(self, law_id: str, location_id: str, *, as_of: date | None = None) -> dict[str, Any]:
+        """GET /api/3/laws/{lawId}/{locationId} -- one section/article's text.
+        `as_of` maps to the API's `date` param: the document as it read on
+        that date (defaults to latest) -- this is the point-in-time retrieval
+        docs/mvp-tech-spec.md §2 calls out for NY specifically."""
+        payload = self._get(
+            f"/laws/{law_id}/{location_id}", date=as_of.isoformat() if as_of else None
+        )
+        return payload.get("result", {})
+
+
+def _flatten_tree(node: dict[str, Any], parent_identifier: str | None, law_id: str) -> list[dict[str, Any]]:
+    """Walk a LawTreeView `documents` tree (root LawNodeView, recursive
+    `documents` children) into a flat list of node dicts, each carrying its
+    own `_parent_identifier` for IR construction."""
+    location_id = node.get("locationId") or node.get("docLevelId") or ""
+    identifier = f"/{law_id}/{location_id}"
+    flat = [{**node, "_identifier": identifier, "_parent_identifier": parent_identifier}]
+    for child in node.get("documents") or []:
+        flat.extend(_flatten_tree(child, identifier, law_id))
+    return flat
+
+
+def fetch_law(
+    client: NySenateClient,
+    law_id: str,
+    *,
+    as_of: date | None = None,
+) -> IRDocument:
+    """Fetch one NY law chapter (e.g. "PEN" for Penal Law) as an IRDocument,
+    with full text embedded per node, normalized into the code_node /
+    statute_version shape from docs/mvp-tech-spec.md §4."""
+    tree = client.get_law_tree(law_id, as_of=as_of, full_text=True)
+    root = tree.get("documents")
+    if root is None:
+        raise NySenateApiError(f"law {law_id!r}: tree response had no 'documents' root: {tree!r}")
+
+    flat_nodes = _flatten_tree(root, parent_identifier=None, law_id=law_id)
+
+    nodes: list[IRCodeNode] = []
+    statute_versions: list[IRStatuteVersion] = []
+    effective_date = as_of or date.today()
+
+    for i, n in enumerate(flat_nodes):
+        doc_type = (n.get("docType") or "SECTION").upper()
+        node_type = _DOC_TYPE_MAP.get(doc_type, "section")
+        citation = f"NY {n.get('lawName', law_id)} Law § {n.get('locationId', '')}".strip()
+        nodes.append(
+            IRCodeNode(
+                identifier=n["_identifier"],
+                parent_identifier=n["_parent_identifier"],
+                node_type=node_type,
+                citation=citation,
+                heading=n.get("title"),
+                sort_order=i,
+                source_url=f"https://legislation.nysenate.gov/laws/{law_id}/{n.get('locationId', '')}",
+            )
+        )
+
+        text = n.get("text")
+        if text:
+            status = "repealed" if n.get("repealed") else "active"
+            raw_text = text
+            nodes_version = IRStatuteVersion(
+                code_node_identifier=n["_identifier"],
+                effective_date=effective_date,
+                status=status,
+                raw_text=raw_text,
+                raw_format="state_xml",
+                source_hash=source_hash(raw_text),
+            )
+            statute_versions.append(nodes_version)
+
+    return IRDocument(
+        jurisdiction=IRJurisdiction(name="New York", abbreviation="NY"),
+        nodes=nodes,
+        statute_versions=statute_versions,
+    )

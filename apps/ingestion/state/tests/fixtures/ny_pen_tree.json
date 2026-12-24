@@ -14,45 +14,51 @@
       "activeDate": "2026-01-01",
       "repealed": false,
       "text": null,
-      "documents": [
-        {
-          "lawId": "PEN",
-          "lawName": "Penal Law",
-          "locationId": "P1",
-          "title": "Part One: General Provisions",
-          "docType": "ARTICLE",
-          "docLevelId": "P1",
-          "activeDate": "2026-01-01",
-          "repealed": false,
-          "text": null,
-          "documents": [
-            {
-              "lawId": "PEN",
-              "lawName": "Penal Law",
-              "locationId": "1.00",
-              "title": "Short title",
-              "docType": "SECTION",
-              "docLevelId": "1.00",
-              "activeDate": "2026-01-01",
-              "repealed": false,
-              "text": "SS 1.00 Short title.\n   This chapter shall be known as, and may be cited as, the penal law.",
-              "documents": []
-            },
-            {
-              "lawId": "PEN",
-              "lawName": "Penal Law",
-              "locationId": "1.05",
-              "title": "General purposes",
-              "docType": "SECTION",
-              "docLevelId": "1.05",
-              "activeDate": "2026-01-01",
-              "repealed": false,
-              "text": "SS 1.05 General purposes of the provisions of this chapter.\n   The general purposes of the provisions of this chapter are...",
-              "documents": []
+      "documents": {
+        "items": [
+          {
+            "lawId": "PEN",
+            "lawName": "Penal Law",
+            "locationId": "P1",
+            "title": "Part One: General Provisions",
+            "docType": "ARTICLE",
+            "docLevelId": "P1",
+            "activeDate": "2026-01-01",
+            "repealed": false,
+            "text": null,
+            "documents": {
+              "items": [
+                {
+                  "lawId": "PEN",
+                  "lawName": "Penal Law",
+                  "locationId": "1.00",
+                  "title": "Short title",
+                  "docType": "SECTION",
+                  "docLevelId": "1.00",
+                  "activeDate": "2026-01-01",
+                  "repealed": false,
+                  "text": "SS 1.00 Short title.\n   This chapter shall be known as, and may be cited as, the penal law.",
+                  "documents": {"items": [], "size": 0}
+                },
+                {
+                  "lawId": "PEN",
+                  "lawName": "Penal Law",
+                  "locationId": "1.05",
+                  "title": "General purposes",
+                  "docType": "SECTION",
+                  "docLevelId": "1.05",
+                  "activeDate": "2026-01-01",
+                  "repealed": false,
+                  "text": "SS 1.05 General purposes of the provisions of this chapter.\n   The general purposes of the provisions of this chapter are...",
+                  "documents": {"items": [], "size": 0}
+                }
+              ],
+              "size": 2
             }
-          ]
-        }
-      ]
+          }
+        ],
+        "size": 1
+      }
     }
   }
 }

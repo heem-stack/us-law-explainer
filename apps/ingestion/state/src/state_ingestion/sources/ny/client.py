@@ -126,6 +126,26 @@ class NySenateClient:
         return payload.get("result", {})
 
 
+def _child_documents(node: dict[str, Any]) -> list[dict[str, Any]]:
+    """A node's `documents` field holds its children, but -- confirmed
+    against the real live API, not just the OpenLegislation source code
+    (which didn't show this wrapping) -- it's serialized as
+    `{"items": [...]}`, not a bare list. The hand-built test fixture used
+    while this client had no live verification got this wrong too; both are
+    fixed together. Defends against a bare list as well in case the shape
+    varies by endpoint/version."""
+    documents = node.get("documents")
+    if documents is None:
+        return []
+    if isinstance(documents, list):
+        return documents
+    if isinstance(documents, dict):
+        return documents.get("items", [])
+    raise NySenateApiError(
+        f"unexpected 'documents' shape on node {node.get('locationId')!r}: {type(documents).__name__}"
+    )
+
+
 def _flatten_tree(node: dict[str, Any], parent_identifier: str | None, law_id: str) -> list[dict[str, Any]]:
     """Walk a LawTreeView `documents` tree (root LawNodeView, recursive
     `documents` children) into a flat list of node dicts, each carrying its
@@ -133,7 +153,7 @@ def _flatten_tree(node: dict[str, Any], parent_identifier: str | None, law_id: s
     location_id = node.get("locationId") or node.get("docLevelId") or ""
     identifier = f"/{law_id}/{location_id}"
     flat = [{**node, "_identifier": identifier, "_parent_identifier": parent_identifier}]
-    for child in node.get("documents") or []:
+    for child in _child_documents(node):
         flat.extend(_flatten_tree(child, identifier, law_id))
     return flat
 

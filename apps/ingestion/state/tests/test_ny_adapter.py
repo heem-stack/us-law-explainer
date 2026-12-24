@@ -64,7 +64,7 @@ def test_fetch_law_source_hash_changes_when_text_changes():
     client = NySenateClient(api_key="test-key")
     doc1 = fetch_law(client, "PEN")
 
-    fixture["result"]["documents"]["documents"][0]["documents"][0]["text"] += " AMENDED."
+    fixture["result"]["documents"]["documents"]["items"][0]["documents"]["items"][0]["text"] += " AMENDED."
     respx.get("https://legislation.nysenate.gov/api/3/laws/PEN").mock(
         return_value=httpx.Response(200, json=fixture)
     )
@@ -93,7 +93,7 @@ def test_fetch_law_falls_back_to_as_of_when_node_has_no_active_date():
     test_fetch_law_uses_each_nodes_own_active_date); `as_of` is only the
     fallback for a node that doesn't carry one."""
     fixture = _pen_tree_fixture()
-    del fixture["result"]["documents"]["documents"][0]["documents"][0]["activeDate"]
+    del fixture["result"]["documents"]["documents"]["items"][0]["documents"]["items"][0]["activeDate"]
     respx.get(
         "https://legislation.nysenate.gov/api/3/laws/PEN",
         params={"date": "2020-01-01"},
@@ -130,8 +130,8 @@ def test_fetch_law_uses_each_nodes_own_active_date():
     """Two sections amended on different dates must get different
     effective_date values -- not the query date or today's date for both."""
     fixture = _pen_tree_fixture()
-    fixture["result"]["documents"]["documents"][0]["documents"][0]["activeDate"] = "2010-06-01"
-    fixture["result"]["documents"]["documents"][0]["documents"][1]["activeDate"] = "2022-03-15"
+    fixture["result"]["documents"]["documents"]["items"][0]["documents"]["items"][0]["activeDate"] = "2010-06-01"
+    fixture["result"]["documents"]["documents"]["items"][0]["documents"]["items"][1]["activeDate"] = "2022-03-15"
     respx.get("https://legislation.nysenate.gov/api/3/laws/PEN").mock(
         return_value=httpx.Response(200, json=fixture)
     )

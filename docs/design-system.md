@@ -226,6 +226,36 @@ A pill, not a dot-and-label free-floating pair: icon + text in one bordered cont
 - Map fill colors: unselected states use `surface-2`; hover uses `accent-100`; selected/active state uses `accent-600` outline + `accent-100` fill. No choropleth color-by-metric on this picker — that visual language is reserved exclusively for the (separate, clearly labeled) disparity-comparison views, never for plain navigation.
 - County/city clicks resolve to the "not covered by this platform" stub card (per `mvp-tech-spec.md` §1.2) — same card styling as everything else, `surface-1` background, a plain outbound link to the relevant Municode/American Legal Publishing page, and a visible one-line disclaimer in `meta` type: "Local laws aren't covered yet — this link leaves the platform and isn't verified by it."
 
+### 6.7 Review-tooling components (internal only — `apps/review`)
+
+These are never shown to end users; they exist so a human editor can triage AI-drafted candidates before anything publishes (per `mvp-tech-spec.md` §6). Because an editor may have the public site open in one tab and the review tool in another, **these components use their own hex values, never the legal-status badge's reserved colors (§3.3)** — a screenshot of either surface should never be mistaken for the other.
+
+**Citation-match state** (does the cited case actually resolve against CourtListener?) — a pill, same shape/sizing as the public badge (§6.2) but with distinct colors so it reads as "internal work item," not "public fact":
+
+| State | Text | Background | Icon |
+|---|---|---|---|
+| Citation found | `accent-600` `#1D4ED8` | `accent-100` `#E8EEFC` | check-outline |
+| Not found | `ink-700` `#3A3F4B` | `surface-2` `#EDEFF3` | question-outline (neutral — "not found" is a work item, not a failure) |
+| Ambiguous (multiple matches) | `#92400E` (`review-amber-text`) | `#FDF3E7` (`review-amber-bg`) | alert-outline |
+
+**Candidate review state** (`ai_candidate` / `human_verified` / `rejected` from `case_statute_impact.verification_status`):
+
+| State | Text | Background | Notes |
+|---|---|---|---|
+| Needs review (`ai_candidate`) | `ink-500` `#6B7280` | `surface-2` `#EDEFF3` | Default state for anything not yet actioned |
+| Verified (`human_verified`) | `accent-700` `#1E40AF` | `accent-100` `#E8EEFC` | Accent, not `status-active` green — this is an internal editorial action, not the public "Active" legal status |
+| Rejected | `ink-700` `#3A3F4B` text, outline only | `surface-0` white | Same outline-not-filled treatment as the destructive button (§6.1) — a rejection should look deliberate, not alarming |
+
+**Model confidence display** — render as a plain text label, never a numeric score or percentage bar (false precision invites over-trust in exactly the way `mvp-tech-spec.md` §6.2 warns against for LLM legal-claim candidates):
+
+| Label | Text | Background |
+|---|---|---|
+| High confidence | `accent-600` `#1D4ED8` | `accent-100` `#E8EEFC` |
+| Medium confidence | `#92400E` | `#FDF3E7` |
+| Low confidence | `ink-500` `#6B7280` | `surface-2` `#EDEFF3` |
+
+Confidence and citation-match pills sit next to each other in the review queue row, each independently labeled — never combined into one composite indicator, for the same reason the public-facing badge and disparity panel never combine (§5.2): a reviewer must be able to see "citation resolves" and "model is confident" as two separate, individually falsifiable signals, not one blended trust score.
+
 ---
 
 ## 7. Accessibility specifics

@@ -1,0 +1,96 @@
+"""Tests drafting.batch.run_batch end-to-end against a throwaway sqlite
+database, with drafting.llm_drafting.draft_plain_language_summary
+monkeypatched out -- never a real Claude API call or the live database."""
+from datetime import date
+
+from sqlalchemy import select
+
+from drafting import batch
+from drafting.llm_drafting import DraftingError, DraftResult
+from drafting.models import PlainLanguageSummary
+from tests.conftest import make_code_node, make_statute_version
+
+
+def _fake_draft(statute_text, *, model="claude-sonnet-5-6", **kwargs):
+    return DraftResult(
+        summary_text=f"Plain version of: {statute_text}",
+        reading_grade_level=5.0,
+        model_used=model,
+        in_band=True,
+        attempts=1,
+    )
+
+
+def test_inserted_rows_are_never_human_reviewed(db, monkeypatch):
+    monkeypatch.setattr(batch, "draft_plain_language_summary", _fake_draft)
+    node = make_code_node(db)
+    make_statute_version(db, node)
+
+    results = batch.run_batch(db, limit=None, dry_run=False)
+
+    assert len(results) == 1
+    assert results[0].error is None
+    rows = db.execute(select(PlainLanguageSummary)).scalars().all()
+    assert len(rows) == 1
+    assert rows[0].human_reviewed is False
+    assert rows[0].reviewed_by is None
+    assert rows[0].reviewed_at is None
+    assert rows[0].model_used == "claude-sonnet-5-6"
+    assert rows[0].reading_grade_level == 5.0
+
+
+def test_limit_caps_the_number_of_sections_drafted(db, monkeypatch):
+    monkeypatch.setattr(batch, "draft_plain_language_summary", _fake_draft)
+    for i in range(5):
+        node = make_code_node(db, citation=f"{i} U.S.C. § {i}")
+        make_statute_version(db, node, source_hash=f"hash{i}")
+
+    results = batch.run_batch(db, limit=2, dry_run=False)
+
+    assert len(results) == 2
+    rows = db.execute(select(PlainLanguageSummary)).scalars().all()
+    assert len(rows) == 2
+
+
+def test_dry_run_drafts_and_scores_but_writes_nothing(db, monkeypatch):
+    monkeypatch.setattr(batch, "draft_plain_language_summary", _fake_draft)
+    node = make_code_node(db)
+    make_statute_version(db, node)
+
+    results = batch.run_batch(db, dry_run=True)
+
+    assert len(results) == 1
+    assert results[0].error is None
+    assert results[0].reading_grade_level == 5.0
+    rows = db.execute(select(PlainLanguageSummary)).scalars().all()
+    assert rows == []
+
+
+def test_drafting_error_on_one_section_does_not_abort_the_rest(db, monkeypatch):
+    calls = {"n": 0}
+
+    def flaky_draft(statute_text, *, model="claude-sonnet-5-6", **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise DraftingError("simulated API failure")
+        return _fake_draft(statute_text, model=model)
+
+    monkeypatch.setattr(batch, "draft_plain_language_summary", flaky_draft)
+    node_a = make_code_node(db, citation="1 U.S.C. § 1")
+    make_statute_version(db, node_a, source_hash="a")
+    node_b = make_code_node(db, citation="2 U.S.C. § 2")
+    make_statute_version(db, node_b, source_hash="b")
+
+    results = batch.run_batch(db, dry_run=False)
+
+    assert len(results) == 2
+    assert results[0].error == "simulated API failure"
+    assert results[1].error is None
+    rows = db.execute(select(PlainLanguageSummary)).scalars().all()
+    assert len(rows) == 1
+
+
+def test_no_sections_needing_drafting_returns_empty(db, monkeypatch):
+    monkeypatch.setattr(batch, "draft_plain_language_summary", _fake_draft)
+    results = batch.run_batch(db, dry_run=False)
+    assert results == []

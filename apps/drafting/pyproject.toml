@@ -1,0 +1,26 @@
+[project]
+name = "drafting"
+version = "0.1.0"
+description = "LLM-drafting pipeline for plain-language statute summaries: queries live statute_version rows with no draft yet, calls the Claude API, self-checks the Flesch-Kincaid grade level, and inserts human_reviewed=false rows for apps/review's existing queue."
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=0.40",
+    "sqlalchemy>=2.0",
+    "psycopg2-binary>=2.9",
+    "pydantic-settings>=2.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,5 +1,8 @@
 from datetime import date
 
+from sqlalchemy import event
+
+from app.db import engine
 from tests.factories import make_code_node, make_jurisdiction, make_statute_version
 
 
@@ -117,6 +120,46 @@ def test_search_matches_by_citation_even_when_absent_from_raw_text(client, db_se
     assert response.status_code == 200
     body = response.json()
     assert any(r["citation"] == "18 U.S.C. § 1001" for r in body["results"])
+
+
+def test_search_does_not_issue_a_query_per_result(client, db_session):
+    """Regression guard for an N+1 query pattern found during a production
+    latency investigation: /search was issuing ~3 queries PER RESULT
+    (StatuteVersion, CodeNode, reviewed-summary lookups each done
+    individually in a loop) on top of the 3 candidate-ranking queries --
+    63 total round trips for a 20-result search, which measured as the
+    dominant cost of the request (far more than the keyword/citation/
+    semantic queries themselves). Fixed by batch-fetching. This asserts
+    the query count stays low and constant regardless of result count, so
+    the per-result pattern can't silently come back."""
+    jurisdiction = make_jurisdiction(db_session)
+    for i in range(8):
+        node = make_code_node(db_session, jurisdiction, citation=f"Test Code § {i}")
+        make_statute_version(
+            db_session,
+            node,
+            raw_text=f"a shared distinctive phrase snurfquibble statute number {i}",
+        )
+    db_session.commit()
+
+    query_count = 0
+
+    def _count(conn, cursor, statement, parameters, context, executemany):
+        nonlocal query_count
+        query_count += 1
+
+    event.listen(engine, "before_cursor_execute", _count)
+    try:
+        response = client.get("/search", params={"q": "snurfquibble", "limit": 8})
+    finally:
+        event.remove(engine, "before_cursor_execute", _count)
+
+    assert response.status_code == 200
+    assert len(response.json()["results"]) == 8
+    # 3 candidate-ranking queries + a small constant number of batch
+    # fetches -- NOT ~3 queries per result (which would be ~27 for 8
+    # results under the old per-row pattern).
+    assert query_count <= 10, f"expected a small constant query count, got {query_count}"
 
 
 def test_search_filters_by_jurisdiction(client, db_session):

@@ -3,6 +3,7 @@ import { Inter, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { DemoDataBanner } from "@/components/DemoDataBanner";
 
 // Fonts per docs/design-system.md §4: Inter for UI/plain-language text,
 // Source Serif 4 for verbatim statute text and legal citations.
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to main content
         </a>
         <SiteHeader />
+        <DemoDataBanner />
         <main id="main-content" className="flex-1">
           {children}
         </main>

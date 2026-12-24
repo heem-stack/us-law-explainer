@@ -1,25 +1,29 @@
-"use client";
-
-import { useId, useState } from "react";
 import { ReadAloudButton } from "./ReadAloudButton";
-
-type ReadingLevel = "standard" | "simple";
 
 /**
  * Panel A — Plain-Language Summary, plus its utility row (reading-level
- * toggle + read-aloud), per docs/design-system.md §5.1 and §7.3: both
+ * indicator + read-aloud), per docs/design-system.md §5.1 and §7.3: both
  * controls live directly above Panel A, scoped to it, never floating or
  * in a global menu.
  *
- * Note on the reading-level toggle: docs/design-system.md §7.3 specifies
- * two already-reviewed levels, "Standard" and "Simple." The current data
- * model (apps/api/app/models/plain_language_summary.py, matching
+ * Bug fix (found during the apps/web QA pass): this used to render a
+ * Standard/Simple *toggle* whose active tab changed on click but whose
+ * displayed text never did — a non-functional control that looked
+ * interactive ("ghost button"). The current data model
+ * (apps/api/app/models/plain_language_summary.py, matching
  * docs/mvp-tech-spec.md §4) stores exactly one human-reviewed summary per
- * statute version, not two independently reviewed levels — so both
- * options render the same summary text for now. The control is kept
- * (rather than removed) so the UI doesn't need to change again once a
- * second reviewed level exists; this is a placeholder affordance, not a
- * fabricated second reading level.
+ * statute version, not two independently reviewed reading levels, so
+ * there is nothing real for a second option to switch to. Per
+ * docs/mvp-tech-spec.md §6's hard rule that only human-reviewed content
+ * is ever shown, this component must not fabricate a second "simple"
+ * version on the fly — that would be exactly the kind of unreviewed
+ * content the review-gate rule exists to prevent.
+ *
+ * So instead of a dead toggle, this now shows a single, honest "Standard"
+ * indicator (not a button — nothing to click, nothing to switch). Once a
+ * second, independently human-reviewed reading level exists in the data
+ * model, re-introduce a Standard/Simple segmented control here and wire
+ * each option to its own real summary text.
  */
 export function PlainLanguagePanel({
   plainLanguageSummary,
@@ -28,32 +32,12 @@ export function PlainLanguagePanel({
   plainLanguageSummary: string;
   readingGradeLevel: number;
 }) {
-  const [level, setLevel] = useState<ReadingLevel>("standard");
-  const groupId = useId();
-
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center gap-3" role="group" aria-label="Summary display options">
-        <div className="inline-flex rounded-md border border-border-subtle bg-surface-0 p-0.5">
-          <ReadingLevelOption
-            id={`${groupId}-standard`}
-            name={`${groupId}-level`}
-            checked={level === "standard"}
-            onChange={() => setLevel("standard")}
-            ariaLabel="Switch to standard reading level"
-          >
-            Standard
-          </ReadingLevelOption>
-          <ReadingLevelOption
-            id={`${groupId}-simple`}
-            name={`${groupId}-level`}
-            checked={level === "simple"}
-            onChange={() => setLevel("simple")}
-            ariaLabel="Switch to simple reading level"
-          >
-            Simple
-          </ReadingLevelOption>
-        </div>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <span className="inline-flex h-8 items-center rounded-md border border-border-subtle bg-accent-100 px-3 text-[14px] font-medium text-accent-600">
+          Standard
+        </span>
 
         <ReadAloudButton text={plainLanguageSummary} />
       </div>
@@ -68,41 +52,5 @@ export function PlainLanguagePanel({
         </p>
       </section>
     </div>
-  );
-}
-
-function ReadingLevelOption({
-  id,
-  name,
-  checked,
-  onChange,
-  ariaLabel,
-  children,
-}: {
-  id: string;
-  name: string;
-  checked: boolean;
-  onChange: () => void;
-  ariaLabel: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <label
-      htmlFor={id}
-      className={`cursor-pointer rounded px-3 py-1.5 text-[14px] font-medium transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent-600 ${
-        checked ? "bg-accent-100 text-accent-600" : "text-ink-700 hover:bg-surface-2"
-      }`}
-    >
-      <input
-        id={id}
-        type="radio"
-        name={name}
-        checked={checked}
-        onChange={onChange}
-        aria-label={ariaLabel}
-        className="sr-only"
-      />
-      {children}
-    </label>
   );
 }

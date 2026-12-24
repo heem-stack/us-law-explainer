@@ -32,6 +32,8 @@ export default async function StatutePage({ params }: StatutePageProps) {
           <h1 className="mt-1 font-serif text-[32px] font-bold leading-[40px] text-ink-900">{statute.heading}</h1>
           <p className="mt-1 text-[14px] text-ink-500">
             {statute.jurisdiction.name}
+            {" · Effective "}
+            {new Intl.DateTimeFormat("en-US", { dateStyle: "long" }).format(new Date(statute.effectiveDate))}
             {" · "}
             <a
               href={statute.sourceUrl}

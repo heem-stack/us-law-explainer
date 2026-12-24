@@ -57,12 +57,30 @@ def test_section_1_statute_version_has_real_legal_text():
     assert "words importing the singular include and apply to several persons" in version.raw_text
 
 
-def test_every_section_gets_exactly_one_statute_version():
+def test_every_leaf_text_node_gets_exactly_one_statute_version():
+    # Sections 1-6 carry their <content> directly; sections 7-8 push it down
+    # into three <subsection> children each instead (real structure in this
+    # fixture) — both shapes must end up with exactly one statute_version
+    # per text-bearing node.
     doc = _parse()
-    section_identifiers = {n.identifier for n in doc.nodes if n.node_type == "section"}
     version_identifiers = [v.code_node_identifier for v in doc.statute_versions]
-    assert set(version_identifiers) == section_identifiers
     assert len(version_identifiers) == len(set(version_identifiers))
+    assert set(version_identifiers) == {
+        "/us/usc/t1/s1", "/us/usc/t1/s2", "/us/usc/t1/s3", "/us/usc/t1/s4",
+        "/us/usc/t1/s5", "/us/usc/t1/s6",
+        "/us/usc/t1/s7/a", "/us/usc/t1/s7/b", "/us/usc/t1/s7/c",
+        "/us/usc/t1/s8/a", "/us/usc/t1/s8/b", "/us/usc/t1/s8/c",
+    }
+
+
+def test_section_without_direct_content_has_subsection_child_with_text():
+    doc = _parse()
+    section_7 = next(n for n in doc.nodes if n.identifier == "/us/usc/t1/s7")
+    subsection_7a = next(n for n in doc.nodes if n.identifier == "/us/usc/t1/s7/a")
+    assert subsection_7a.parent_identifier == section_7.identifier
+    assert subsection_7a.citation == "1 U.S.C. § 7(a)"
+    version = next(v for v in doc.statute_versions if v.code_node_identifier == "/us/usc/t1/s7/a")
+    assert "an individual shall be considered married" in version.raw_text
 
 
 def test_source_hash_is_stable_and_changes_with_text():

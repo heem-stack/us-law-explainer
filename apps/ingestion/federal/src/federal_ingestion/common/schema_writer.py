@@ -76,23 +76,46 @@ def _get_or_create_jurisdiction(conn: sqlite3.Connection, jurisdiction: IRJurisd
     return jurisdiction_id
 
 
+def _resolve_code_node_id(
+    conn: sqlite3.Connection,
+    jurisdiction_id: str,
+    identifier: str,
+    identifier_to_id: dict[str, str],
+) -> str | None:
+    """Looks up a code_node's id by its source identifier — first in this
+    run's in-memory cache, then (for identifiers from code_node rows an
+    earlier run already wrote, e.g. when a re-ingestion sends only changed
+    statute_versions without resending every ancestor node) in the DB."""
+    if identifier in identifier_to_id:
+        return identifier_to_id[identifier]
+    row = conn.execute(
+        "SELECT id FROM code_node WHERE jurisdiction_id = ? AND source_identifier = ?",
+        (jurisdiction_id, identifier),
+    ).fetchone()
+    if row:
+        identifier_to_id[identifier] = row[0]
+        return row[0]
+    return None
+
+
 def _get_or_create_code_node(
     conn: sqlite3.Connection,
     jurisdiction_id: str,
     node: IRCodeNode,
     identifier_to_id: dict[str, str],
-) -> str:
-    row = conn.execute(
-        "SELECT id FROM code_node WHERE jurisdiction_id = ? AND source_identifier = ?",
-        (jurisdiction_id, node.identifier),
-    ).fetchone()
-    if row:
-        node_id = row[0]
-        identifier_to_id[node.identifier] = node_id
-        return node_id
+) -> tuple[str, bool]:
+    """Returns (node_id, created) — `created` is False when a code_node with
+    this source_identifier already existed (in this run's cache or in the DB)."""
+    existing_id = _resolve_code_node_id(conn, jurisdiction_id, node.identifier, identifier_to_id)
+    if existing_id is not None:
+        return existing_id, False
 
     node_id = str(uuid.uuid4())
-    parent_id = identifier_to_id.get(node.parent_identifier) if node.parent_identifier else None
+    parent_id = (
+        _resolve_code_node_id(conn, jurisdiction_id, node.parent_identifier, identifier_to_id)
+        if node.parent_identifier
+        else None
+    )
     conn.execute(
         """INSERT INTO code_node
            (id, jurisdiction_id, node_type, parent_id, citation, heading, sort_order, source_url, source_identifier)
@@ -110,7 +133,7 @@ def _get_or_create_code_node(
         ),
     )
     identifier_to_id[node.identifier] = node_id
-    return node_id
+    return node_id, True
 
 
 def _write_statute_version(conn: sqlite3.Connection, code_node_id: str, version: IRStatuteVersion) -> bool:
@@ -158,15 +181,16 @@ def write_document(conn: sqlite3.Connection, document: IRDocument) -> dict[str, 
     identifier_to_id: dict[str, str] = {}
     nodes_written = 0
     for node in document.nodes:
-        before = len(identifier_to_id)
-        _get_or_create_code_node(conn, jurisdiction_id, node, identifier_to_id)
-        if len(identifier_to_id) > before:
+        _, created = _get_or_create_code_node(conn, jurisdiction_id, node, identifier_to_id)
+        if created:
             nodes_written += 1
 
     versions_inserted = 0
     versions_unchanged = 0
     for version in document.statute_versions:
-        code_node_id = identifier_to_id.get(version.code_node_identifier)
+        code_node_id = _resolve_code_node_id(
+            conn, jurisdiction_id, version.code_node_identifier, identifier_to_id
+        )
         if code_node_id is None:
             raise ValueError(
                 f"statute_version references unknown code_node_identifier: {version.code_node_identifier!r}"

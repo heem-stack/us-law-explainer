@@ -2,11 +2,14 @@
 the U.S. Code (docs/mvp-tech-spec.md §2, §7).
 
 USLM nests structural elements — title > subtitle > chapter > subchapter >
-part > subpart > section — each carrying an `identifier` attribute that is a
-stable path (e.g. "/us/usc/t1/ch1/s1") and, for leaves, a `<content>` element
-holding the actual statute text. This walks that tree and emits one
-`IRCodeNode` per structural element and one `IRStatuteVersion` per section
-(the level at which USLM carries citable legal text).
+part > subpart > section > subsection — each carrying an `identifier`
+attribute that is a stable path (e.g. "/us/usc/t1/ch1/s1") and, at whichever
+level actually carries text, a `<content>` element. Which level that is
+varies: most sections hold their text directly, but a section can instead
+nest `<subsection>` elements that each carry their own `<content>` (e.g. 1
+U.S.C. §§ 7-8 in the fixture) — so this walks the whole tree and emits an
+`IRStatuteVersion` for *any* node (section or subsection) that has a direct
+`<content>` child, not just for `section` tags.
 
 Effective date: USLM does not stamp each section with its own effective
 date. We use the release point's `dcterms:created` timestamp (the date OLRC
@@ -27,7 +30,9 @@ from federal_ingestion.common.ir import IRCodeNode, IRDocument, IRStatuteVersion
 USLM_NS = "http://xml.house.gov/schemas/uslm/1.0"
 DCTERMS_NS = "http://purl.org/dc/terms/"
 
-STRUCTURAL_TAGS = {"title", "subtitle", "chapter", "subchapter", "part", "subpart", "section"}
+STRUCTURAL_TAGS = {
+    "title", "subtitle", "chapter", "subchapter", "part", "subpart", "section", "subsection",
+}
 
 
 def _qn(tag: str) -> str:
@@ -83,6 +88,7 @@ def parse_uslm(xml_bytes: bytes) -> IRDocument:
         el: etree._Element,
         parent_identifier: str | None,
         title_num: str | None,
+        parent_citation: str | None,
         sort_order: int,
     ) -> None:
         tag = _local_name(el)
@@ -101,6 +107,8 @@ def parse_uslm(xml_bytes: bytes) -> IRDocument:
             citation = f"{num_value} U.S.C." if num_value else "U.S.C."
         elif tag == "section":
             citation = f"{title_num} U.S.C. § {num_value}" if num_value else f"{title_num} U.S.C."
+        elif tag == "subsection" and num_value:
+            citation = f"{parent_citation}({num_value})"
         elif num_value:
             citation = f"{title_num} U.S.C. ch. {num_value}" if tag == "chapter" else f"{title_num} U.S.C. {tag} {num_value}"
         else:
@@ -110,7 +118,7 @@ def parse_uslm(xml_bytes: bytes) -> IRDocument:
             IRCodeNode(
                 identifier=identifier,
                 parent_identifier=parent_identifier,
-                node_type=tag,  # type: ignore[arg-type]
+                node_type=tag,
                 citation=citation,
                 heading=heading,
                 sort_order=sort_order,
@@ -118,30 +126,33 @@ def parse_uslm(xml_bytes: bytes) -> IRDocument:
             )
         )
 
-        if tag == "section":
-            raw_text = _content_text(el.find(_qn("content")))
-            if raw_text:
-                versions.append(
-                    IRStatuteVersion(
-                        code_node_identifier=identifier,
-                        effective_date=effective_date,
-                        status="active",
-                        raw_text=raw_text,
-                        raw_format="uslm_xml",
-                        source_hash=source_hash(raw_text),
-                    )
+        # Text lives wherever a node has a direct <content> child — usually
+        # the section itself, but sometimes pushed down to its subsections
+        # (see module docstring) — so check every structural node, not just
+        # tag == "section".
+        raw_text = _content_text(el.find(_qn("content")))
+        if raw_text:
+            versions.append(
+                IRStatuteVersion(
+                    code_node_identifier=identifier,
+                    effective_date=effective_date,
+                    status="active",
+                    raw_text=raw_text,
+                    raw_format="uslm_xml",
+                    source_hash=source_hash(raw_text),
                 )
+            )
 
         child_sort = 0
         for child in el:
             if _local_name(child) in STRUCTURAL_TAGS:
-                walk(child, identifier, title_num, child_sort)
+                walk(child, identifier, title_num, citation, child_sort)
                 child_sort += 1
 
     top_sort = 0
     for el in main:
         if _local_name(el) in STRUCTURAL_TAGS:
-            walk(el, None, None, top_sort)
+            walk(el, None, None, None, top_sort)
             top_sort += 1
 
     return IRDocument(nodes=nodes, statute_versions=versions)

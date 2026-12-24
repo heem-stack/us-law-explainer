@@ -7,7 +7,7 @@ import pytest
 import respx
 
 from state_ingestion.sources.ny.adapter import NewYorkAdapter
-from state_ingestion.sources.ny.client import NySenateClient, fetch_law
+from state_ingestion.sources.ny.client import NySenateClient, _normalize_text, fetch_law
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -177,6 +177,43 @@ def test_get_document_fetches_single_section():
     client = NySenateClient(api_key="test-key")
     doc = client.get_document("PEN", "1.00")
     assert doc["text"] == "Short title text."
+
+
+def test_normalize_text_converts_literal_backslash_n_to_real_newline():
+    """Regression: the real NY Senate API's `text` field contains literal
+    two-character "\\n" sequences in place of real line breaks (confirmed
+    live, PEN Section 40.00, flagged by a frontend data-quality report
+    after the first real ingestion) -- not something json.loads() would
+    produce from a correctly-escaped newline, which this test's own literal
+    confirms: a Python source string written as "a\\\\nb" is the four
+    characters a, backslash, n, b (no real newline anywhere), exactly
+    mirroring what json.loads() hands back for the real API's payload."""
+    literal_backslash_n = "a\\nb"
+    assert "\n" not in literal_backslash_n  # sanity: no real newline here
+    assert literal_backslash_n == "a\\nb"
+
+    normalized = _normalize_text(literal_backslash_n)
+    assert normalized == "a\nb"
+    assert "\\n" not in normalized
+
+
+@respx.mock
+def test_fetch_law_normalizes_literal_backslash_n_in_raw_text():
+    fixture = _pen_tree_fixture()
+    fixture["result"]["documents"]["documents"]["items"][0]["documents"]["items"][0]["text"] = (
+        "Section text with a literal escape\\nacross two lines."
+    )
+    respx.get("https://legislation.nysenate.gov/api/3/laws/PEN").mock(
+        return_value=httpx.Response(200, json=fixture)
+    )
+
+    client = NySenateClient(api_key="test-key")
+    doc = fetch_law(client, "PEN")
+
+    raw_text = doc.statute_versions[0].raw_text
+    assert "\\n" not in raw_text
+    assert "\n" in raw_text
+    assert raw_text == "Section text with a literal escape\nacross two lines."
 
 
 def test_adapter_requires_api_key(monkeypatch):

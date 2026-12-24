@@ -10,18 +10,57 @@ branches** — this working directory was shared by multiple sessions early on
 and a branch switch changes files out from under everyone else. Commit
 directly to whatever is checked out (should always be `master`).
 
-## Database: PostgreSQL
+## Database: PostgreSQL — Neon
 
-Per `docs/mvp-tech-spec.md` §4 — Postgres 16+ with the `pgvector` extension,
-not a document or graph database. **Still needs a managed hosting decision**
-(e.g. Supabase, Neon, Railway, or a self-hosted instance) — Cloudflare does
-not offer managed Postgres itself. `apps/api/README.md` has local dev setup
-via Docker (`pgvector/pgvector:pg16` image) in the meantime.
+Per `docs/mvp-tech-spec.md` §4 — Postgres 16+ with the `pgvector` extension.
+Done. Hosted on **Neon** (project `us-law-explainer`, `calm-meadow-44016384`,
+region AWS US East 2/Ohio, free plan). `pgvector` enabled (`CREATE EXTENSION
+vector`), all three Alembic migrations applied, seed data loaded.
 
-If the API ever runs on Cloudflare Workers rather than a conventional
-container host, Cloudflare Hyperdrive would sit in front of the Postgres
-instance to make that connection fast from the edge — not needed for local
-dev or a conventionally-hosted API.
+Note on Cloudflare Hyperdrive: it was considered as part of a "stay on
+Cloudflare where possible" preference, but it **does not apply here** —
+Hyperdrive only accelerates database access from inside a Cloudflare
+Worker, and `apps/api` runs as a conventional Python container (Workers'
+Python support via Pyodide is still immature per the research behind this
+project's tech spec), not as a Worker. The connection from Railway directly
+to Neon's pooled endpoint is the right architecture as-is; Hyperdrive would
+only become relevant if the API itself were ever ported to Workers.
+
+## Backend hosting: Railway
+
+`apps/api` is deployed on **Railway** (project `surprising-mindfulness`,
+service `us-law-explainer`), connected to this GitHub repo, root directory
+`/apps/web`'s sibling `/apps/api`, builder set to **Dockerfile** (not
+Railway's default Railpack) since a tested `Dockerfile` already existed.
+Auto-deploys on every push to `master`.
+
+- **Live URL:** https://us-law-explainer-production.up.railway.app
+- Environment variables set on the service: `API_DATABASE_URL` (Neon pooled
+  connection string), `API_ALLOWED_ORIGINS` (the two usalawexplained.com
+  origins), `API_EMBEDDING_DIM=1536`.
+- Verified end-to-end with real HTTP requests against real seeded data
+  (`/health`, `/search`, `/jurisdictions`, `/statute/:id` all confirmed
+  working) before and after the frontend was wired to it.
+
+## Frontend now serves real data, not mock data
+
+As of commit `9aa2b53`/`cee97c7`, `apps/web`'s `NEXT_PUBLIC_API_BASE_URL` is
+set (on the Cloudflare Workers Builds trigger's environment variables) to
+the Railway URL above, so `src/lib/api/client.ts` uses the real fetch-based
+client (`real-client.ts`) instead of `mock-client.ts` in production. Local
+dev with no backend configured still falls back to the mock client
+automatically. Verified live on usalawexplained.com: real statute text,
+effective dates, reading levels, and curated disparity findings all render
+correctly. This closes the single biggest finding from the project-wide QA
+pass (the live site had been running entirely on undisclosed mock data).
+
+The `DemoDataBanner` component is deliberately left in place even now that
+real data is live — its message ("a small set of illustrative sample
+statutes, not a complete or live legal database") remains accurate: the
+seeded dataset is still only 4 statutes across 3 jurisdictions, including
+two explicitly marked `(fictionalized, illustrative)` for seed/testing
+purposes, so the "don't rely on this" framing should stay until real
+ingestion (apps/ingestion/*) is wired into this same database at scale.
 
 ## Frontend hosting: Cloudflare Workers (not Pages)
 

@@ -11,6 +11,19 @@ be unescaped defensively before `json.loads`.
 
 Only `SECTION`-type DIVs carry actual regulatory text (in `<P>` children);
 everything above that is pure structure.
+
+Identifier stability: `hierarchy_metadata`'s `path` embeds a
+`_SUBSTITUTE_DATE_` placeholder (e.g.
+"/on/_SUBSTITUTE_DATE_/title-1/part-1") meant for a *date-specific view URL*,
+not a stable node identity. `code_node.identifier` must NOT vary by `as_of`
+— `schema_writer` looks up an existing code_node by identifier to decide
+whether to reuse it or create a new one, and compares `source_hash` only
+within whatever node that resolves to. If the identifier embedded the
+as-of date, parsing the same part on two different days would mint two
+unrelated code_node rows instead of one row with two statute_versions,
+silently defeating change detection across every daily ingestion run. So
+the date is stripped entirely from `identifier` (kept only in
+`source_url`, where a date-specific link is actually correct).
 """
 
 from __future__ import annotations
@@ -64,6 +77,15 @@ def _section_text(el: etree._Element) -> str:
 def parse_ecfr_part(xml_bytes: bytes, *, title_number: int, as_of: date) -> IRDocument:
     root = etree.fromstring(xml_bytes)
 
+    if not root.tag.startswith("DIV") or DIV_TYPE_TO_NODE_TYPE.get(root.get("TYPE") or "") is None:
+        # Fails loudly instead of silently walking into `walk()`'s "unknown
+        # TYPE -> return immediately" branch and producing an empty
+        # IRDocument for what looked like a successful parse.
+        raise ValueError(
+            f"Expected a DIVn root with a recognized TYPE (got tag={root.tag!r}, "
+            f"TYPE={root.get('TYPE')!r}) -- is this really an eCFR full-text XML response?"
+        )
+
     nodes: list[IRCodeNode] = []
     versions: list[IRStatuteVersion] = []
 
@@ -74,8 +96,11 @@ def parse_ecfr_part(xml_bytes: bytes, *, title_number: int, as_of: date) -> IRDo
             return
 
         meta = _hierarchy_metadata(el)
-        raw_path = meta.get("path") or f"/us/cfr/t{title_number}/{el.get('N', '')}"
-        identifier = raw_path.replace("_SUBSTITUTE_DATE_", as_of.isoformat())
+        raw_path = meta.get("path") or f"/on/_SUBSTITUTE_DATE_/us/cfr/t{title_number}/{el.get('N', '')}"
+        # Stable across `as_of` values — see module docstring. Strip the
+        # "/on/_SUBSTITUTE_DATE_" prefix instead of substituting a date into it.
+        stable_suffix = raw_path.split("_SUBSTITUTE_DATE_", 1)[-1]
+        identifier = f"/us/cfr{stable_suffix}"
         citation = meta.get("citation") or f"{title_number} CFR {el.get('N', '')}"
         heading = _heading_text(el)
 
@@ -87,7 +112,7 @@ def parse_ecfr_part(xml_bytes: bytes, *, title_number: int, as_of: date) -> IRDo
                 citation=citation,
                 heading=heading,
                 sort_order=sort_order,
-                source_url=f"https://www.ecfr.gov/on/{as_of.isoformat()}{raw_path.split('_SUBSTITUTE_DATE_', 1)[-1]}"
+                source_url=f"https://www.ecfr.gov/on/{as_of.isoformat()}{stable_suffix}"
                 if meta.get("path")
                 else None,
             )

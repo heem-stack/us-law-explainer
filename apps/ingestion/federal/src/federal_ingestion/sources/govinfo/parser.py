@@ -5,11 +5,23 @@ A day's FR file is a `<FEDREG>` containing `<RULES>`, `<PRORULES>`, and
 Unlike USLM/eCFR, these documents are not themselves codified statute text —
 they are the *amending instruments* (final rules, proposed rules, notices)
 that eCFR ingestion later folds into the CFR. We still normalize them into
-the common IR as their own code_node/statute_version pair (node_type
-`federal_register_document`) so they're searchable and so a future citation
-graph can link "CFR section X was amended by FR document Y" (the `<CFR>`
-element, e.g. "14 CFR Part 39", is captured as `amends_cfr_citation` for
-that future use, not yet written to `citation_edge`).
+the common IR as their own code_node/statute_version pair, with `node_type`
+set to the specific document type (`final_rule`/`proposed_rule`/`notice`,
+from `DOCUMENT_TAGS`) rather than one generic label, so a reader can tell
+them apart without re-parsing the source. The `<CFR>` element (e.g. "14 CFR
+Part 39" — the part this document amends) is carried through as
+`IRCodeNode.amends_citation` for a future citation graph stage to pick up;
+`schema_writer` does not yet write it anywhere (the documented schema's
+`citation_edge` table is the real destination — see README's follow-up list).
+
+`effective_date` on each statute_version is the Federal Register *issue*
+(publication) date, not necessarily the regulation's own stated real-world
+effective date (visible only as free-text prose in `<EFFDATE>`, e.g. "This
+AD is effective February 6, 2026." — phrasing varies enough across final
+rules, proposed rules, and notices that parsing it reliably is out of scope
+here; getting it wrong would be worse than the current, honest proxy). This
+matches how USLM/eCFR use `effective_date` in this pipeline: the date the
+record was current as of, not a legally authoritative effective date.
 """
 
 from __future__ import annotations
@@ -46,6 +58,11 @@ def _body_text(doc_el: etree._Element) -> str:
 def parse_federal_register_day(xml_bytes: bytes, *, issue_date: date | None = None) -> IRDocument:
     root = etree.fromstring(xml_bytes)
 
+    if root.tag != "FEDREG":
+        # Fails loudly instead of silently walking an unrelated document and
+        # returning an empty IRDocument for what looked like a successful parse.
+        raise ValueError(f"Expected a <FEDREG> root, got <{root.tag}> -- is this a GovInfo FR daily XML file?")
+
     if issue_date is None:
         date_el = root.find("DATE")
         issue_date = _parse_fr_date(date_el.text) if date_el is not None and date_el.text else date.today()
@@ -78,11 +95,12 @@ def parse_federal_register_day(xml_bytes: bytes, *, issue_date: date | None = No
                 IRCodeNode(
                     identifier=identifier,
                     parent_identifier=None,
-                    node_type="federal_register_document",  # type: ignore[arg-type]
+                    node_type=node_type,
                     citation=citation,
                     heading=subject or agency or None,
                     sort_order=doc_sort,
                     source_url=None,
+                    amends_citation=cfr_citation or None,
                 )
             )
 
@@ -100,7 +118,6 @@ def parse_federal_register_day(xml_bytes: bytes, *, issue_date: date | None = No
                 )
 
             doc_sort += 1
-            _ = cfr_citation  # captured for future citation_edge wiring; not yet persisted
 
     return IRDocument(nodes=nodes, statute_versions=versions)
 

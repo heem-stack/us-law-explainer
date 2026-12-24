@@ -146,6 +146,26 @@ def _child_documents(node: dict[str, Any]) -> list[dict[str, Any]]:
     )
 
 
+def _normalize_text(text: str) -> str:
+    """The real API's `text` field contains **literal** two-character `\\n`
+    escape sequences (backslash + letter n) in place of real line breaks --
+    confirmed against a live fetch (NY Penal Law § 40.00): `repr(text)`
+    shows `'...an affirmative defense\\\\nthat the defendant...'`, and a
+    direct substring search for the real control-character newline (chr(10))
+    in that same text returns nothing, while a search for the literal
+    two-char sequence chr(92)+"n" does. This is NY's own source data, not
+    something introduced by this client or a JSON-escaping bug here --
+    json.loads() already turned any *correctly* escaped `"\\n"` in the raw
+    HTTP response into a real newline before this code ever sees it, so a
+    literal `\\n` surviving past that step can only mean NY's own backend
+    wrote those two characters into the field's actual content. Found live
+    on usalawexplained.com after the first real NY ingestion (see
+    INGESTION_LOG.md) via a web-frontend data-quality report; no legitimate
+    statute text would contain a literal backslash-n, so converting it to a
+    real line break is the correct reading, not a guess."""
+    return text.replace("\\n", "\n")
+
+
 def _flatten_tree(node: dict[str, Any], parent_identifier: str | None, law_id: str) -> list[dict[str, Any]]:
     """Walk a LawTreeView `documents` tree (root LawNodeView, recursive
     `documents` children) into a flat list of node dicts, each carrying its
@@ -201,7 +221,7 @@ def fetch_law(
         text = n.get("text")
         if text:
             status = "repealed" if n.get("repealed") else "active"
-            raw_text = text
+            raw_text = _normalize_text(text)
             # Each node carries its own `activeDate` -- use it as the
             # version's effective_date rather than `as_of`/today for every
             # node, since different sections of the same law chapter can

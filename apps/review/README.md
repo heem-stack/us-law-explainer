@@ -29,10 +29,11 @@ product context. `app/models.py` mirrors the live schema owned by
    `verification_status = 'human_verified'`.
 
 3. **Curated disparity loader** (`/review/disparity`) -- a form and a bulk
-   YAML/JSON import for editorial staff to add `demographic_impact_annotation`
-   rows by hand. `source_name`, `source_url`, `source_year`, and
-   `population_studied` are enforced as required at the Pydantic validation
-   layer (`app/schemas.py::DemographicAnnotationCreate`), not merely nullable
+   YAML/JSON file-upload form (both reachable from `/review/disparity`) for
+   editorial staff to add `demographic_impact_annotation` rows by hand.
+   `source_name`, `source_url`, `source_year`, and `population_studied` are
+   enforced as required at the Pydantic validation layer
+   (`app/schemas.py::DemographicAnnotationCreate`), not merely nullable
    columns. **No AI-generated disparity claim is ever accepted here** -- there is
    no code path in this app that writes to this table except a human-submitted
    form or a human-reviewed import file.
@@ -113,4 +114,11 @@ layer before this scales past a handful of reviews per day. The
 `case_statute_impact` schema also has no dedicated field for a verbatim
 holding excerpt -- the detail page links out to the live opinion instead,
 which is a weaker UI than pasting the holding text inline; worth adding a
-column for that if ingestion can supply it.
+column for that if ingestion can supply it. `app/services/courtlistener.py`'s
+parsing of CourtListener's citation-lookup response shape (`citations[].clusters[]`
+with `id`/`case_name`/`absolute_url`) is based on documentation, not a live
+API response -- it should be verified against a real call before launch.
+
+See `docs/apps-review-gap-analysis.md` for the full findings+fixes report
+from the project-wide QA pass (schema-mutation gate audit, dead/ghost code
+hunt, and every bug found and fixed).

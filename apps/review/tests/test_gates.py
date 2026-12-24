@@ -182,6 +182,61 @@ def test_case_statute_impact_cannot_be_verified_without_citation_confirmation(
     assert refreshed.courtlistener_id == "12345"
 
 
+def test_bogus_decision_value_is_422_and_leaves_state_unchanged(db_session, client):
+    """Regression test: an invalid `decision` form value used to raise an
+    uncaught pydantic.ValidationError (500), rather than a clean 422 -- not a
+    gate bypass (nothing was ever written before the crash), but confirm both
+    things explicitly: the field stays unchanged AND the error is handled."""
+    statute = _seed_statute(db_session)
+    summary = PlainLanguageSummary(
+        statute_version_id=statute.id, summary_text="text", model_used="m", human_reviewed=False
+    )
+    impact = CaseStatuteImpact(
+        statute_version_id=statute.id, case_name="n", case_citation="c", court="c",
+        decision_date=date(2020, 1, 1), impact_type="upheld", verification_status="ai_candidate",
+    )
+    db_session.add_all([summary, impact])
+    db_session.commit()
+    summary_id, impact_id = summary.id, impact.id
+
+    resp1 = client.post(
+        f"/review/plain-language/{summary_id}",
+        data={"summary_text": "x", "decision": "bogus", "reviewed_by": "e"},
+    )
+    assert resp1.status_code == 422
+    db_session.expire_all()
+    assert db_session.get(PlainLanguageSummary, summary_id).human_reviewed is False
+
+    resp2 = client.post(
+        f"/review/legal-status/{impact_id}",
+        data={"decision": "bogus", "reviewed_by": "e"},
+    )
+    assert resp2.status_code == 422
+    db_session.expire_all()
+    assert db_session.get(CaseStatuteImpact, impact_id).verification_status == "ai_candidate"
+
+
+def test_approve_persists_reading_grade_level(db_session, client):
+    """reading_grade_level is computed live on every page view but was never
+    written back -- confirm approval now persists the score for the text
+    actually being saved."""
+    statute = _seed_statute(db_session)
+    summary = PlainLanguageSummary(
+        statute_version_id=statute.id, summary_text="placeholder", model_used="m", human_reviewed=False
+    )
+    db_session.add(summary)
+    db_session.commit()
+    summary_id = summary.id
+
+    client.post(
+        f"/review/plain-language/{summary_id}",
+        data={"summary_text": "The cat sat. It was red.", "decision": "approve", "reviewed_by": "editor1"},
+    )
+    db_session.expire_all()
+    refreshed = db_session.get(PlainLanguageSummary, summary_id)
+    assert refreshed.reading_grade_level is not None
+
+
 def test_reject_sets_rejected_not_human_verified(db_session, client, monkeypatch):
     statute = _seed_statute(db_session)
     impact = CaseStatuteImpact(

@@ -31,22 +31,35 @@ _PREFIX_MAP = {
 DC_TITLE_NUMBERS = ["1"]
 
 
-def _flatten_container(container: dict, parent_identifier: str | None, path: str) -> list[dict]:
+def _flatten_container(
+    container: dict, parent_identifier: str | None, path: str, citation_prefix: str
+) -> list[dict]:
+    """`citation_prefix` carries the full ancestry down the recursion (e.g.
+    "D.C. Code tit. 1, ch. 1, subch. II"), so a container's own citation is
+    always its full breadcrumb, not just its own prefix+num. Two different
+    containers can share a bare "Part A" label under different parents
+    (confirmed against the real Title 1 data: two separate "Part A"
+    containers exist under different subchapters) -- without the full
+    ancestry, their citations would collide and corrupt the
+    (jurisdiction_id, citation) dedup key used when loading."""
     identifier = f"{path}/{container.get('num') or ''}" if container.get("num") else path
     node_type = _PREFIX_MAP.get(container.get("prefix") or "", "section")
+    own_label = (
+        f"{container['prefix']} {container['num']}" if container.get("num") else None
+    )
+    citation = f"{citation_prefix}, {own_label}" if own_label else citation_prefix
     flat = [
         {
             "_kind": "container",
             "_identifier": identifier,
             "_parent_identifier": parent_identifier,
             "node_type": node_type,
-            "prefix": container.get("prefix"),
-            "num": container.get("num"),
+            "_citation": citation,
             "heading": container.get("heading"),
         }
     ]
     for child in container.get("containers", []):
-        flat.extend(_flatten_container(child, identifier, identifier))
+        flat.extend(_flatten_container(child, identifier, identifier, citation))
     for section in container.get("sections", []):
         # Previously hardcoded a literal "title" segment here instead of
         # using the actual title-rooted `identifier` this container built up
@@ -93,21 +106,18 @@ class DcAdapter(StructuredSourceAdapter):
             for title_number in self.title_numbers:
                 tree = walk_title(client, title_number, max_sections=self.max_sections_per_title)
                 root_identifier = f"/dc/code/title{title_number}"
-                flat = _flatten_container(tree, None, root_identifier)
+                flat = _flatten_container(tree, None, root_identifier, "D.C. Code")
 
                 nodes: list[IRCodeNode] = []
                 statute_versions: list[IRStatuteVersion] = []
                 for i, entry in enumerate(flat):
                     if entry["_kind"] == "container":
-                        citation = (
-                            f"D.C. Code {entry['prefix']} {entry['num']}" if entry["num"] else "D.C. Code"
-                        )
                         nodes.append(
                             IRCodeNode(
                                 identifier=entry["_identifier"],
                                 parent_identifier=entry["_parent_identifier"],
                                 node_type=entry["node_type"],
-                                citation=citation,
+                                citation=entry["_citation"],
                                 heading=entry.get("heading"),
                                 sort_order=i,
                                 source_url=None,

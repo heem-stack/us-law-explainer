@@ -161,3 +161,58 @@ def test_get_title_index_raises_on_unexpected_root_element():
     )
     with DcCodeClient() as client, pytest.raises(DcCodeError):
         client.get_title_index("1")
+
+
+# Regression: a real load.py rollback-test against the live production
+# database caught two different "Part A" containers (under different
+# subchapters) producing the identical citation "D.C. Code Part A" when
+# citations were built from just a container's own prefix+num -- that would
+# have silently merged two unrelated containers under the
+# (jurisdiction_id, citation) dedup key used to load code_node rows.
+INDEX_XML_WITH_SIBLING_PART_COLLISION = """<?xml version='1.0' encoding='utf-8'?>
+<container xmlns="https://code.dccouncil.us/schemas/dc-library"
+           xmlns:xi="http://www.w3.org/2001/XInclude">
+  <prefix>Title</prefix>
+  <num>1</num>
+  <container>
+    <prefix>Subchapter</prefix>
+    <num>II</num>
+    <container>
+      <prefix>Part</prefix>
+      <num>A</num>
+      <xi:include href="./sections/1-101.xml"/>
+    </container>
+  </container>
+  <container>
+    <prefix>Subchapter</prefix>
+    <num>III</num>
+    <container>
+      <prefix>Part</prefix>
+      <num>A</num>
+      <xi:include href="./sections/1-102.xml"/>
+    </container>
+  </container>
+</container>
+"""
+
+
+@respx.mock
+def test_dc_adapter_gives_sibling_containers_with_same_prefix_num_distinct_citations():
+    base = "https://raw.githubusercontent.com/dccouncil/law-xml/main/us/dc/council/code/titles/1/"
+    respx.get(base + "index.xml").mock(
+        return_value=httpx.Response(200, content=INDEX_XML_WITH_SIBLING_PART_COLLISION.encode())
+    )
+    respx.get(base + "sections/1-101.xml").mock(
+        return_value=httpx.Response(200, content=SECTION_1_101_XML.encode())
+    )
+    respx.get(base + "sections/1-102.xml").mock(
+        return_value=httpx.Response(200, content=SECTION_1_102_XML.encode())
+    )
+
+    adapter = DcAdapter(title_numbers=["1"])
+    doc = adapter.fetch()
+
+    citations = [n.citation for n in doc.nodes if n.citation.endswith("Part A")]
+    assert len(citations) == 2
+    assert len(set(citations)) == 2, f"citations collided: {citations}"
+    assert "Subchapter II" in citations[0] or "Subchapter III" in citations[0]

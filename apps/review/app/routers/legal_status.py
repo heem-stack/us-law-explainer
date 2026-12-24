@@ -114,6 +114,19 @@ def submit_review(
                 "exist via CourtListener in this request. Configure COURTLISTENER_API_KEY, "
                 "or reject this candidate if the citation is wrong.",
             )
+        if check.get("status") == "ambiguous":
+            # lookup_citation() sets found=True even when there were multiple
+            # matches -- "a case exists" is not "this specific cited case is
+            # confirmed," so an ambiguous match must block verification the
+            # same as a not-found one, not silently resolve to whichever
+            # match happened to come first in the API response.
+            raise HTTPException(
+                422,
+                "Cannot mark human_verified: this citation matched more than one case on "
+                "CourtListener. Confirm manually which case is meant (see the citation-match "
+                "panel), then reject this candidate if it's wrong or note the resolved case "
+                "and re-run ingestion with the disambiguated citation.",
+            )
         impact.verification_status = "human_verified"
         if check.get("cluster_id"):
             impact.courtlistener_id = check["cluster_id"]

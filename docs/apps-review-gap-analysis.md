@@ -3,9 +3,12 @@
 Project-wide QA pass, scoped to `apps/review`. Full read of every file in the
 app (not a skim), a gap analysis against `docs/mvp-tech-spec.md` §6, a
 systematic hunt for dead/ghost/incomplete code with special scrutiny on the
-safety gates, and an attempt at an independent Codex cross-check (blocked --
-see below). Every real finding below was fixed directly in the code and the
-fix was verified with a new or updated test. Test count: **25 -> 35 passing**.
+safety gates, and an attempt at an independent Codex cross-check (blocked
+from this session -- run successfully by the coordinating session instead,
+see §6). Every real finding below was fixed directly in the code and the fix
+was verified with a new or updated test. Test count: **25 -> 41 passing**
+(35 after the first round of fixes in this report, 41 after the second round
+in §6 below, prompted by the coordinator's own Codex run).
 
 ---
 
@@ -208,23 +211,23 @@ manual smoke test against a real `COURTLISTENER_API_KEY` before launch.
 
 ---
 
-## 3. Codex cross-check -- blocked, not completed
+## 3. Codex cross-check -- blocked from this session, run by the coordinator
 
 The brief asked for an independent Codex pass (`codex exec`/`codex review`)
 specifically hunting for gate-bypass risks, for inter-rater reliability.
 Codex CLI is installed (`codex-cli 0.154.0`) and callable, but **every
-invocation was refused by this session's own auto-mode permission
-classifier** -- first under "Unsanctioned Communication" for a full prompt,
-then under "Undermining Oversight" for a minimal read-only smoke test. Per
-this session's standing instructions, a denied action is not something to
-route around with a different flag or a smaller step, so I stopped there
-rather than retrying further.
+invocation from this session was refused by this session's own auto-mode
+permission classifier** -- first under "Unsanctioned Communication" for a
+full prompt, then under "Undermining Oversight" for a minimal read-only
+smoke test. Per this session's standing instructions, a denied action is not
+something to route around with a different flag or a smaller step, so I
+stopped there rather than retrying further.
 
-**This part of the ask is not done.** The manual audit in §1 above is
-thorough (exhaustive grep-based inventory of every mutation site, not a
-sample), but it is still one reviewer. If an independent Codex pass is still
-wanted, it needs the user's explicit go-ahead for this session (or another
-session/tool with that permission) to invoke it.
+The coordinating session ran the cross-check itself (it wasn't blocked
+there) and reported back. It **confirmed §1's write-site audit** (no
+non-router promotion path exists) and found one real, high-priority gap this
+manual pass had missed, plus several lower-priority ones -- all addressed in
+§6 below.
 
 ---
 
@@ -244,9 +247,123 @@ session/tool with that permission) to invoke it.
   the previous session's pass holds up under this re-read, aside from
   Finding 6's one leftover inline style.
 
-## 5. Net test count
+## 5. Net test count after the first round
 
 Before this pass: 25 passing (`test_disparity_validation`,
 `test_flesch_kincaid`, `test_gates`, `test_schema_drift`).
-After: **35 passing** -- added `test_disparity_endpoints.py` (6 tests),
+After: 35 passing -- added `test_disparity_endpoints.py` (6 tests),
 `test_llm_drafting.py` (2 tests), and 2 new tests inside `test_gates.py`.
+
+---
+
+## 6. Second round -- fixes from the coordinator's Codex cross-check
+
+### Finding 10 (real bug, fixed, HIGH PRIORITY) -- editing an already-approved summary didn't reset `human_reviewed`
+
+**Where:** `app/routers/plain_language.py::submit_review`. The `save_edit`
+and `reject` branches updated `summary.summary_text` unconditionally but only
+touched `human_reviewed` in the `approve` branch. If a row was already
+`human_reviewed = True` (approved once) and an editor later submitted
+`save_edit` with *different* text -- via a stale bookmark, a direct URL, or
+simply re-opening an already-approved row's detail page (nothing blocked
+that either) -- the new, never-reviewed text was saved while
+`human_reviewed` silently stayed `True`. The boolean was technically correct
+at the moment it was originally set, but stopped describing the row once the
+underlying text could change out from under it without it being reset.
+
+**Impact:** this is the one way this pass found that unreviewed text could
+reach a row flagged as reviewed -- not a route that skips the gate, but a
+route that lets the *content* drift away from what the gate actually
+approved. Given how central `human_reviewed` is to the whole product's
+legal-risk posture, this was the most important fix in this report.
+
+**Fix:** capture `was_previously_approved = summary.human_reviewed` before
+mutating anything; if it was `True` and the decision is `save_edit`, reset
+`human_reviewed = False` (forces it back into the unreviewed queue, requiring
+a fresh, explicit `approve` on the new text); `reject` already un-publishes
+in spirit, so it now explicitly sets `human_reviewed = False` too, rather
+than silently leaving a prior `True` in place. `approve` is unaffected --
+clicking Approve on edited text is itself the deliberate re-review act, so
+it's allowed to set `human_reviewed = True` as before.
+
+**Verification:** `tests/test_gates.py::test_editing_an_approved_summary_resets_human_reviewed_to_false` (new) --
+approves a row, edits it via `save_edit` (confirms it drops back to
+unreviewed and reappears in the queue), re-approves it, then confirms
+`reject` on an approved row also un-approves it.
+
+### Finding 11 (real bug, fixed) -- an ambiguous CourtListener match could still be marked `human_verified`
+
+**Where:** `app/services/courtlistener.py::lookup_citation` sets
+`found=True` even when there are multiple matching clusters (`status =
+"ambiguous"`), returning only the first match. `app/routers/legal_status.py`'s
+verify gate checked `if not check.get("found")` -- true for `not_found` and
+`error`, but **false (i.e., it let verification through) for `ambiguous`**,
+even though an ambiguous match means the system doesn't actually know which
+case the citation refers to. The UI showed a "Multiple matches" pill, but the
+backend gate itself didn't block on it.
+
+**Impact:** an editor clicking "Confirm & mark human_verified" on an
+ambiguous match (even having seen the pill) would succeed, silently pinning
+`courtlistener_id` to whichever cluster happened to be first in
+CourtListener's response -- which may not be the case actually being cited.
+
+**Fix:** the verify branch now also rejects (422) when
+`check.get("status") == "ambiguous"`, with a message telling the editor to
+resolve the ambiguity (or reject the candidate) rather than letting it
+through. `app/routers/legal_status.py`.
+
+**Verification:** `tests/test_gates.py::test_ambiguous_citation_match_also_blocks_verification` (new).
+
+### Finding 12 (real bug, fixed) -- `seed_data.py` could destroy a real database if ever pointed at one
+
+**Where:** `seed/seed_data.py::main()` unconditionally deletes every
+`Jurisdiction` / `CodeNode` / `StatuteVersion` / `PlainLanguageSummary` /
+`CaseStatuteImpact` row before reseeding. The module docstring already said
+it was "only intended for a local sqlite DATABASE_URL," but nothing enforced
+that -- if `DATABASE_URL` in `.env` were ever pointed at the real shared
+Postgres instance (a copy-paste mistake, a leftover `.env` from a different
+task), running this script would wipe real data with no warning.
+
+**Fix:** `main()` now checks `settings.database_url` and raises
+`RefusingToSeedNonSqliteDatabase` immediately, before touching the database,
+if it isn't a `sqlite://` URL.
+
+**Verification:** `tests/test_seed_data_safety.py` (new).
+
+### Finding 13 (real bug, fixed) -- malformed disparity-import files crashed with 500
+
+**Where:** `app/routers/disparity.py::_load_structured_entries` called
+`raw_bytes.decode("utf-8")`, `yaml.safe_load(text)`, and `json.loads(text)`
+with no exception handling. A file with invalid YAML/JSON syntax, or one
+that isn't valid UTF-8 at all, raised an uncaught `yaml.YAMLError`,
+`json.JSONDecodeError`, or `UnicodeDecodeError` -- a raw 500 -- rather than
+the same clean validation-error response a bad *entry* already got. This
+became a live concern once Finding 7 (round 1) added an actual file-upload
+form to the UI: an editor dragging in the wrong file is now a real,
+easy-to-trigger scenario, not just a hypothetical API-client mistake.
+
+**Fix:** wrapped the decode/parse calls in `try`/`except`, converting each
+failure mode into `HTTPException(422, ...)` with a message naming what went
+wrong. `app/routers/disparity.py`.
+
+**Verification:** `tests/test_disparity_endpoints.py::test_import_malformed_yaml_is_422_not_500`,
+`::test_import_malformed_json_is_422_not_500`, `::test_import_non_utf8_file_is_422_not_500` (new).
+
+### Flagged, not fixed -- no authentication/authorization on this tool at all
+
+Every route in `apps/review` is open to anyone who can reach the process --
+there is no login, no session, no API key check anywhere in `app/main.py` or
+any router. This may be an entirely acceptable MVP posture **if** this
+service is never deployed anywhere reachable beyond trusted
+editors/operators (e.g., bound to localhost, behind a VPN, or behind
+infra-level auth apps/web's deployment doesn't need) -- but it is a decision
+someone with visibility into the actual deployment plan needs to make
+explicitly, not something this pass should quietly paper over with an ad hoc
+auth scheme that might not match how the team actually wants to deploy it.
+**Flagging this for an explicit decision, not silently leaving it unfixed.**
+
+## 7. Net test count after the second round
+
+35 -> **41 passing** -- 1 new test in `test_gates.py` for Finding 10, 1 for
+Finding 11, 3 in `test_disparity_endpoints.py` for Finding 13, and a new
+`test_seed_data_safety.py` (1 test) for Finding 12.

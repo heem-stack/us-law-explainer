@@ -92,12 +92,13 @@ yes. Status per adapter built so far:
 
 **Before scaling the Maryland-style scraper to the other 31 Tier B
 states:** check each state's own `robots.txt` and any terms-of-use page as
-part of building that state's adapter (not just at audit time), add a
-descriptive `User-Agent` identifying the scraper and a contact point (not
-done yet in `sources/md/scraper.py` — currently a generic `Mozilla/5.0`
-string, which is dishonest about being automated and should be fixed before
-any production run), and self-rate-limit even where no policy is posted
-(mirroring MI's 1 req/sec as a reasonable default). None of this is a
+part of building that state's adapter (not just at audit time), give each
+one a descriptive `User-Agent` identifying the scraper and a contact point
+(already done in `sources/md/scraper.py`'s `_USER_AGENT`, after this
+review caught the original generic `Mozilla/5.0` string spoofing a real
+browser — use the same pattern for new adapters rather than a browser UA),
+and self-rate-limit even where no policy is posted (mirroring MI's 1
+req/sec as a reasonable default). None of this is a
 substitute for an actual attorney review before public launch, which
 `docs/mvp-tech-spec.md` §11 already flags as the single highest-priority
 non-engineering task for the whole project.

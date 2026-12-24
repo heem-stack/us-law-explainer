@@ -26,13 +26,16 @@ class RankedHit:
 
 
 def _keyword_ranked(db: Session, query: str, limit: int) -> list[RankedHit]:
+    # websearch_to_tsquery (not plainto_tsquery) because it never raises a
+    # syntax error on malformed/Google-style user input (quotes, "-exclude",
+    # OR) -- the right default for a user-facing search box.
     rows = db.execute(
         text(
             """
             SELECT id
             FROM statute_version
-            WHERE search_tsv @@ plainto_tsquery('english', :q)
-            ORDER BY ts_rank(search_tsv, plainto_tsquery('english', :q)) DESC
+            WHERE search_tsv @@ websearch_to_tsquery('english', :q)
+            ORDER BY ts_rank(search_tsv, websearch_to_tsquery('english', :q)) DESC
             LIMIT :limit
             """
         ),

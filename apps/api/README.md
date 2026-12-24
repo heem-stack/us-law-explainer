@@ -112,6 +112,31 @@ is a placeholder today.
   judicial treatment, and demographic impact annotations
 - `GET /statute/:id/history` — all versions of a code node, newest first
 
+## Design-review pass
+
+Checked this design against the `python-backend-architecture`,
+`data-architecture-and-engineering`, and `software-architecture-mastery`
+references after the initial build:
+
+- **Service-layer placement**: confirmed — orchestration/business rules
+  (the enforcement filter) belong in `app/services/`, not in route
+  handlers or buried in the ORM layer; routes stay thin adapters. This
+  matches the "introduce a service layer once business rules creep into
+  controllers" guidance, which the enforcement rule genuinely is.
+- **`statute_version` versioning**: confirmed as a sound Type-2-SCD-style
+  pattern (new row + `effective_date`/`end_date`, append-only) for a
+  temporal, audit-relevant record — no change needed.
+- **Architecture style**: confirmed a single-quantum layered (n-tier)
+  monolith is the right call at this scale/stage — no case yet for
+  Repository/UoW ceremony or a distributed style.
+- **Two fixes applied as a result**:
+  1. Search now uses `websearch_to_tsquery` instead of `plainto_tsquery` —
+     it never raises on malformed/Google-style input (quotes, `-exclude`,
+     `OR`), the documented right default for a user-facing search box.
+  2. Added migration `0002` indexing `jurisdiction.parent_id` — Postgres
+     never auto-indexes the referencing side of a foreign key, and this
+     column backs jurisdiction-tree parent lookups.
+
 ## What's left for a follow-up pass
 
 - Real embedding model integration (see above).

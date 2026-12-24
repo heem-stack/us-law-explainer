@@ -139,6 +139,19 @@ references after the initial build:
 
 ## What's left for a follow-up pass
 
+- **Reading-level toggle has no second summary to render.** `apps/web`'s
+  §7.3 "Standard"/"Simple" reading-level toggle is live, but
+  `plain_language_summary` (as specced in §4) carries exactly one
+  `summary_text` per statute version — there's no reading-grade dimension
+  in the schema, so both toggle states currently render the same text.
+  Fixing this is a real schema/spec change (e.g. a `reading_level` column
+  + a uniqueness constraint per `(statute_version_id, reading_level)`, or
+  a separate table), and it has knock-on effects for the plain-language
+  review pipeline (§6.1 — a second reading level means a second
+  human-review pass per statute) and the ingestion workstreams that would
+  need to generate it. Flagged by the web-frontend session; deliberately
+  not implemented speculatively here since it's a cross-workstream
+  decision, not just an apps/api one.
 - Real embedding model integration (see above).
 - `citation_edge` has no dedicated endpoint yet (spec doesn't require one
   for MVP's `/search`, `/jurisdiction/:id/code`, `/statute/:id`,

@@ -96,6 +96,8 @@ def submit_review(
     if summary is None:
         raise HTTPException(404, "plain_language_summary row not found")
 
+    was_previously_approved = summary.human_reviewed
+
     summary.summary_text = action.summary_text
     # Persist the score for the text actually being saved -- it was previously
     # only ever computed live for display and never written back, so the
@@ -110,10 +112,18 @@ def submit_review(
         # Rejected drafts stay human_reviewed = false forever: they are never
         # served to end users, and are kept only as an audit trail. An editor
         # who wants a corrected version redrafts it upstream in ingestion.
+        summary.human_reviewed = False
         summary.reviewed_by = action.reviewed_by
         summary.reviewed_at = datetime.now(timezone.utc)
-    # decision == "save_edit": persist the edited text, leave human_reviewed
-    # untouched, let the editor keep iterating before approving.
+    elif was_previously_approved:
+        # decision == "save_edit" on a row that was already approved: do NOT
+        # let edited, unreviewed text go out under the old approval. Force it
+        # back into the review queue -- a human must explicitly re-approve
+        # the new text via a fresh "approve" action before it's live again.
+        summary.human_reviewed = False
+    # decision == "save_edit" on a row that was never approved: just persist
+    # the edited text, leave human_reviewed (already false) untouched, let the
+    # editor keep iterating before approving.
 
     db.add(summary)
     db.commit()

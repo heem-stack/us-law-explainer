@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from app.config import settings  # noqa: E402
 from app.db import SessionLocal, engine  # noqa: E402
 from app.models import (  # noqa: E402
     Base,
@@ -24,7 +25,22 @@ from app.models import (  # noqa: E402
 from app.routers.disparity import load_seed_file  # noqa: E402
 
 
+class RefusingToSeedNonSqliteDatabase(Exception):
+    """Raised instead of running: this script deletes every row in several
+    tables unconditionally (see main()) and must never run against a real
+    database by a mistaken/leftover DATABASE_URL."""
+
+
 def main() -> None:
+    if not settings.database_url.startswith("sqlite"):
+        raise RefusingToSeedNonSqliteDatabase(
+            f"DATABASE_URL is {settings.database_url!r}, not a sqlite file. This script "
+            "unconditionally deletes every jurisdiction/code_node/statute_version/"
+            "plain_language_summary/case_statute_impact row before reseeding -- running it "
+            "against a real database would destroy real data. Refusing to run. Point "
+            "DATABASE_URL at a local sqlite file (see .env.example) to seed offline/dev data."
+        )
+
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:

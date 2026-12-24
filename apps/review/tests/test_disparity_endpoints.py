@@ -162,3 +162,54 @@ entries:
         assert len(rows) == 0
     finally:
         app.dependency_overrides.clear()
+
+
+def test_import_malformed_yaml_is_422_not_500(tmp_path):
+    """Regression test: invalid YAML syntax used to raise an uncaught
+    yaml.YAMLError (500) instead of a clean validation error."""
+    client, db = _make_client(tmp_path)
+    try:
+        malformed_yaml = b"entries:\n  - dimension: race\n  finding_text: [unterminated\n"
+        resp = client.post(
+            "/review/disparity/import",
+            files={"file": ("entries.yaml", io.BytesIO(malformed_yaml), "application/x-yaml")},
+        )
+        assert resp.status_code == 422
+        rows = db.execute(select(DemographicImpactAnnotation)).scalars().all()
+        assert len(rows) == 0
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_import_malformed_json_is_422_not_500(tmp_path):
+    """Regression test: invalid JSON syntax used to raise an uncaught
+    json.JSONDecodeError (500) instead of a clean validation error."""
+    client, db = _make_client(tmp_path)
+    try:
+        malformed_json = b'{"entries": [ { "dimension": "race", '  # truncated/invalid JSON
+        resp = client.post(
+            "/review/disparity/import",
+            files={"file": ("entries.json", io.BytesIO(malformed_json), "application/json")},
+        )
+        assert resp.status_code == 422
+        rows = db.execute(select(DemographicImpactAnnotation)).scalars().all()
+        assert len(rows) == 0
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_import_non_utf8_file_is_422_not_500(tmp_path):
+    """Regression test: a file that isn't valid UTF-8 used to raise an
+    uncaught UnicodeDecodeError (500) instead of a clean validation error."""
+    client, db = _make_client(tmp_path)
+    try:
+        non_utf8 = b"\xff\xfe\x00\x01invalid utf-8 bytes \xfe\xff"
+        resp = client.post(
+            "/review/disparity/import",
+            files={"file": ("entries.json", io.BytesIO(non_utf8), "application/json")},
+        )
+        assert resp.status_code == 422
+        rows = db.execute(select(DemographicImpactAnnotation)).scalars().all()
+        assert len(rows) == 0
+    finally:
+        app.dependency_overrides.clear()

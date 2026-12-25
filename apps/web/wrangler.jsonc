@@ -34,5 +34,12 @@
 		// Enable image optimization
 		// see https://opennext.js.org/cloudflare/howtos/image
 		"binding": "IMAGES"
+	},
+	// Copies of the site built for pull requests. They get no cache bucket, so
+	// they never write to the live site's; pages are then built on each visit.
+	"previews": {
+		"images": {
+			"binding": "IMAGES"
+		}
 	}
 }

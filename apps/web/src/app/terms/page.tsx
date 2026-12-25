@@ -128,12 +128,10 @@ export default function TermsPage() {
           We may change these terms. The date at the top shows when we last did. A change applies only from that date
           on. If a court finds that one part of these terms can&apos;t be enforced, the rest still applies.
         </p>
-        {GOVERNING_STATE && (
-          <p>
-            The laws of {GOVERNING_STATE} govern these terms, without regard to its conflict of laws rules. You keep any
-            consumer protection that the law of your own state gives you and does not let you give up.
-          </p>
-        )}
+        <p>
+          The laws of {GOVERNING_STATE} govern these terms, without regard to its conflict of laws rules. You keep any
+          consumer protection that the law of your own state gives you and does not let you give up.
+        </p>
         <p>
           Our <Link href="/privacy" className="link">privacy notice</Link> explains what happens to information about you.
           Questions? Write to <ContactLink />.

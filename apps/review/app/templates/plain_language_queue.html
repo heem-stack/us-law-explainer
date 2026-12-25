@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% import "_forms.html" as forms %}
-{% block title %}Plain-language review queue{% endblock %}
+{% block title %}Summaries to review{% endblock %}
 {% block content %}
-<h1>Plain-language review queue</h1>
+<h1>Summaries to review</h1>
 {{ forms.views("/review/plain-language", show, [("waiting", "Waiting"), ("approved", "Approved"), ("rejected", "Rejected")]) }}
 {% if show == "waiting" %}
-<p>{{ items|length }}{% if more %}+{% endif %} draft(s) awaiting human review. None of these are visible to end users yet.</p>
+<p>{{ items|length }}{% if more %}+{% endif %} draft(s) awaiting human review. None of these are public yet.</p>
 {% elif show == "approved" %}
 <p>These summaries are public. Open one to edit or withdraw it.</p>
 {% else %}
@@ -14,7 +14,7 @@
 {% if more %}<p class="caveat">Showing the first {{ items|length }}.</p>{% endif %}
 <table>
   <thead>
-    <tr><th>Citation</th><th>Reading grade (live)</th><th>In 4-6 band?</th><th>Written by</th>{% if show != "waiting" %}<th>Decided by</th>{% endif %}<th></th></tr>
+    <tr><th>Citation</th><th>Reading grade</th><th>Grade 4 to 6?</th><th>Written by</th>{% if show != "waiting" %}<th>Decided by</th>{% endif %}<td></td></tr>
   </thead>
   <tbody>
     {% for row in items %}
@@ -22,8 +22,8 @@
       <td>{{ row.code_node.citation }}</td>
       <td>{{ row.live_grade }}</td>
       <td>
-        {% if row.in_band %}<span class="pill pill-band-ok">in band</span>
-        {% else %}<span class="pill pill-band-warn">outside 4-6</span>{% endif %}
+        {% if row.in_band %}<span class="pill pill-band-ok">Yes</span>
+        {% else %}<span class="pill pill-band-warn">No</span>{% endif %}
       </td>
       <td>{{ row.summary.model_used }}</td>
       {% if show != "waiting" %}<td>{{ row.summary.reviewed_by }}<br/><small>{{ row.summary.reviewed_at.date() }}</small></td>{% endif %}

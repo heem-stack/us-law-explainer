@@ -6,7 +6,7 @@ export function ExternalLink({ href, children }: { href: string; children: React
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="font-medium text-accent-600 underline underline-offset-2"
+      className="link"
     >
       {children}
     </a>

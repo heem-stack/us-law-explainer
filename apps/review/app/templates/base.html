@@ -3,25 +3,25 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{% block title %}US Law Explainer -- Review{% endblock %}</title>
+  <title>{% block title %}US Law Explainer editors{% endblock %}</title>
   <style>
     /* Design tokens from docs/design-system.md §3, §4, §9. This internal tool
        uses the neutral scale + accent blue only -- never the legal-status
        badge's reserved green/gray/red (§3.3), per §6.7's own framing: a
        screenshot of this tool should never be mistaken for the public site. */
     :root {
-      --ink-900: #14213D;
-      --ink-700: #3A3F4B;
-      --ink-500: #6B7280;
-      --ink-400: #9CA3AF;
+      --ink-900: #13233F;
+      --ink-700: #2F3747;
+      --ink-500: #566073;
+      --ink-400: #6B7485;
       --surface-0: #FFFFFF;
-      --surface-1: #F6F7F9;
-      --surface-2: #EDEFF3;
-      --border-subtle: #E2E4E9;
-      --border-strong: #C7CBD3;
-      --accent-600: #1D4ED8;
-      --accent-700: #1E40AF;
-      --accent-100: #E8EEFC;
+      --surface-1: #F3F5F8;
+      --surface-2: #E7EBF1;
+      --border-subtle: #D9DEE6;
+      --border-strong: #838D9F;
+      --accent-600: #1B4F8F;
+      --accent-700: #143C6E;
+      --accent-100: #E6EEF7;
       --review-amber-text: #92400E;
       --review-amber-bg: #FDF3E7;
       /* Used only for the destructive-button variant, per §6.1's explicit
@@ -29,52 +29,54 @@
          which uses the neutral ink colors instead (§6.7). */
       --status-struck-text: #B91C1C;
       --status-struck-border: #F3C6C6;
-      --radius: 6px;
+      --radius: 4px;
       --space-2: 8px;
       --space-4: 16px;
       --space-6: 24px;
       --space-8: 32px;
     }
     body {
-      font-family: -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+      font-family: "Public Sans", -apple-system, "Segoe UI", Roboto, sans-serif;
       margin: 0;
       color: var(--ink-700);
-      background: var(--surface-1);
+      background: var(--surface-0);
       font-size: 16px;
       line-height: 24px;
     }
-    header {
-      background: var(--ink-900);
-      color: var(--surface-0);
-      padding: var(--space-4) var(--space-6);
-      display: flex;
-      gap: var(--space-6);
-      align-items: center;
+    /* A white header, not the public site's navy one, so the two are never
+       mistaken for each other (docs/design-system.md §6.7). */
+    header { border-bottom: 2px solid var(--ink-900); }
+    header .bar {
+      max-width: 1152px; margin: 0 auto; padding: 12px var(--space-6);
+      display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); align-items: center;
     }
-    header a { color: var(--surface-0); text-decoration: none; font-size: 14px; }
-    header a:hover { text-decoration: underline; }
-    header a.brand { font-weight: 700; margin-right: var(--space-4); color: var(--surface-0); }
-    header .banner { margin-left: auto; font-size: 13px; color: var(--ink-400); max-width: 46ch; text-align: right; }
-    main { padding: var(--space-6); max-width: 1100px; margin: 0 auto; }
+    header a.brand { font-family: "Source Serif 4", Georgia, "Times New Roman", serif; font-size: 20px; font-weight: 600; color: var(--ink-900); text-decoration: none; }
+    header nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
+    header nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 500; color: var(--ink-700); text-decoration: none; }
+    header nav a:hover { color: var(--accent-600); text-decoration: underline; text-underline-offset: 6px; }
+    header nav a[aria-current] { color: var(--ink-900); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+    header .who { margin-left: auto; font-size: 14px; color: var(--ink-500); }
+    .notice { background: var(--surface-1); border-bottom: 1px solid var(--border-subtle); font-size: 14px; line-height: 20px; }
+    .notice p { max-width: 1152px; margin: 0 auto; padding: 8px var(--space-6); }
+    main { padding: var(--space-8) var(--space-6) 64px; max-width: 1152px; margin: 0 auto; }
     h1, h2, h3 { color: var(--ink-900); font-weight: 700; }
-    h1 { font-size: 24px; line-height: 32px; }
-    h3, h4 { font-size: 16px; line-height: 24px; font-weight: 600; }
-    table { width: 100%; border-collapse: collapse; margin-top: var(--space-4); background: var(--surface-0); border-radius: var(--radius); overflow: hidden; }
-    th, td { text-align: left; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
+    h1 { font-size: 32px; line-height: 40px; letter-spacing: -0.01em; margin: 0 0 var(--space-4); }
+    h2 { font-size: 20px; line-height: 28px; margin: 0 0 var(--space-2); }
+    main > p { max-width: 75ch; }
+    h3 { font-size: 17px; line-height: 24px; font-weight: 600; margin: var(--space-6) 0 var(--space-2); }
+    table { width: 100%; border-collapse: collapse; margin-top: var(--space-6); }
+    th, td { text-align: left; padding: 12px var(--space-4) 12px 0; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
     th {
-      background: var(--surface-2);
-      font-size: 12px; line-height: 16px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em;
-      color: var(--ink-700);
+      border-bottom: 2px solid var(--ink-900);
+      font-size: 15px; line-height: 20px; font-weight: 600; color: var(--ink-900);
     }
 
     /* Base pill shape shared by every state pill below -- §6.2/§6.7 sizing:
-       fixed 28px height, 10px horizontal padding, micro type, 6px radius,
-       1px border. */
+       28px high, sentence case, 1px border. */
     .pill {
       display: inline-flex; align-items: center; height: 28px; padding: 0 10px;
       border-radius: var(--radius); border: 1px solid transparent;
-      font-size: 12px; line-height: 16px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em;
-      white-space: nowrap;
+      font-size: 14px; line-height: 18px; font-weight: 600; white-space: nowrap;
     }
     /* Citation-match state (§6.7) -- does the cited case resolve on CourtListener? */
     .pill-citation-found { color: var(--accent-600); background: var(--accent-100); border-color: var(--accent-100); }
@@ -97,21 +99,22 @@
     .pill-band-warn { color: var(--review-amber-text); background: var(--review-amber-bg); border-color: var(--review-amber-bg); }
 
     .side-by-side { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-8); margin: var(--space-4) 0; }
-    .panel { border: 1px solid var(--border-subtle); border-radius: var(--radius); padding: var(--space-4); background: var(--surface-0); }
+    .panel { border-top: 1px solid var(--border-strong); padding: var(--space-4) 0; }
+    .panel > :first-child { margin-top: 0; }
     textarea {
       width: 100%; min-height: 10rem; font-family: inherit; font-size: 16px; line-height: 24px;
-      border: 1px solid var(--border-subtle); border-radius: var(--radius); padding: var(--space-2);
+      border: 1px solid var(--border-strong); border-radius: var(--radius); padding: 10px 12px;
       color: var(--ink-700);
     }
     textarea:focus, input:focus, select:focus {
       outline: 2px solid var(--accent-600); outline-offset: 2px; border-color: var(--accent-600);
     }
-    input, select { border: 1px solid var(--border-subtle); border-radius: var(--radius); padding: 6px var(--space-2); font: inherit; color: var(--ink-700); }
-    .actions { display: flex; gap: var(--space-2); margin-top: var(--space-4); }
+    input:not([type=radio]), select { border: 1px solid var(--border-strong); border-radius: var(--radius); min-height: 44px; box-sizing: border-box; padding: 8px 12px; background: var(--surface-0); font: inherit; color: var(--ink-700); }
+    .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
 
     /* Buttons -- one scheme, per §6.1, never recolored per context. */
     button {
-      padding: 8px var(--space-4); border-radius: var(--radius); border: 1px solid var(--border-strong);
+      min-height: 44px; box-sizing: border-box; padding: 9px var(--space-4); border-radius: var(--radius); border: 1px solid var(--border-strong);
       background: var(--surface-0); color: var(--ink-900); cursor: pointer; font: inherit; font-weight: 600;
     }
     button:hover { background: var(--surface-2); }
@@ -123,13 +126,14 @@
     button.reject { background: var(--surface-0); color: var(--status-struck-text); border-color: var(--status-struck-border); }
     button.reject:hover { background: #FDECEC; }
 
-    .caveat { font-size: 13px; line-height: 18px; color: var(--ink-500); border-left: 3px solid var(--border-strong); padding-left: var(--space-2); margin: var(--space-2) 0; }
-    a { color: var(--accent-600); }
+    .caveat { font-size: 15px; line-height: 22px; color: var(--ink-500); max-width: 75ch; margin: var(--space-2) 0 var(--space-4); }
+    small { font-size: 14px; line-height: 20px; }
+    a { color: var(--accent-600); text-underline-offset: 3px; }
     a:hover { color: var(--accent-700); }
     a:focus-visible { outline: 2px solid var(--accent-600); outline-offset: 2px; }
     /* A link that sits among buttons: secondary button shape, §6.1. */
     a.button {
-      display: inline-block; padding: 8px var(--space-4); border-radius: var(--radius);
+      display: inline-block; min-height: 44px; box-sizing: border-box; padding: 9px var(--space-4); border-radius: var(--radius);
       border: 1px solid var(--border-strong); background: var(--surface-0); color: var(--ink-900);
       font-weight: 600; text-decoration: none;
     }
@@ -137,21 +141,22 @@
     .field { margin: 0 0 var(--space-4); }
     .field label { display: block; font-weight: 600; color: var(--ink-900); margin-bottom: 4px; }
     .field input:not([type=radio]), .field select { width: 100%; max-width: 560px; box-sizing: border-box; }
-    .field small { display: block; color: var(--ink-500); font-size: 13px; line-height: 18px; margin-top: 4px; }
+    .field small { display: block; color: var(--ink-500); margin-top: 4px; }
     .field .choice { font-weight: 400; color: var(--ink-700); }
     input[type=file] { max-width: 100%; box-sizing: border-box; }
     textarea { box-sizing: border-box; }
-    .statute-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .statute-text { font-family: "Source Serif 4", Georgia, "Times New Roman", serif; font-size: 18px; line-height: 29px; color: var(--ink-900); white-space: pre-wrap; overflow-wrap: anywhere; }
     .search { display: flex; gap: var(--space-2); flex-wrap: wrap; }
     .search input { flex: 1; min-width: 240px; max-width: 560px; }
-    .views { display: flex; gap: var(--space-4); margin: var(--space-4) 0; }
-    .views a[aria-current] { color: var(--ink-900); font-weight: 600; text-decoration: none; }
+    .views { display: flex; gap: var(--space-6); margin: var(--space-4) 0; }
+    .views a { display: inline-flex; align-items: center; min-height: 44px; }
+    .views a[aria-current] { color: var(--ink-900); font-weight: 700; text-decoration: none; }
     .form-error { margin-bottom: var(--space-4); }
     .form-error ul { margin: 0; padding-left: 20px; }
     td .row-links { display: flex; gap: var(--space-4); }
     @media (max-width: 800px) {
-      header { flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
-      header .banner { margin-left: 0; text-align: left; }
+      header .bar, .notice p, main { padding-left: var(--space-4); padding-right: var(--space-4); }
+      header .who { margin-left: 0; }
       .side-by-side { grid-template-columns: 1fr; gap: var(--space-4); }
       table { display: block; overflow-x: auto; }
     }
@@ -159,18 +164,24 @@
     /* Form-validation error panel -- amber "needs attention" treatment, same
        family as .pill-citation-ambiguous/-unknown, never the legal-status
        badge's reserved red (§3.3). */
-    .form-error { border: 1px solid var(--review-amber-bg); background: var(--review-amber-bg); color: var(--review-amber-text); }
+    .form-error { border: 1px solid var(--review-amber-bg); background: var(--review-amber-bg); color: var(--review-amber-text); border-radius: var(--radius); padding: var(--space-4); }
   </style>
 </head>
 <body>
+  {% macro tab(path, label) %}<a href="{{ path }}"{% if request.url.path.startswith(path) %} aria-current="page"{% endif %}>{{ label }}</a>{% endmacro %}
   <header>
-    <a class="brand" href="/">US Law Explainer</a>
-    <a href="/review/plain-language">Plain-language queue</a>
-    <a href="/review/missing-summaries">Laws without a summary</a>
-    <a href="/review/legal-status">Legal-status queue</a>
-    <a href="/review/disparity">Disparity data</a>
-    <span class="banner">Internal editorial tool. Legal information, not legal advice. Nothing here is public until a human approves it.{% if request.state.reviewer %}<br/>Signed in as {{ request.state.reviewer }}{% endif %}</span>
+    <div class="bar">
+      <a class="brand" href="/">US Law Explainer editors</a>
+      <nav aria-label="Primary">
+        {{ tab("/review/plain-language", "Summaries to review") }}
+        {{ tab("/review/missing-summaries", "Laws without a summary") }}
+        {{ tab("/review/legal-status", "Court cases") }}
+        {{ tab("/review/disparity", "Disparity data") }}
+      </nav>
+      {% if request.state.reviewer %}<span class="who">Signed in as {{ request.state.reviewer }}</span>{% endif %}
+    </div>
   </header>
+  <aside class="notice" aria-label="About this tool"><p>For editors only. Nothing here is public until a person approves it. Write legal information, never legal advice.</p></aside>
   <main>
     {% block content %}{% endblock %}
   </main>

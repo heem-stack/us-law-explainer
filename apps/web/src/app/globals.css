@@ -8,24 +8,27 @@
  * for dark-mode contrast).
  */
 @theme inline {
-  --font-sans: var(--font-inter);
+  --font-sans: var(--font-public-sans);
   --font-serif: var(--font-source-serif);
 
   /* §3.1 Neutrals */
-  --color-ink-900: #14213d;
-  --color-ink-700: #3a3f4b;
-  --color-ink-500: #6b7280;
-  --color-ink-400: #9ca3af;
+  --color-ink-900: #13233f;
+  --color-ink-700: #2f3747;
+  --color-ink-500: #566073;
+  --color-ink-400: #6b7485;
   --color-surface-0: #ffffff;
-  --color-surface-1: #f6f7f9;
-  --color-surface-2: #edeff3;
-  --color-border-subtle: #e2e4e9;
-  --color-border-strong: #c7cbd3;
+  --color-surface-1: #f3f5f8;
+  --color-surface-2: #e7ebf1;
+  --color-border-subtle: #d9dee6;
+  --color-border-strong: #838d9f;
 
   /* §3.2 Accent — interactive only, never decorative */
-  --color-accent-600: #1d4ed8;
-  --color-accent-700: #1e40af;
-  --color-accent-100: #e8eefc;
+  --color-accent-600: #1b4f8f;
+  --color-accent-700: #143c6e;
+  --color-accent-100: #e6eef7;
+
+  /* §3.5 Text on the navy header and search band */
+  --color-on-navy: #c9d5e6;
 
   /* §3.3 Legal-status colors — reserved for the legal-status badge only */
   --color-status-active-text: #15803d;
@@ -39,7 +42,63 @@
   --color-status-struck-border: #f3c6c6;
 }
 
-body {
-  background: var(--color-surface-1);
-  color: var(--color-ink-700);
+@layer base {
+  body {
+    background: var(--color-surface-0);
+    color: var(--color-ink-700);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* §7.2: one focus ring everywhere, white where the ground is navy. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent-600);
+    outline-offset: 2px;
+  }
+
+  .on-navy :focus-visible {
+    outline-color: var(--color-surface-0);
+  }
+}
+
+@layer components {
+  /* Page width and side margins. */
+  .wrap {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-8;
+  }
+
+  /* §4.1 Type scale */
+  .title-page {
+    @apply text-[28px] font-bold leading-[34px] tracking-[-0.01em] text-ink-900 sm:text-[36px] sm:leading-[44px];
+  }
+
+  .title-section {
+    @apply text-[22px] font-bold leading-[28px] text-ink-900;
+  }
+
+  .link {
+    @apply font-medium text-accent-600 underline decoration-accent-600/45 decoration-1 underline-offset-[3px] hover:text-accent-700 hover:decoration-current;
+  }
+
+  /* §6.1 Buttons */
+  .btn-primary,
+  .btn-secondary {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-sm px-5 text-[16px] font-semibold disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .btn-primary {
+    @apply bg-accent-600 text-white hover:bg-accent-700;
+  }
+
+  .btn-secondary {
+    @apply border border-border-strong bg-surface-0 px-4 text-ink-900 hover:bg-surface-2;
+  }
 }

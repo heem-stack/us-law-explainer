@@ -19,7 +19,7 @@ export function CopyCitationButton({ citation }: { citation: string }) {
       <button
         type="button"
         onClick={copy}
-        className="font-medium text-accent-600 underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600"
+        className="link"
       >
         Copy citation and link
       </button>

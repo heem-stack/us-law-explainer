@@ -1,30 +1,31 @@
-import { SearchBar } from "@/components/SearchBar";
 import { JurisdictionPicker } from "@/components/JurisdictionPicker";
+import { SearchBar } from "@/components/SearchBar";
 import { TopicList } from "@/components/TopicList";
 
 export default function HomePage() {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <section aria-labelledby="hero-heading" className="mb-10">
-        <h1 id="hero-heading" className="text-[32px] font-bold leading-[40px] text-ink-900">
-          Know your rights, in plain English
-        </h1>
-        <p className="mt-3 max-w-2xl text-[16px] text-ink-700">
-          Look up federal and state law, in its own words and in plain English where we have a summary. See
-          whether a law is still in force, and cited data on who it affects.
-        </p>
-        <div className="mt-6 max-w-2xl">
-          <SearchBar />
+    <>
+      <section aria-labelledby="hero-heading" className="on-navy border-t border-white/15 bg-ink-900">
+        <div className="wrap pb-12 pt-10 sm:pb-16 sm:pt-14">
+          <h1
+            id="hero-heading"
+            className="text-[32px] font-bold leading-[38px] tracking-[-0.015em] text-white sm:text-[44px] sm:leading-[52px]"
+          >
+            Find a law and read what it says
+          </h1>
+          <p className="mt-4 max-w-[60ch] text-[18px] leading-[28px] text-on-navy">
+            Read the law&apos;s own words, see where they came from, and check whether a court has struck it down.
+            Some laws also have a summary in plain English.
+          </p>
+          <div className="mt-8 max-w-3xl">
+            <SearchBar onNavy />
+          </div>
         </div>
       </section>
-
-      <section className="mb-10 border-t border-border-subtle pt-8">
-        <JurisdictionPicker />
-      </section>
-
-      <section className="border-t border-border-subtle pt-8">
+      <div className="wrap divide-y divide-border-subtle">
         <TopicList />
-      </section>
-    </div>
+        <JurisdictionPicker />
+      </div>
+    </>
   );
 }

@@ -1,18 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Curated disparity data{% endblock %}
+{% block title %}Disparity data{% endblock %}
 {% block content %}
-<h1>Curated disparity data</h1>
+<h1>Disparity data</h1>
 <p class="caveat">
-  Hand-curated only. MVP ships no AI-generated disparity claims (mvp-tech-spec.md §6.3). Every row below
-  must be attributed, dated, and scoped to the population studied -- never phrased as this platform's own
-  conclusion.
+  Every finding is picked by hand from a published source. Name the source, its year and the people it
+  studied, and never word a finding as this site's own conclusion.
 </p>
 <p><a class="button" href="/review/disparity/new">Add an entry</a></p>
 
 <div class="panel">
-  <h3>Bulk import (reviewed YAML/JSON file)</h3>
-  <p class="caveat">Every entry in the file is validated the same way as the single-entry form.
-    One bad entry fails the whole import; nothing is partially saved. Give each entry a <code>citation</code> to link it to its law.</p>
+  <h2>Import a reviewed file</h2>
+  <p class="caveat">Use a YAML or JSON file. If one entry has a problem, nothing is imported. Give each entry a <code>citation</code> to link it to its law.</p>
   <form method="post" action="/review/disparity/import" enctype="multipart/form-data">
     <p><input type="file" name="file" aria-label="YAML or JSON file" accept=".yaml,.yml,.json" required /></p>
     <div class="actions"><button type="submit">Import file</button></div>
@@ -20,7 +18,7 @@
 </div>
 <table>
   <thead>
-    <tr><th>Dimension</th><th>Finding</th><th>Source</th><th>Year</th><th>Population studied</th><th>Law</th><th></th></tr>
+    <tr><th>Dimension</th><th>Finding</th><th>Source</th><th>Year</th><th>Population studied</th><th>Law</th><td></td></tr>
   </thead>
   <tbody>
     {% for row, citation in rows %}

@@ -73,3 +73,31 @@ export function ChevronDownIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+/* How much of something we hold: all, part, none. Neutral on purpose; the
+ * legal-status colors are kept for the legal-status badge. */
+
+export function FullCircleIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className={className}>
+      <circle cx="10" cy="10" r="8.5" fill="currentColor" stroke="currentColor" strokeWidth="2" />
+    </svg>
+  );
+}
+
+export function HalfCircleIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className={className}>
+      <circle cx="10" cy="10" r="8.5" stroke="currentColor" strokeWidth="2" />
+      <path d="M10 1.5a8.5 8.5 0 0 0 0 17z" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function EmptyCircleIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className={className}>
+      <circle cx="10" cy="10" r="8.5" stroke="currentColor" strokeWidth="2" />
+    </svg>
+  );
+}

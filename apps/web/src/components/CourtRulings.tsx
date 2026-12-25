@@ -6,21 +6,18 @@ import { ExternalLink } from "./ExternalLink";
 /** Every verified ruling, not only the one the badge names. */
 export function CourtRulings({ rulings }: { rulings: CourtRuling[] }) {
   return (
-    <section
-      aria-labelledby="court-rulings-heading"
-      className="rounded-md border border-border-subtle bg-surface-0 p-6"
-    >
-      <h2 id="court-rulings-heading" className="text-[24px] font-bold leading-[32px] text-ink-900">
-        Court Rulings
+    <section aria-labelledby="court-rulings-heading" className="py-8">
+      <h2 id="court-rulings-heading" className="title-section scroll-mt-6">
+        Court rulings
       </h2>
       {rulings.length === 0 ? (
-        <p className="mt-3 text-ink-700">
+        <p className="mt-3 max-w-[62ch]">
           We have not recorded a court ruling on this law. That does not mean there isn&apos;t one.
         </p>
       ) : (
-        <ul className="mt-3 space-y-4">
+        <ul className="mt-3 max-w-[62ch] space-y-4 text-[17px] leading-[27px]">
           {rulings.map((r) => (
-            <li key={r.id} className="text-ink-700">
+            <li key={r.id}>
               <strong className="text-ink-900">{RULING_LABELS[r.type]}</strong> in{" "}
               <ExternalLink href={`https://www.courtlistener.com/?q=${encodeURIComponent(`"${r.caseCitation}"`)}`}>
                 {r.caseName}, {r.caseCitation}

@@ -4,7 +4,7 @@ import { RULING_LABELS, strikeDownIn } from "@/lib/legal-status";
 import { CheckIcon, SlashIcon, TriangleWarningIcon } from "./icons";
 
 const PILL =
-  "inline-flex min-h-7 items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12px] font-semibold uppercase tracking-wide";
+  "inline-flex min-h-9 items-center gap-2 rounded-sm border px-3 py-1.5 text-[15px] font-semibold leading-[22px]";
 
 /**
  * A fact from the statute book or a named court ruling, in words and an icon
@@ -26,10 +26,10 @@ export function LegalStatusBadge({
   if (strikeDown) {
     return (
       <span className={`${PILL} border-status-struck-border bg-status-struck-bg text-status-struck-text`}>
-        <TriangleWarningIcon className="h-3.5 w-3.5 shrink-0" />
+        <TriangleWarningIcon className="h-4 w-4 shrink-0" />
         <span>
-          {RULING_LABELS[strikeDown.type]} — see{" "}
-          <a href="#court-rulings-heading" className="normal-case underline underline-offset-2">
+          {RULING_LABELS[strikeDown.type]}, see{" "}
+          <a href="#court-rulings-heading" className="underline underline-offset-[3px]">
             {strikeDown.caseName} ({yearOf(strikeDown.decisionDate)})
           </a>
         </span>
@@ -40,7 +40,7 @@ export function LegalStatusBadge({
     // It may have been repealed, moved or renumbered. We don't know which.
     return (
       <span className={`${PILL} border-status-repealed-border bg-status-repealed-bg text-status-repealed-text`}>
-        <SlashIcon className="h-3.5 w-3.5 shrink-0" />
+        <SlashIcon className="h-4 w-4 shrink-0" />
         No longer in the latest copy of this code
       </span>
     );
@@ -48,14 +48,14 @@ export function LegalStatusBadge({
   if (status === "repealed" || status === "superseded") {
     return (
       <span className={`${PILL} border-status-repealed-border bg-status-repealed-bg text-status-repealed-text`}>
-        <SlashIcon className="h-3.5 w-3.5 shrink-0" />
+        <SlashIcon className="h-4 w-4 shrink-0" />
         {status === "repealed" ? "Repealed" : "Replaced"}
       </span>
     );
   }
   return (
     <span className={`${PILL} border-status-active-border bg-status-active-bg text-status-active-text`}>
-      <CheckIcon className="h-3.5 w-3.5 shrink-0" />
+      <CheckIcon className="h-4 w-4 shrink-0" />
       Active
     </span>
   );

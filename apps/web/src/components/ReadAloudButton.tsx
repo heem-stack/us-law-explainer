@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PauseIcon, SpeakerIcon } from "./icons";
 
-const BUTTON =
-  "inline-flex h-9 items-center gap-2 rounded-md border border-border-strong bg-surface-0 px-3 text-[14px] font-medium text-ink-900 hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600";
+const BUTTON = "btn-secondary";
 
 const LABELS = { idle: "Listen", speaking: "Pause", paused: "Resume" } as const;
 

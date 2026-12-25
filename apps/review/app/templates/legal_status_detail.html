@@ -1,46 +1,44 @@
 {% extends "base.html" %}
 {% import "_forms.html" as forms %}
-{% block title %}Verify case-statute link{% endblock %}
+{% block title %}Check a court case{% endblock %}
 {% block content %}
 <h1>{{ code_node.citation }}</h1>
 <p class="caveat">
-  Two separate checks, both required. (1) <strong>Does the case exist?</strong> -- checked automatically
-  below via CourtListener. (2) <strong>Does it actually support this claim?</strong> -- only you can judge
-  that; read the linked opinion before signing off. A real citation attached to a misstated holding is the
-  most common failure mode found in commercial legal-AI tools (17-33% hallucination rate even when citing
-  real cases) -- citation existence alone is NOT proof the claim is correct.
+  Two checks are both required. CourtListener is asked whether the case exists. Only you can judge whether it
+  supports the claim, so read the opinion before you confirm. A real case can still be cited for something it
+  did not say.
 </p>
 
 {{ forms.error_panel([error] if error else []) }}
 <div class="side-by-side">
   {{ forms.statute_panel(statute) }}
   <div class="panel">
-    <h3>Proposed case</h3>
+    <h2>Proposed case</h2>
     <p><strong>Case:</strong> {{ impact.case_name }}</p>
     <p><strong>Citation:</strong> {{ impact.case_citation }}</p>
     <p><strong>Court:</strong> {{ impact.court }} &middot; {{ impact.decision_date }}</p>
     <p><strong>Claimed impact:</strong> {{ impact_labels[impact.impact_type] }}
-       {% if impact.verification_status == "human_verified" %}<span class="pill pill-review-verified">verified</span>
-       {% elif impact.verification_status == "rejected" %}<span class="pill pill-review-rejected">rejected</span>
-       {% else %}<span class="pill pill-review-candidate">needs review</span>{% endif %}</p>
+       {% if impact.verification_status == "human_verified" %}<span class="pill pill-review-verified">Verified</span>
+       {% elif impact.verification_status == "rejected" %}<span class="pill pill-review-rejected">Rejected</span>
+       {% else %}<span class="pill pill-review-candidate">Needs review</span>{% endif %}</p>
     {% if impact.reviewed_by %}<p><small>Decided by {{ impact.reviewed_by }}{% if impact.reviewed_at %} on {{ impact.reviewed_at.date() }}{% endif %}</small></p>{% endif %}
 
-    <h4>Step 1 -- Does the case exist? (automated)</h4>
+    <h3>Step 1. Does the case exist? (checked for you)</h3>
     {% if citation_check.status == "not_configured" %}
       <p><span class="pill pill-citation-unknown">Not checked</span> {{ citation_check.detail }}</p>
     {% elif citation_check.status == "found" %}
       <p><span class="pill pill-citation-found">Confirmed</span> CourtListener: "{{ citation_check.case_name }}"
-         {% if citation_check.absolute_url %}&mdash; <a href="https://www.courtlistener.com{{ citation_check.absolute_url }}" target="_blank" rel="noopener">read the full opinion &rarr;</a>{% endif %}
+         {% if citation_check.absolute_url %}<a href="https://www.courtlistener.com{{ citation_check.absolute_url }}" target="_blank" rel="noopener">Read the full opinion</a>{% endif %}
       </p>
     {% elif citation_check.status == "ambiguous" %}
-      <p><span class="pill pill-citation-ambiguous">Multiple matches</span> -- confirm manually which case this is before relying on it.</p>
+      <p><span class="pill pill-citation-ambiguous">Multiple matches</span> Work out which case this is before you rely on it.</p>
     {% elif citation_check.status == "not_found" %}
-      <p><span class="pill pill-citation-notfound">Not found</span> -- this citation does not resolve to a real case. Reject this candidate.</p>
+      <p><span class="pill pill-citation-notfound">Not found</span> CourtListener has no case with this citation. Reject this one.</p>
     {% else %}
       <p><span class="pill pill-citation-unknown">Error checking</span> {{ citation_check.detail or "CourtListener lookup failed." }}</p>
     {% endif %}
 
-    <h4>Step 2 -- Does the case actually support this claim? (you decide)</h4>
+    <h3>Step 2. Does the case support this claim? (you decide)</h3>
     {% if impact.verification_status == "ai_candidate" %}<p>Read the opinion above, then confirm or reject.</p>{% endif %}
 
     <form method="post" action="/review/legal-status/{{ impact.id }}">

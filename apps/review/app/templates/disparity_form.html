@@ -2,10 +2,10 @@
 {% import "_forms.html" as forms %}
 {% block title %}{{ "Edit" if row_id else "Add" }} disparity entry{% endblock %}
 {% block content %}
-<h1>{{ "Edit" if row_id else "Add" }} a curated disparity entry</h1>
+<h1>{{ "Edit" if row_id else "Add" }} a disparity entry</h1>
 <p class="caveat">
   The source, its link, its year and the population studied are all required. They keep a finding attributed
-  and checkable instead of becoming the platform's own claim.
+  and checkable instead of becoming this site's own claim.
 </p>
 {{ forms.error_panel(errors) }}
 <form method="post" action="/review/disparity/{{ row_id ~ '/edit' if row_id else 'new' }}">

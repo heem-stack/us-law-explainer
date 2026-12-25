@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { usingSampleData } from "@/lib/api/client";
 
-/** One line on every page about what this site does and doesn't hold. */
+/** One line above every page: who runs this site, and what it lacks. */
 export function SiteNotice() {
   return (
-    <div className="border-b border-border-strong bg-surface-2">
-      <p className="mx-auto max-w-5xl px-4 py-2 text-[13px] font-medium leading-[18px] text-ink-900 sm:px-6">
+    <aside aria-label="About this site" className="border-b border-border-subtle bg-surface-1 print:hidden">
+      <p className="wrap py-2 text-[14px] leading-[20px] text-ink-700">
         {usingSampleData ? (
           <>
             <strong>Sample mode:</strong> this copy of the site shows a few example laws, not a real database. Do
@@ -13,15 +13,13 @@ export function SiteNotice() {
           </>
         ) : (
           <>
-            This site does not hold every U.S. law.{" "}
-            <Link href="/coverage" className="text-accent-600 underline underline-offset-2">
+            This is not a government website, and it does not hold every U.S. law.{" "}
+            <Link href="/coverage" className="link">
               See what we have
             </Link>
-            . If you can&apos;t find a law here, it may still exist. Check the source before you rely on anything you
-            read.
           </>
         )}
       </p>
-    </div>
+    </aside>
   );
 }

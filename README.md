@@ -1,7 +1,7 @@
 # US Law Explainer (MVP: Federal + State)
 
 A free, public web app that lets anyone browse and search federal and state law in
-plain language, see whether a law is still good law (vs. struck down by a court),
+plain language, see verified court rulings on a law where we have recorded them,
 and see documented, cited data on how a law's enforcement differs by race,
 ethnicity, gender, age, or geography.
 
@@ -43,10 +43,21 @@ Copy `.env.example` to `.env` for local settings.
 ## License
 
 Primary law text ingested by this project is U.S. government material and is
-public domain. This project's own code is licensed under [TBD — recommend MIT or
-Apache 2.0 for code; CC0/PDDL for derived plain-language content, per the research
-report's licensing section]. Platform-original plain-language summaries and
-curated disparity annotations are intended for maximum civic reuse.
+public domain. State codes come from a compilation under CC BY 4.0, whose credit
+and license link must stay on every page that shows them.
 
-**Before public launch:** outside counsel review of the UPL and defamation-adjacent
-risk areas described in `docs/mvp-tech-spec.md` §11 is a hard gate, not optional.
+No license has been chosen for this project's own code yet, so by default nobody
+else may reuse it. The site's terms of use (`apps/web/src/app/terms/page.tsx`)
+say how its summaries may be used.
+
+## Legal pages
+
+Terms, privacy, accessibility, contact and credits live in `apps/web/src/app/`.
+The owner, contact address and "last updated" date are in
+`apps/web/src/lib/site.ts`. The privacy notice describes what the site really
+does: anyone who adds analytics, cookies, accounts, a form, a new hosting
+company or logging of searches must change it in the same pull request.
+
+**Still open:** outside counsel review of the UPL and defamation-adjacent
+risk areas described in `docs/mvp-tech-spec.md` §11 has not happened. It was meant to
+come before public launch, and the legal pages do not replace it.

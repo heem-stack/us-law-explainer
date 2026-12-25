@@ -12,7 +12,7 @@ export function CourtRulings({ rulings }: { rulings: CourtRuling[] }) {
       </h2>
       {rulings.length === 0 ? (
         <p className="mt-3 max-w-[62ch]">
-          We have not recorded a court ruling on this law. That does not mean there isn&apos;t one.
+          We have not checked whether a court has ruled on this law. A court may have struck it down or limited it.
         </p>
       ) : (
         <ul className="mt-3 max-w-[62ch] space-y-4 text-[17px] leading-[27px]">

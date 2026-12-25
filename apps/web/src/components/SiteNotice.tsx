@@ -13,7 +13,7 @@ export function SiteNotice() {
           </>
         ) : (
           <>
-            This is not a government website, and it does not hold every U.S. law.{" "}
+            This is not a government website or a law firm, and it does not hold every U.S. law.{" "}
             <Link href="/coverage" className="link">
               See what we have
             </Link>

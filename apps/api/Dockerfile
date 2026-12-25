@@ -17,4 +17,6 @@ EXPOSE 8000
 # Run pending migrations, then start the API. A managed-Postgres provider
 # (see DEPLOYMENT.md) is expected to already have the pgvector extension
 # available for `CREATE EXTENSION vector` in migration 0001 to succeed.
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+# No access log: it would keep what people searched for (see the site's
+# privacy notice).
+CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"]

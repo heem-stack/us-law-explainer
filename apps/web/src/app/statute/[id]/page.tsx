@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { CopyCitationButton } from "@/components/CopyCitationButton";
 import { CourtRulings } from "@/components/CourtRulings";
+import { Credit } from "@/components/Credit";
 import { DisparityPanel } from "@/components/DisparityPanel";
 import { ExternalLink } from "@/components/ExternalLink";
 import { LawList } from "@/components/LawList";
@@ -208,7 +209,7 @@ function TextSource({ source, hasLink }: { source: NonNullable<CurrentText["sour
         {source.copiedOn && ` Copied ${formatDate(source.copiedOn)}.`}
       </p>
       {source.currencyNote && <p className="mt-2">The publisher&apos;s note on dates: {source.currencyNote}</p>}
-      {source.attribution && <p className="mt-2">Credit: {source.attribution}</p>}
+      {source.attribution && <p className="mt-2">Credit: <Credit text={source.attribution} /></p>}
     </section>
   );
 }

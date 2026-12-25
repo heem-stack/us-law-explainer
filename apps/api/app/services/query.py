@@ -28,6 +28,7 @@ class Plan:
     section_words: list[str] = field(default_factory=list)  # words that must fit the section's citation
     alternatives: list[list[Group]] = field(default_factory=list)  # OR of ANDs
     excluded: list[Phrase] = field(default_factory=list)
+    question: str = ""  # the query without the place, to search by meaning; empty when they asked for exact words
     landmarks: list[str] = field(default_factory=list)  # well-known federal laws for the idea, lowercase
     jurisdiction: str | None = None  # name of a jurisdiction the query itself mentions
 
@@ -327,6 +328,8 @@ def parse(raw: str, jurisdiction_names: list[str]) -> Plan:
     for part in re.split(r"\s+OR\s+|\s*\|\s*", text):
         if groups := _groups(part):
             plan.alternatives.append(groups)
+    if len(plan.alternatives) == 1 and not plan.excluded and '"' not in rest:
+        plan.question = re.sub(r"\s+in$", "", " ".join(rest.split()).rstrip(".?! "), flags=re.I)
     said = f" {' '.join(words(rest))} "
     for name in sorted(LANDMARKS, key=len, reverse=True):
         if f" {name} " in said:

@@ -49,3 +49,9 @@ jobs:
           read -ra codes <<< "$CODES"
           law-engine load "${codes[@]}" --jobs 2
           law-engine coverage
+      - name: Prepare search by meaning
+        # Also after a load that stopped partway: each place loads whole or not at all.
+        if: steps.ready.outputs.yes && !cancelled()
+        run: |
+          pip install -q ./apps/api
+          python apps/api/scripts/build_meaning.py

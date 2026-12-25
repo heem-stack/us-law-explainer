@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.routes import jurisdiction, search, statute
+from app.routes import coverage, jurisdiction, search, statute
 
 app = FastAPI(
     title="US Law Explainer API",
@@ -17,6 +17,7 @@ app.add_middleware(
 )
 
 app.include_router(search.router)
+app.include_router(coverage.router)
 app.include_router(jurisdiction.router)
 app.include_router(statute.router)
 

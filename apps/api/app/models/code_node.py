@@ -19,6 +19,10 @@ class CodeNode(Base):
     heading: Mapped[str | None] = mapped_column(Text, nullable=True)
     sort_order: Mapped[int | None] = mapped_column(Integer, nullable=True)
     source_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Stable key within the jurisdiction, across releases of the source.
+    source_identifier: Mapped[str | None] = mapped_column(Text, nullable=True)
+    section_number: Mapped[str | None] = mapped_column(Text, nullable=True)
+    breadcrumb: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     jurisdiction: Mapped["Jurisdiction"] = relationship(back_populates="code_nodes")
     parent: Mapped["CodeNode | None"] = relationship(remote_side="CodeNode.id")

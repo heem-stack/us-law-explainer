@@ -61,6 +61,12 @@ test("an address that isn't a page answers 404", async ({ request }) => {
   }
 });
 
+test("the www address moves to the main one, keeping the page", async ({ request }) => {
+  const res = await request.get("/search?topic=work", { headers: { host: "www.usalawexplained.com" }, maxRedirects: 0 });
+  expect(res.status()).toBe(308);
+  expect(res.headers().location).toBe(`${SITE}/search?topic=work`);
+});
+
 test("typed searches, mixed filters and places without laws are not listed", async ({ request }) => {
   for (const path of ["/search", "/search?q=school", "/search?topic=school&jurisdiction=ca", "/search?jurisdiction=oh", "/search?jurisdiction=springfield"]) {
     const page = await read(request, path);

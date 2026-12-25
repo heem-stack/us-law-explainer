@@ -16,6 +16,8 @@ export const metadata: Metadata = {
     path: "/",
   }),
   title: { absolute: TITLE },
+  // Proves to Google Search Console that we own the site. Removing it ends our access there.
+  verification: { google: "nQ_tyWzRY9N_IpF7hjfBsP00V8j4PdlO0hjSxviMBqc" },
 };
 
 export default function HomePage() {

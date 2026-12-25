@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   load:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # not latest: newer pdftotext versions lay out some constitutions differently
     timeout-minutes: 350
     env:
       API_DATABASE_URL: ${{ secrets.LAW_DATABASE_URL }}

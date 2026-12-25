@@ -28,3 +28,4 @@ def test_the_review_page_points_at_a_number_the_law_does_not_have(client, db_ses
     db_session.commit()
     page = client.get(f"/review/plain-language/{summary.id}").text
     assert "Check these numbers:</strong> 45." in page
+    assert "Before you approve, compare these with the law" in page

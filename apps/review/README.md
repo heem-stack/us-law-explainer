@@ -87,20 +87,28 @@ nothing per summary and no paid service is involved. With [Ollama](https://ollam
 
 ```bash
 OLLAMA_CONTEXT_LENGTH=16384 ollama serve
-ollama pull MODEL_NAME
+ollama pull gemma4:12b
 ```
 
 then in `.env`:
 
 ```
 DRAFT_MODEL_URL=http://localhost:11434/v1
-DRAFT_MODEL=MODEL_NAME
+DRAFT_MODEL=gemma4:12b
 ```
 
 llama.cpp's `llama-server` and LM Studio work the same way with their own
 address. The context length matters: with a smaller one Ollama drops the start of
 a long law without saying so. The tool compares how much the server says it read
 with the length of the law, and refuses the draft if part was dropped.
+
+We recommend Gemma 4 12B (Apache-2.0, about 7 GB to download, wants a computer
+with 16 GB of memory). On 12 real laws, graded by hand against the full text in
+December 2026, it wrote 3 summaries with a false statement; Qwen3.5 9B wrote 5
+and Gemma 4 E4B wrote 6. Its mistakes were on laws with many conditions: "and"
+where the law says "or", a time limit turned around, a defense described as a
+crime. Asking the model to check its own work caught none of them, and neither
+did the number check, so an editor has to compare every draft with the law.
 
 The review page also compares the numbers in a summary with those in the law
 (`app/services/summary_check.py`) and lists any that do not match.

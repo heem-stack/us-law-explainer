@@ -28,6 +28,9 @@
     {% if numbers_left_out %}
     <p class="caveat">Numbers in the law that the summary leaves out: {{ numbers_left_out|join("; ") }}. That is fine if they do not matter to a reader.</p>
     {% endif %}
+    {% if state == "waiting" %}
+    <p class="caveat">Before you approve, compare these with the law: &ldquo;and&rdquo; or &ldquo;or&rdquo; between conditions, &ldquo;at least&rdquo; or &ldquo;at most&rdquo; before a number, who an exception covers, and what is a defense. AI drafts get these wrong most often.</p>
+    {% endif %}
     <form method="post" action="/review/plain-language/{{ summary.id }}">
       <div class="field">
         <label for="summary_text">Summary</label>

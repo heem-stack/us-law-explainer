@@ -7,7 +7,8 @@ records what is covered and what is not.
 pip install -e ".[dev]"
 export API_DATABASE_URL=postgresql://user:password@host/db   # migrated with alembic first
 law-engine load US             # Constitution, U.S. Code, CFR (about 800 MB from the official sites)
-law-engine load all            # those and every state code (about 2 GB, each file checksum-verified)
+law-engine load constitutions  # state constitutions, from each state's own site
+law-engine load all            # all of those and every state code (about 2 GB, each file checksum-verified)
 law-engine coverage            # rebuild and print the coverage record
 ```
 
@@ -22,12 +23,18 @@ monthly for federal law. See `docs/infra-deployment.md`.
 | U.S. Constitution | House Document 110-50, Government Publishing Office | yes |
 | U.S. Code, court rules, reorganization plans | uscode.house.gov, all titles | yes |
 | Code of Federal Regulations | ecfr.gov, all titles | yes (the printed CFR is the legal edition) |
+| Constitutions of 38 states | each state's own site, listed in `state_constitutions.py` | yes (Connecticut: its revisors' working text) |
 | Codes of 50 states and DC | MayaClerk Open Law, 2026-Q4, CC BY 4.0 | no; credit is required and shown |
 
-**Not covered:** state constitutions, state regulations, the five territories,
+**Not covered:** 12 state constitutions, state regulations, the five territories,
 local law, court opinions, session laws not yet codified, and the state sections
 the publisher holds back. `src/law_engine/catalog.json` lists the gaps for each
 place, and `GET /coverage` serves them.
+
+Reading a state constitution needs `pdftotext` and `pdftohtml` (Debian and
+Ubuntu: `poppler-utils`). The 12 that are missing are on sites that refuse or ask
+to be left alone by automated readers, or that did not answer. We do not work
+around that; the coverage page gives the reason and links to the site.
 
 ## How it works
 
@@ -46,8 +53,14 @@ place, and `GET /coverage` serves them.
 - Coverage compares what loaded with the publisher's own count. For the CFR that
   is eCFR's structure listing, which our parser does not produce.
 
-To add a source, write a class with `.release` and `.records()` in
-`src/law_engine/sources/` and name it in `cli.py`.
+A state constitution is a `Site` in `state_constitutions.py`: where it is and how
+its headings look. `constitution_text.py` does the splitting, and `problems()`
+lists skipped or repeated section numbers. Set `sections` to the count you
+checked; a later load that finds under 97% of it stops.
+
+To add another kind of source, write a class with `.release` and `.records()` in
+`src/law_engine/sources/` and name it in
+`cli.py`.
 
 `python scripts/compare_dc.py CLONE` compares the loaded DC code with the DC
 Council's own published XML.

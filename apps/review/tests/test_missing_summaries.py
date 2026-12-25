@@ -11,8 +11,9 @@ LIST = "/review/missing-summaries"
 
 
 @pytest.fixture()
-def with_key(monkeypatch):
-    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
+def with_model(monkeypatch):
+    monkeypatch.setattr(settings, "draft_model_url", "http://model.test/v1")
+    monkeypatch.setattr(settings, "draft_model", "some-model")
 
 
 def fake_draft(monkeypatch, result):
@@ -88,14 +89,15 @@ def test_empty_hand_written_summary_is_refused(client, db_session, add_law):
     assert db_session.query(PlainLanguageSummary).count() == 0
 
 
-def test_draft_button_only_with_a_key(client, add_law, monkeypatch):
+def test_draft_button_only_with_a_model(client, add_law, monkeypatch):
     law = add_law()
     assert "Draft with AI" not in client.get(f"{LIST}/{law.id}").text
-    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
+    monkeypatch.setattr(settings, "draft_model_url", "http://model.test/v1")
+    monkeypatch.setattr(settings, "draft_model", "some-model")
     assert "Draft with AI" in client.get(f"{LIST}/{law.id}").text
 
 
-def test_ai_draft_is_never_published_directly(client, db_session, add_law, monkeypatch, with_key):
+def test_ai_draft_is_never_published_directly(client, db_session, add_law, monkeypatch, with_model):
     law = add_law()
     calls = fake_draft(monkeypatch, Draft(text="Do not go on a base.", model="some-model"))
     response = client.post(f"{LIST}/{law.id}/draft")
@@ -105,7 +107,7 @@ def test_ai_draft_is_never_published_directly(client, db_session, add_law, monke
     assert calls == [("Whoever enters shall be fined.", "18 U.S.C. § 1382")]
 
 
-def test_draft_failure_is_shown_and_saves_nothing(client, db_session, add_law, monkeypatch, with_key):
+def test_draft_failure_is_shown_and_saves_nothing(client, db_session, add_law, monkeypatch, with_model):
     fake_draft(monkeypatch, DraftingError("The AI service is busy."))
     response = client.post(f"{LIST}/{add_law().id}/draft", data={"summary_text": "My own words"})
     assert response.status_code == 502
@@ -115,7 +117,7 @@ def test_draft_failure_is_shown_and_saves_nothing(client, db_session, add_law, m
 
 @pytest.mark.parametrize("action", ["write", "draft"])
 def test_second_summary_is_not_created_while_one_is_waiting(
-    client, db_session, add_law, monkeypatch, with_key, action
+    client, db_session, add_law, monkeypatch, with_model, action
 ):
     law = add_law()
     db_session.add(PlainLanguageSummary(statute_version_id=law.id, summary_text="t", model_used="m"))

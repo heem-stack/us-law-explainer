@@ -223,6 +223,18 @@ _ORDINALS = {word: n for n, word in enumerate(
      "twenty-fifth twenty-sixth twenty-seventh").split(), start=1)}
 _AMENDMENT = re.compile(rf"\b(?:({'|'.join(sorted(_ORDINALS, key=len, reverse=True))}|\d{{1,2}})(?:st|nd|rd|th)?\s+amendment"
                         r"|amendment\s+(\d{1,2}))\b", re.I)
+# How each constitution we may hold is cited: "Tex. Const. art. 1, § 8".
+_CONST_ABBREVIATIONS = dict(pair.split("=") for pair in (
+    "Alabama=Ala.|Alaska=Alaska|Arizona=Ariz.|Arkansas=Ark.|California=Cal.|Colorado=Colo.|Connecticut=Conn.|Delaware=Del.|"
+    "Florida=Fla.|Georgia=Ga.|Hawaii=Haw.|Idaho=Idaho|Illinois=Ill.|Indiana=Ind.|Iowa=Iowa|Kansas=Kan.|Kentucky=Ky.|"
+    "Louisiana=La.|Maine=Me.|Maryland=Md.|Massachusetts=Mass.|Michigan=Mich.|Minnesota=Minn.|Mississippi=Miss.|Missouri=Mo.|"
+    "Montana=Mont.|Nebraska=Neb.|Nevada=Nev.|New Hampshire=N.H.|New Jersey=N.J.|New Mexico=N.M.|New York=N.Y.|"
+    "North Carolina=N.C.|North Dakota=N.D.|Ohio=Ohio|Oklahoma=Okla.|Oregon=Or.|Pennsylvania=Pa.|Rhode Island=R.I.|"
+    "South Carolina=S.C.|South Dakota=S.D.|Tennessee=Tenn.|Texas=Tex.|United States=U.S.|Utah=Utah|Vermont=Vt.|Virginia=Va.|"
+    "Washington=Wash.|West Virginia=W. Va.|Wisconsin=Wis.|Wyoming=Wyo.").split("|"))
+_CONST = re.compile(r"\bconst(?:itution\b|\.|\b)", re.I)
+_ARTICLE = re.compile(r"\bart(?:icle|\.)?\s*([ivxlc]+|\d{1,2})(-?[a-z])?\b", re.I)
+_CONST_SECTION = re.compile(r"(?:§+|\bsec(?:tion|\.)?)\s*(\d+(?:[\w-]|\.(?=\d))*)", re.I)
 _WORD = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")
 
 
@@ -269,6 +281,23 @@ def _roman(n: int) -> str:
     return "X" * (n // 10) + ("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")[n % 10]
 
 
+def _constitution_citations(raw: str, jurisdiction: str | None) -> list[str]:
+    """What "article 1, section 8 of the Texas constitution" is called in our
+    data. States number their articles 1 or I, so both are tried."""
+    state, section = _CONST_ABBREVIATIONS.get(jurisdiction or "United States"), _CONST_SECTION.search(raw)
+    if not (state and _CONST.search(raw)):
+        return []
+    section_part = f"§ {section[1]}" if section else ""
+    if not (article := _ARTICLE.search(raw)):
+        return [f"{state} const. {section_part}".lower()] if section else []
+    number, letter = article[1].lower(), (article[2] or "").lower()
+    if number.isdigit():
+        names = [number, _roman(int(number)).lower()]
+    else:
+        names = [number, *(str(n) for n in range(1, 40) if _roman(n).lower() == number)]
+    return [f"{state} const. art. {n}{letter}{', ' if section else ''}{section_part}".lower() for n in names]
+
+
 def parse(raw: str, jurisdiction_names: list[str]) -> Plan:
     plan = Plan()
     raw = re.sub("[‐‑‒–—−]", "-", " ".join(raw.split()))[:300]
@@ -287,6 +316,7 @@ def parse(raw: str, jurisdiction_names: list[str]) -> Plan:
         plan.citations.append(with_sign)
 
     plan.jurisdiction, rest = _find_jurisdiction(raw, jurisdiction_names)
+    plan.citations += _constitution_citations(raw, plan.jurisdiction)
     if len(plan.citations) <= 2 and (found := list(_SECTION.finditer(rest))):
         m = found[-1]
         plan.section_number = (m[1] or m[2]).rstrip(".,:-/").lower()

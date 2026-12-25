@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       codes:
-        description: "all, US, US-constitution, US-statutes, US-regulations, or state codes such as: CA TX DC"
+        description: "all, US, US-constitution, US-statutes, US-regulations, constitutions, CA-constitution, or states such as: CA TX DC"
         default: all
   schedule:
     - cron: "17 7 2 * *" # monthly: federal law; state codes come out quarterly
@@ -44,6 +44,7 @@ jobs:
       - name: Load
         if: steps.ready.outputs.yes
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
           pip install -q ./apps/ingestion/engine
           read -ra codes <<< "$CODES"
           law-engine load "${codes[@]}" --jobs 2

@@ -1,9 +1,10 @@
 """law-engine: fetch, load, verify and measure US primary law.
 
-  law-engine load CODES...          load state codes, US (Constitution, U.S. Code and
-                                    CFR, straight from the official sites) or 'all',
-                                    fetching whatever is not in --data yet; or one part of
-                                    US: US-constitution, US-statutes, US-regulations
+  law-engine load CODES...          load states (code and constitution), US (Constitution,
+                                    U.S. Code and CFR) or 'all', fetching whatever is not
+                                    in --data yet; or one part: US-constitution,
+                                    US-statutes, US-regulations, CA-constitution,
+                                    CA-statutes; or 'constitutions' for every state's
   law-engine download [CODES...]    only fetch the state codes, checksum-verified
   law-engine coverage               rebuild the coverage ledger and print it
 """
@@ -25,6 +26,7 @@ from law_engine.loader import ShrinkError, load
 from law_engine.sources import open_state_codes
 from law_engine.sources.ecfr import ECFR
 from law_engine.sources.open_state_codes import OpenStateCodes
+from law_engine.sources.state_constitutions import SITES, StateConstitution
 from law_engine.sources.us_constitution import USConstitution
 from law_engine.sources.uscode import USCode
 
@@ -39,9 +41,27 @@ def dsn() -> str:
 FEDERAL = {"US-constitution": USConstitution, "US-statutes": USCode, "US-regulations": ECFR}
 
 
+def source(root: Path, job: str):
+    if job in FEDERAL:
+        return FEDERAL[job](root / job)
+    code, _, body = job.partition("-")
+    return StateConstitution(root / job, code) if body == "constitution" else OpenStateCodes(root, code)
+
+
+def jobs_for(codes: list[str]) -> tuple[list[str], list[str]]:
+    """The jobs that a list of codes asks for, and the codes that name none."""
+    everything = [*FEDERAL, *(f"{c}-statutes" for c in coverage.state_codes()), *(f"{c}-constitution" for c in SITES)]
+    named = {j.upper(): [j] for j in everything}
+    for j in everything:
+        named.setdefault(j.partition("-")[0], []).append(j)
+    named["ALL"], named["CONSTITUTIONS"] = everything, [j for j in everything if j.endswith("-constitution") and j not in FEDERAL]
+    wanted = {j for c in codes for j in named.get(c.upper(), [])}
+    return [j for j in everything if j in wanted], [c for c in codes if c.upper() not in named]
+
+
 def load_one(root: Path, job: str, max_shrink: float) -> str:
     start = time.monotonic()
-    src = FEDERAL[job](root / job) if job in FEDERAL else OpenStateCodes(root, job)
+    src = source(root, job)
     with psycopg.connect(dsn()) as conn:
         result = load(conn, src.release, src.records(), max_shrink=max_shrink)
         status = coverage.record(conn, src.release, result, getattr(src, "hash_verified", 0))
@@ -78,20 +98,17 @@ def main(argv: list[str] | None = None) -> int:
             print(coverage.report(conn))
         return 0
 
-    codes = [c.upper() for c in a.codes] or ["ALL"]
-    if "ALL" in codes:
-        codes = ["US", *coverage.state_codes()]
-    federal = [job for job in FEDERAL if "US" in codes or job.upper() in codes]
-    if unknown := set(codes) - {"US", *map(str.upper, FEDERAL), *coverage.state_codes()}:
-        p.error(f"no source for: {', '.join(sorted(unknown))}")
-    states = [c for c in codes if not c.startswith("US")]
+    jobs_wanted, unknown = jobs_for(a.codes or ["all"])
+    if unknown:
+        p.error(f"no source for: {', '.join(unknown)}")
+    states = [j.removesuffix("-statutes") for j in jobs_wanted if j.endswith("-statutes") and j not in FEDERAL]
     open_state_codes.download(a.data, states)
     if a.command == "download":
         return 0
 
     # Largest first keeps the workers evenly busy.
-    states.sort(key=lambda c: -(a.data / c / "data.jsonl.gz").stat().st_size)
-    jobs_wanted = federal + states
+    size = {f"{c}-statutes": (a.data / c / "data.jsonl.gz").stat().st_size for c in states}
+    jobs_wanted.sort(key=lambda j: (j not in FEDERAL, -size.get(j, 0)))
     failed = 0
     with ProcessPoolExecutor(max_workers=a.jobs) as pool:
         jobs = {pool.submit(load_one, a.data, c, a.max_shrink): c for c in jobs_wanted}

@@ -1,9 +1,9 @@
 import os
 
 # Set before app.config is imported, so a developer's own .env cannot point the
-# tests at a real database or a real API key.
+# tests at a real database or a real model.
 os.environ["DATABASE_URL"] = "sqlite:///:memory:"
-for name in ("REVIEW_USERS", "ANTHROPIC_API_KEY", "COURTLISTENER_API_KEY", "DRAFT_MODEL"):
+for name in ("REVIEW_USERS", "DRAFT_MODEL_URL", "COURTLISTENER_API_KEY", "DRAFT_MODEL"):
     os.environ[name] = ""
 os.environ["LANGSMITH_TRACING"] = "false"
 

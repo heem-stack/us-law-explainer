@@ -1,24 +1,31 @@
-"""Drafts a plain-language summary of one statute with the Claude API.
+"""Drafts a plain-language summary of one statute with a free, open model that
+we run ourselves.
 
 Called from app/routers/missing_summaries.py when an editor presses "Draft
 with AI". The result is only ever a draft: the caller stores it with
 human_reviewed = false, and it goes through the same review queue as any other
 summary (mvp-tech-spec.md §6.1).
 
+DRAFT_MODEL_URL is the address of a model server on a computer of ours, such as
+Ollama, llama.cpp or LM Studio; they all speak the same "chat completions"
+format. No key or password is ever sent, so this cannot call a paid service.
+
 Case links are deliberately not drafted here. A model asked which cases affect
 a statute answers from memory, which is how invented citations get in; editors
 add cases by hand and the CourtListener check confirms they exist.
 """
+import re
 from dataclasses import dataclass
 
-import anthropic
+import httpx
 
 from app.config import settings
 from app.services.llm_tracing import traceable_llm_call
 
-# Roughly 100k tokens. Longer laws are refused rather than cut off, because a
-# summary of half a law reads as if it covered all of it.
-MAX_STATUTE_CHARS = 400_000
+# Longer laws are refused rather than cut off, because a summary of half a law
+# reads as if it covered all of it. About 10,000 tokens: what the models that run
+# on an ordinary computer can read in a few minutes.
+MAX_STATUTE_CHARS = 40_000
 
 SYSTEM_PROMPT = """\
 You write plain-language summaries of United States laws for members of the public.
@@ -50,54 +57,60 @@ class Draft:
 
 
 def drafting_available() -> bool:
-    return bool(settings.anthropic_api_key)
+    return bool(settings.draft_model_url.strip() and settings.draft_model.strip())
 
 
-def _client() -> anthropic.Anthropic:
-    return anthropic.Anthropic(api_key=settings.anthropic_api_key, timeout=120.0, max_retries=1)
+def _client() -> httpx.Client:
+    # A model on an ordinary computer can take minutes over a long law.
+    return httpx.Client(timeout=httpx.Timeout(900.0, connect=10.0))
 
 
 @traceable_llm_call(run_type="llm", name="draft_plain_language_summary")
 def draft_plain_language_summary(statute_text: str, *, citation: str) -> Draft:
     if not drafting_available():
-        raise DraftingError("AI drafting is not set up. Add ANTHROPIC_API_KEY, or write the summary by hand.")
+        raise DraftingError("AI drafting is not set up. Set DRAFT_MODEL_URL and DRAFT_MODEL, or write the summary by hand.")
     if not statute_text.strip():
         raise DraftingError("This law has no text on file, so there is nothing to summarize.")
     if len(statute_text) > MAX_STATUTE_CHARS:
         raise DraftingError("This law is too long to draft in one go. Write the summary by hand.")
 
+    request = {
+        "model": settings.draft_model.strip(),
+        "temperature": 0,
+        "max_tokens": 4000,
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {
+                "role": "user",
+                "content": f"<citation>{citation}</citation>\n<statute_text>\n{statute_text}\n</statute_text>\n\n"
+                "Write the plain-language summary.",
+            },
+        ],
+    }
     try:
-        with _client().beta.messages.stream(
-            model=settings.effective_draft_model,
-            max_tokens=16000,
-            system=SYSTEM_PROMPT,
-            output_config={"effort": "medium"},
-            # If a safety filter declines the request, retry on the API's default fallback model.
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-            messages=[
-                {
-                    "role": "user",
-                    "content": f"<citation>{citation}</citation>\n<statute_text>\n{statute_text}\n</statute_text>\n\n"
-                    "Write the plain-language summary.",
-                }
-            ],
-        ) as stream:
-            message = stream.get_final_message()
-    except anthropic.AuthenticationError as exc:
-        raise DraftingError("The AI service rejected ANTHROPIC_API_KEY.") from exc
-    except anthropic.RateLimitError as exc:
-        raise DraftingError("The AI service is busy. Try again in a few minutes.") from exc
-    except anthropic.APIStatusError as exc:
-        raise DraftingError(f"The AI service returned an error ({exc.status_code}). Nothing was saved.") from exc
-    except anthropic.APIConnectionError as exc:
-        raise DraftingError("Could not reach the AI service. Nothing was saved.") from exc
+        with _client() as client:
+            response = client.post(f"{settings.draft_model_url.strip().rstrip('/')}/chat/completions", json=request)
+        response.raise_for_status()
+        reply = response.json()
+        choice = reply["choices"][0]
+        text, finished = choice["message"]["content"] or "", choice["finish_reason"]
+        tokens_read = (reply.get("usage") or {}).get("prompt_tokens")
+    except httpx.TimeoutException as exc:
+        raise DraftingError("The model took too long. Nothing was saved.") from exc
+    except httpx.HTTPStatusError as exc:
+        raise DraftingError(f"The model server returned an error ({exc.response.status_code}). Nothing was saved.") from exc
+    except httpx.HTTPError as exc:
+        raise DraftingError("Could not reach the model server. Check that it is running. Nothing was saved.") from exc
+    except (ValueError, LookupError, TypeError) as exc:
+        raise DraftingError("The model server sent a reply we could not read. Nothing was saved.") from exc
 
-    if message.stop_reason != "end_turn":
-        raise DraftingError(
-            f"The AI service did not finish the summary ({message.stop_reason}). Nothing was saved."
-        )
-    text = "".join(block.text for block in message.content if block.type == "text").strip()
-    if not text:
-        raise DraftingError("The AI service returned an empty summary. Nothing was saved.")
-    return Draft(text=text, model=message.model)
+    if finished != "stop":
+        raise DraftingError(f"The model did not finish the summary ({finished}). Nothing was saved.")
+    # Some servers silently drop the start of a text that is too long for the model.
+    # English runs at 3 to 5 characters a token, so far fewer tokens means a cut.
+    if tokens_read is not None and tokens_read < len(statute_text) / 8:
+        raise DraftingError("The model server read only part of this law. Give the model a larger context size. Nothing was saved.")
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
+    if not text or "<think>" in text:
+        raise DraftingError("The model returned no summary. Nothing was saved.")
+    return Draft(text=text, model=request["model"])

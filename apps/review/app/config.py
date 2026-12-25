@@ -1,7 +1,5 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-DEFAULT_DRAFT_MODEL = "claude-sonnet-5-6"
-
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
@@ -15,8 +13,9 @@ class Settings(BaseSettings):
     courtlistener_api_key: str = ""
     courtlistener_base_url: str = "https://www.courtlistener.com/api/rest/v4"
 
-    # The "Draft with AI" button is only shown when a key is set.
-    anthropic_api_key: str = ""
+    # The "Draft with AI" button is only shown when both are set. The address of a
+    # model server of our own; see app/services/llm_drafting.py.
+    draft_model_url: str = ""
     draft_model: str = ""
 
     langsmith_tracing: bool = False
@@ -26,10 +25,6 @@ class Settings(BaseSettings):
     @property
     def is_sqlite(self) -> bool:
         return self.database_url.startswith("sqlite")
-
-    @property
-    def effective_draft_model(self) -> str:
-        return self.draft_model.strip() or DEFAULT_DRAFT_MODEL
 
 
 settings = Settings()

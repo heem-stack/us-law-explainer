@@ -22,6 +22,12 @@
       <br/><small>Written by: {{ summary.model_used }}
       {% if summary.reviewed_by %}<br/>{{ "Last saved" if state == "waiting" else state|capitalize }} by {{ summary.reviewed_by }}{% if summary.reviewed_at %} on {{ summary.reviewed_at.date() }}{% endif %}{% endif %}</small>
     </p>
+    {% if numbers_added %}
+    <p class="caveat"><strong>Check these numbers:</strong> {{ numbers_added|join("; ") }}. They are in the summary but not in the law.</p>
+    {% endif %}
+    {% if numbers_left_out %}
+    <p class="caveat">Numbers in the law that the summary leaves out: {{ numbers_left_out|join("; ") }}. That is fine if they do not matter to a reader.</p>
+    {% endif %}
     <form method="post" action="/review/plain-language/{{ summary.id }}">
       <div class="field">
         <label for="summary_text">Summary</label>

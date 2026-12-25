@@ -20,6 +20,10 @@ NAMES = ["United States", "California", "Texas", "New York", "West Virginia", "V
         ("Twenty fifth amendment", "u.s. const. amend. xxv"),
         ("Cal. Penal Code 187", "cal. penal code § 187"),
         ("Cal. Penal Code § 187", "cal. penal code § 187"),
+        ("Texas Constitution article 1 section 8", "tex. const. art. 1, § 8"),
+        ("article 1, section 7 of the California constitution", "cal. const. art. i, § 7"),
+        ("Oregon Constitution art. XI-A sec. 1", "or. const. art. xi-a, § 1"),
+        ("US constitution article 1 section 8", "u.s. const. art. i, § 8"),
     ],
 )
 def test_citations_are_understood_however_they_are_typed(query, citation):

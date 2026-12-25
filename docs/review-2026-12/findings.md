@@ -1,7 +1,8 @@
 # Code review, December 2026: findings and fixes
 
 Reviewed commit: `1f4b2b3`. Every source file was read. Status words: **Fixed** (changed and tested here),
-**Engine** (belongs to the law engine work in `apps/ingestion`), **Open** (needs a decision or people).
+**Replaced** (the old federal and state loaders were deleted;
+`apps/ingestion/engine` does their work), **Open** (needs a decision or people).
 
 ## How the review was done
 
@@ -57,17 +58,17 @@ and 13 of 15 federal law links went nowhere useful. The live site was not checke
 | R20, R21 | Search ignored headings, and "18 USC 1001" found nothing | Fixed in the new search |
 | R24 | The API ignored the topic the website sent | Fixed |
 | R26 | Reviewer names and internal notes were public | Fixed |
-| R27 | Links between laws were stored but never shown | Fixed: "Related Laws". No loader fills them yet (Engine) |
+| R27 | Links between laws were stored but never shown | Fixed: "Related Laws". No loader fills them yet (Open) |
 | R29 | Made-up test laws could be loaded into production | Fixed: the script refuses, and a removal script exists |
 | R31 | The review tool had no login | Fixed: it will not start on a shared database without one |
 | R32 | AI drafting was an empty stub | Fixed: drafting works, and a person must still approve. Not yet run against the live AI service |
 | R33 | A rejected summary came back to the queue | Fixed: separate rejected list |
 | R34 | A failed form lost what the editor typed | Fixed |
 | R36 | The disparity form wanted a raw database id | Fixed: look up a law by citation |
-| R38 | The Maryland loader cannot be run from its script | Engine |
-| R39 | The federal loader needs a package it does not list | Engine |
-| R40 | A repeal with unchanged text was not recorded | Fixed in the new engine; the old loaders still have it |
-| R42 | Nothing reloads the laws on a schedule | Engine |
+| R38 | The Maryland loader cannot be run from its script | Replaced |
+| R39 | The federal loader needs a package it does not list | Replaced |
+| R40 | A repeal with unchanged text was not recorded | Replaced |
+| R42 | Nothing reloads the laws on a schedule | Open: one command reloads safely, but it needs a machine that can reach the live database |
 | R43 | No automatic checks on GitHub | Added: `.github/workflows/ci.yml` |
 | R44 | No browser tests | Fixed: `apps/web/e2e`, on desktop and phone sizes |
 
@@ -77,19 +78,19 @@ Claims that were false, so nothing needed fixing: R16, R17, R18, R22, R23, R25, 
 
 | Problem | Severity | Status |
 | --- | --- | --- |
-| A text that has not taken effect yet could show as current | Medium | Fixed on law pages; search is with Engine |
+| A text that has not taken effect yet could show as current | Medium | Fixed on law pages and in search |
 | Copy dates shown as "effective" dates | High | Fixed: the page says "Text as of" unless the source gives a real date |
 | Search by meaning used made-up vectors | High | Made-up vectors removed. Search by meaning, asked for in the spec, is not built (Open) |
 | Search ignored plain-language summaries | Medium | Fixed in the new search |
-| US Code sections with subsections had no full text | High | Engine |
-| GovInfo documents merged by citation | High | Engine |
-| Proposed rules and notices stored as active law | High | Engine |
-| Federal loader only covers title 1 | High | Engine |
-| Only New York, Michigan, Maryland and DC loaders | High | Engine: all state codes are being loaded |
-| Federal regulations lose tables and appendices | High | Engine |
-| Reloading never updated headings, order or links | Medium | Fixed in the new engine; the old loaders still have it |
-| No check of source files against their format | Medium | Engine |
-| No human fallback when the Maryland loader breaks | Medium | Engine |
+| US Code sections with subsections had no full text | High | Replaced: 51,583 whole sections |
+| GovInfo documents merged by citation | High | Replaced: not loaded, since they are not current law |
+| Proposed rules and notices stored as active law | High | Replaced: not loaded, since they are not current law |
+| Federal loader only covers title 1 | High | Replaced: every title |
+| Only New York, Michigan, Maryland and DC loaders | High | Replaced: all 50 states and DC |
+| Federal regulations lose tables and appendices | High | Replaced: checked against eCFR's own listing, none missing |
+| Reloading never updated headings, order or links | Medium | Replaced |
+| No check of source files against their format | Medium | Replaced: checksums, expected counts, and a stop when a page changes shape |
+| No human fallback when the Maryland loader breaks | Medium | Replaced: no scraper is left; a failed load keeps the laws already held |
 | No reading-level switch | Medium | Open: only one reviewed reading level exists, so a switch would do nothing |
 | County and city links go to general directories | Low | Open: needs a checked link for each place |
 
@@ -127,11 +128,11 @@ No source page could be opened during the research, so nothing below should be p
 
 | Part | Result |
 | --- | --- |
-| API | 88 passed |
+| API | 95 passed |
 | Review tool | 135 passed |
-| Law engine | 19 passed |
-| Federal and state loaders | 105 passed |
+| Law engine | 26 passed |
 | Browser, desktop and phone | 37 passed, 1 skipped (a phone-only test on desktop) |
 | Cloudflare production build | Completed |
 
-All of these ran locally on seeded test data, not on the full set of state laws.
+The browser tests ran on seeded test data. Search was also measured on the full 2.1 million sections with
+`apps/api/scripts/check_search.py`.

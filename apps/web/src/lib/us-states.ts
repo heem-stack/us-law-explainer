@@ -1,8 +1,7 @@
 /**
  * The 50 states, then DC (docs/design-system.md §6.6). `codeUrl` is where the
- * state itself points readers for its laws, from the checks recorded in
- * apps/ingestion/state/audit/state_tiers.json. It is where we send people
- * when we don't hold a state's laws.
+ * state itself points readers for its laws. It is where we send people when we
+ * don't hold a state's laws.
  */
 export interface StateEntry {
   code: string;

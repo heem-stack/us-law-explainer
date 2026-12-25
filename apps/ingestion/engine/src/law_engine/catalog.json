@@ -6,7 +6,9 @@
    "kind": "federal",
    "statutes_url": "https://uscode.house.gov/",
    "regulations_url": "https://www.ecfr.gov/",
-   "constitution_url": "https://constitution.congress.gov/"
+   "constitution_url": "https://www.govinfo.gov/content/pkg/CDOC-110hdoc50/html/CDOC-110hdoc50.htm",
+   "statutes_gaps": "Laws passed but not yet placed in the Code, and provisions printed only as notes under a section, are not included.",
+   "statutes_whole": false
   },
   {
    "code": "AL",

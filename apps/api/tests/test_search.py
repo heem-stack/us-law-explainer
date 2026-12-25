@@ -13,7 +13,11 @@ NAMES = ["United States", "California", "Texas", "New York", "West Virginia", "V
         ("18 USC 1001", "18 u.s.c. § 1001"),
         ("what does 18 U.S.C. section 1001 say", "18 u.s.c. § 1001"),
         ("42 U.S.C. § 1395w-4", "42 u.s.c. § 1395w-4"),
+        ("42 USC 2000e–2", "42 u.s.c. § 2000e-2"),
         ("29 cfr 1910.134", "29 c.f.r. § 1910.134"),
+        ("what is the 2nd amendment", "u.s. const. amend. ii"),
+        ("fourteenth amendment", "u.s. const. amend. xiv"),
+        ("Twenty fifth amendment", "u.s. const. amend. xxv"),
         ("Cal. Penal Code 187", "cal. penal code § 187"),
         ("Cal. Penal Code § 187", "cal. penal code § 187"),
     ],
@@ -93,6 +97,25 @@ def test_offset_pages_do_not_overlap(db_session, laws):
     pages = [_citations(db_session, "widgets", limit=10, offset=o, jurisdiction_id=j.id) for o in (0, 10, 20, 30, 40)]
     flat = [c for page in pages for c in page]
     assert len(flat) == len(set(flat)) == 39
+
+
+def test_a_federal_citation_we_do_not_hold_finds_nothing(db_session, laws):
+    """It used to fall through to any law sharing the words or the number."""
+    assert _citations(db_session, "18 USC 9") == []
+    assert _citations(db_session, "18 U.S.C. § 1001") == []
+
+
+def test_a_well_known_federal_law_leads_unless_a_place_is_chosen():
+    assert parse("can police search my car", NAMES).landmarks == ["u.s. const. amend. iv"]
+    assert parse("canada goose hunting", NAMES).landmarks == []  # "ada" only as a whole word
+
+
+def test_the_first_page_is_the_same_whatever_page_follows(db_session, laws):
+    """With no jurisdiction chosen, deeper pages run more steps and results are
+    spread across places; neither may reorder what was already shown."""
+    whole = _citations(db_session, "example rule", limit=40)
+    paged = [c for o in range(0, 40, 4) for c in _citations(db_session, "example rule", limit=4, offset=o)]
+    assert paged == whole and len(whole) == 40
 
 
 def test_place_in_query_limits_results(db_session, laws):

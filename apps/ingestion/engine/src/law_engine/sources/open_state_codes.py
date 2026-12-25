@@ -47,12 +47,13 @@ def canonical_hash(row: dict) -> str:
 def download(dest: Path, codes: list[str]) -> None:
     """Fetches each jurisdiction's archive and checks it against the
     release's own SHA256SUMS before unpacking the three files we use."""
+    codes = [c for c in codes if not all((dest / c / m).exists() for m in MEMBERS)]
+    if not codes:
+        return
     dest.mkdir(parents=True, exist_ok=True)
     with urlopen(f"{BASE}/SHA256SUMS", timeout=60) as resp:
         sums = {name: digest for digest, name in (line.split(None, 1) for line in resp.read().decode().splitlines())}
     for code in codes:
-        if all((dest / code / m).exists() for m in MEMBERS):
-            continue
         archive = dest / f"{code}.zip"
         digest = hashlib.sha256()
         with urlopen(f"{BASE}/{code}.zip", timeout=300) as resp, archive.open("wb") as out:

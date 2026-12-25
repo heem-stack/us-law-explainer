@@ -57,6 +57,12 @@ def test_loading_the_same_release_twice_changes_nothing(conn):
     assert not +again.counts
 
 
+def test_long_dashes_in_citations_become_the_hyphen_people_type(conn):
+    load(conn, release(), [replace(law(1), citation="Test. Stat. § 2000e–2", section_number="2000e–2")])
+    assert conn.execute("SELECT citation, section_number FROM code_node WHERE source_identifier = 'T:1'").fetchone() == (
+        "Test. Stat. § 2000e-2", "2000e-2")
+
+
 def test_changed_text_keeps_the_old_version(conn):
     load(conn, release(), [law(1, "Old."), law(2)])
     load(conn, release(date(2026, 2, 1)), [law(1, "New."), law(2)])

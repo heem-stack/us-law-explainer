@@ -9,16 +9,15 @@ Full background:
 - [`docs/research-report.md`](docs/research-report.md) — the research behind the product concept
 - [`docs/mvp-tech-spec.md`](docs/mvp-tech-spec.md) — the full MVP technical specification
 
-This repo is a monorepo, split into five independent workstreams so they can be
+This repo is a monorepo, split into four independent workstreams so they can be
 built in parallel without touching each other's files:
 
 | Workstream | Path | Owns |
 |---|---|---|
-| **1. Backend API + DB schema** | `apps/api/` | PostgreSQL schema (`jurisdiction`, `code_node`, `statute_version`, `case_statute_impact`, `plain_language_summary`, `demographic_impact_annotation`, `citation_edge`), migrations, REST API, hybrid search (tsvector + pgvector) |
+| **1. Backend API + DB schema** | `apps/api/` | PostgreSQL schema (`jurisdiction`, `code_node`, `statute_version`, `case_statute_impact`, `plain_language_summary`, `demographic_impact_annotation`, `citation_edge`), migrations, REST API, search |
 | **2. Frontend** | `apps/web/` | Next.js app: search, browse-by-jurisdiction, statute detail page, legal-status badge UI, disparity panel UI, reading-level toggle, accessibility (WCAG 2.2 AA) |
-| **3. Federal ingestion pipeline** | `apps/ingestion/federal/` | USLM XML (U.S. Code), eCFR API, GovInfo bulk data, Congress.gov API — ETL into the API's schema |
-| **4. State ingestion pipeline** | `apps/ingestion/state/` | 50-state format audit, LegiScan integration (bill-tracking context), per-state statute-text adapters (NY Open Legislation API first, then tier A/B states per the audit) |
-| **5. Review & verification tooling** | `apps/review/` | Admin queue for plain-language summary review, legal-status verification against CourtListener, curated disparity-dataset loader (USSC/Guttmacher/Brennan Center/MAP) |
+| **3. Law data engine** | `apps/ingestion/engine/` | Loads the Constitution, U.S. Code, Code of Federal Regulations and state codes, keeps every earlier version, and records what is and is not covered |
+| **4. Review & verification tooling** | `apps/review/` | Admin queue for plain-language summary review, legal-status verification against CourtListener, curated disparity-dataset loader (USSC/Guttmacher/Brennan Center/MAP) |
 
 ## Hard product rules (do not violate these when building any workstream)
 
@@ -39,8 +38,7 @@ built in parallel without touching each other's files:
 ## Getting started
 
 Each workstream has its own `README.md` in its directory with setup instructions.
-Copy `.env.example` to `.env` and fill in API keys before running any ingestion
-pipeline locally.
+Copy `.env.example` to `.env` for local settings.
 
 ## License
 

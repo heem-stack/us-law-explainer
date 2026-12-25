@@ -196,7 +196,7 @@ CREATE TABLE citation_edge (
 
 ## 5. Search Architecture
 
-- **Keyword/citation search:** PostgreSQL `tsvector`/`tsquery` on `statute_version.search_tsv`, tuned for exact citation lookup (e.g., "18 U.S.C. § 1001") and legal keyword matching.
+- **Keyword/citation search:** PostgreSQL `tsvector`/`tsquery` on `law_search`, which holds each section's current text and, separately, its headings (migrations 0004 and 0006 replaced `statute_version.search_tsv`), tuned for exact citation lookup (e.g., "18 U.S.C. § 1001") and legal keyword matching.
 - **Semantic search:** `pgvector` embeddings (1536-dim, generated via an embedding model at ingestion time) over `plain_language_summary` text, so a query like "can police search my car" matches on meaning, not literal keyword overlap with "unreasonable searches and seizures."
 - **Fusion:** Reciprocal Rank Fusion combining both result sets at the API layer — avoids standing up a separate Elasticsearch/OpenSearch cluster for MVP scale (federal + 50 states is well within Postgres's documented hybrid-search capacity per vendor benchmarks).
 - **Re-evaluate at Phase 2:** if county/city ordinances are added later (order-of-magnitude more documents), revisit whether a dedicated search engine becomes necessary.

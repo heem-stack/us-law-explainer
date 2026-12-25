@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session, joinedload
 
 from app.db import get_db
-from app.models import CodeNode, StatuteVersion
+from app.models import CodeNode, LawSource, StatuteVersion
 from app.schemas import SearchResponseOut, SearchResultOut
 from app.services.search import hybrid_search
 from app.services.statutes import get_verified_judicial_treatment
@@ -33,14 +33,19 @@ def search(
     query = q if q is not None else TOPIC_QUERIES[topic]
 
     # One extra row says whether there is another page.
-    hits = hybrid_search(db, query, limit=offset + limit + 1, jurisdiction_id=jurisdiction_id)
-    page = hits[offset : offset + limit]
+    hits = hybrid_search(db, query, limit=limit + 1, jurisdiction_id=jurisdiction_id, offset=offset)
+    page = hits[:limit]
 
     version_ids = {r["statute_version_id"] for r in page}
     node_ids = [r["code_node"].id for r in page]
-    statuses = dict(
-        db.query(StatuteVersion.id, StatuteVersion.status).filter(StatuteVersion.id.in_(version_ids)).all()
-    )
+    versions = {
+        version_id: (status, attribution)
+        for version_id, status, attribution in db.query(
+            StatuteVersion.id, StatuteVersion.status, LawSource.attribution
+        )
+        .outerjoin(LawSource, LawSource.id == StatuteVersion.source_id)
+        .filter(StatuteVersion.id.in_(version_ids))
+    }
     jurisdictions = {
         node.id: node.jurisdiction
         for node in db.query(CodeNode).options(joinedload(CodeNode.jurisdiction)).filter(CodeNode.id.in_(node_ids))
@@ -53,10 +58,11 @@ def search(
             SearchResultOut(
                 **r,
                 jurisdiction=jurisdictions[r["code_node"].id],
-                status=statuses[r["statute_version_id"]],
+                status=versions[r["statute_version_id"]][0],
+                attribution=versions[r["statute_version_id"]][1],
                 judicial_treatment=treatment[r["code_node"].id],
             )
             for r in page
         ],
-        has_more=len(hits) > offset + limit,
+        has_more=len(hits) > limit,
     )

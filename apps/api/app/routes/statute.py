@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models import CodeNode, StatuteVersion
-from app.schemas import StatuteDetailOut, StatuteHistoryEntryOut
+from app.schemas import StatuteDetailOut, StatuteHistoryEntryOut, StatuteVersionSummaryOut
 from app.services.statutes import (
     get_ancestors,
     get_current_statute_version,
@@ -14,6 +14,7 @@ from app.services.statutes import (
     get_reviewed_summary,
     get_verified_judicial_treatment,
     get_version_history,
+    status_today,
 )
 
 router = APIRouter(tags=["statute"])
@@ -47,7 +48,8 @@ def get_statute(
         code_node=code_node,
         jurisdiction=code_node.jurisdiction,
         ancestors=get_ancestors(db, code_node),
-        current_version=shown,
+        current_version=shown
+        and StatuteVersionSummaryOut.model_validate(shown).model_copy(update={"status": status_today(shown)}),
         is_current=current is None or shown is current,
         plain_language_summary=get_reviewed_summary(db, shown.id) if shown else None,
         judicial_treatment=get_verified_judicial_treatment(db, [code_node_id], shown_ids)[code_node_id],

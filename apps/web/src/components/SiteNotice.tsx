@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { usingSampleData } from "@/lib/api/client";
 
 /** One line on every page about what this site does and doesn't hold. */
@@ -12,8 +13,12 @@ export function SiteNotice() {
           </>
         ) : (
           <>
-            This site does not hold every U.S. law. If you can&apos;t find a law here, it may still exist. Check the
-            source before you rely on anything you read.
+            This site does not hold every U.S. law.{" "}
+            <Link href="/coverage" className="text-accent-600 underline underline-offset-2">
+              See what we have
+            </Link>
+            . If you can&apos;t find a law here, it may still exist. Check the source before you rely on anything you
+            read.
           </>
         )}
       </p>

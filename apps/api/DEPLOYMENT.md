@@ -88,7 +88,7 @@ environment or a `.env` file — see `.env.example` in this directory):
 |---|---|---|---|
 | `API_DATABASE_URL` | Yes | `postgresql+psycopg://user:pass@host:5432/dbname` | Must use the `postgresql+psycopg://` scheme (psycopg3), not bare `postgresql://`. Get this from whichever Postgres provider is chosen. |
 | `API_ALLOWED_ORIGINS` | Yes, for the frontend to work | `https://usalawexplained.com,https://www.usalawexplained.com` | Comma-separated. Added in this QA pass -- previously **no CORS configuration existed at all**, which would have silently blocked every browser request from apps/web once it tried to call a deployed API, indistinguishable from "the API is down." Defaults to `http://localhost:3000` (local Next.js dev) if unset -- **must be overridden in production** to the real frontend origin(s), or no real browser traffic will get through. |
-| `API_EMBEDDING_DIM` | No | `1536` | Only needs to change if a different embedding model (with a different output dimension) replaces the placeholder in `app/services/embeddings.py`. |
+| `API_EMBEDDING_DIM` | No | `1536` | Size of the unused `embedding` column. Leave it alone unless a real embedding model is added. |
 
 ### 4. Deploy steps (once a host + Postgres provider are chosen)
 

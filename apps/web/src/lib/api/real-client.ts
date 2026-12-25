@@ -1,5 +1,6 @@
 import type {
   CourtRuling,
+  CoverageItem,
   LawExplainerApiClient,
   LawLink,
   LawVersion,
@@ -55,6 +56,7 @@ interface ApiSearchResponse {
     status: StatuteStatus;
     judicial_treatment: ApiRuling[];
     snippet: string | null;
+    attribution: string | null;
     plain_language_summary: string | null;
   }[];
   has_more: boolean;
@@ -63,6 +65,7 @@ interface ApiSearchResponse {
 interface ApiVersion {
   id: string;
   effective_date: string;
+  effective_date_basis: "source" | "as_of_copy";
   end_date: string | null;
 }
 
@@ -70,7 +73,22 @@ interface ApiLaw {
   code_node: LawLink & { source_url: string | null };
   jurisdiction: { id: string; name: string; abbreviation: string | null };
   ancestors: LawLink[];
-  current_version: (ApiVersion & { status: StatuteStatus; raw_text: string }) | null;
+  current_version:
+    | (ApiVersion & {
+        status: StatuteStatus;
+        raw_text: string;
+        end_reason: string | null;
+        source: {
+          name: string;
+          publisher: string;
+          is_official: boolean;
+          url: string;
+          attribution: string | null;
+          retrieved_on: string | null;
+          currency_note: string | null;
+        } | null;
+      })
+    | null;
   is_current: boolean;
   plain_language_summary: { summary_text: string; reading_grade_level: number | null } | null;
   judicial_treatment: ApiRuling[];
@@ -85,9 +103,25 @@ interface ApiLaw {
   related_laws: RelatedLaw[];
 }
 
+interface ApiCoverageItem {
+  jurisdiction_code: string;
+  jurisdiction_name: string;
+  corpus: CoverageItem["body"];
+  status: CoverageItem["status"];
+  loaded_sections: number;
+  known_gaps: string | null;
+  official_url: string | null;
+  as_of: string | null;
+}
+
 const toLink = ({ id, citation, heading }: LawLink): LawLink => ({ id, citation, heading });
 
-const toVersion = (v: ApiVersion): LawVersion => ({ id: v.id, startDate: v.effective_date, endDate: v.end_date });
+const toVersion = (v: ApiVersion): LawVersion => ({
+  id: v.id,
+  startDate: v.effective_date,
+  startDateIsOfficial: v.effective_date_basis === "source",
+  endDate: v.end_date,
+});
 
 const toRuling = (r: ApiRuling): CourtRuling => ({
   id: r.id,
@@ -113,6 +147,7 @@ export const realApiClient: LawExplainerApiClient = {
         ...toLink(hit.code_node),
         jurisdictionName: hit.jurisdiction.name,
         excerpt: hit.plain_language_summary ?? hit.snippet ?? "",
+        attribution: hit.attribution,
         status: hit.status,
         rulings: hit.judicial_treatment.map(toRuling),
       })),
@@ -123,6 +158,20 @@ export const realApiClient: LawExplainerApiClient = {
   async getJurisdictions() {
     const data = await fetchJson<ApiJurisdiction[]>("/jurisdictions");
     return data.map((j) => ({ id: j.id, name: j.name, abbreviation: j.abbreviation, hasLaws: j.has_laws }));
+  },
+
+  async getCoverage() {
+    const data = await fetchJson<{ items: ApiCoverageItem[] }>("/coverage");
+    return data.items.map((i) => ({
+      code: i.jurisdiction_code,
+      place: i.jurisdiction_name,
+      body: i.corpus,
+      status: i.status,
+      loadedSections: i.loaded_sections,
+      knownGaps: i.known_gaps,
+      officialUrl: i.official_url,
+      asOf: i.as_of,
+    }));
   },
 
   async getLaw(id, versionId) {
@@ -140,6 +189,16 @@ export const realApiClient: LawExplainerApiClient = {
         status: version.status,
         text: version.raw_text,
         isCurrent: law.is_current,
+        droppedFromSource: version.end_reason === "absent_from_source",
+        source: version.source && {
+          name: version.source.name,
+          publisher: version.source.publisher,
+          isOfficial: version.source.is_official,
+          url: version.source.url,
+          attribution: version.source.attribution,
+          copiedOn: version.source.retrieved_on,
+          currencyNote: version.source.currency_note,
+        },
       },
       summary: summary && { text: summary.summary_text, gradeLevel: summary.reading_grade_level },
       sourceUrl: law.code_node.source_url,

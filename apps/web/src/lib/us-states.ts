@@ -64,6 +64,15 @@ export const STATES: StateEntry[] = [
   { code: "DC", name: "District of Columbia", codeUrl: "https://code.dccouncil.gov" },
 ];
 
-export function findState(code: string): StateEntry | undefined {
-  return STATES.find((s) => s.code === code.toUpperCase());
+/** We hold no law for these and have no checked link to send people to. */
+const TERRITORIES = [
+  { code: "AS", name: "American Samoa" },
+  { code: "GU", name: "Guam" },
+  { code: "MP", name: "Northern Mariana Islands" },
+  { code: "PR", name: "Puerto Rico" },
+  { code: "VI", name: "U.S. Virgin Islands" },
+];
+
+export function findState(code: string): Omit<StateEntry, "codeUrl"> & { codeUrl?: string } | undefined {
+  return [...STATES, ...TERRITORIES].find((s) => s.code === code.toUpperCase());
 }

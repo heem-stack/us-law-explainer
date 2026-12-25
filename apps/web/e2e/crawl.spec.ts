@@ -5,6 +5,7 @@ const PAGES = [
   "/",
   "/search",
   "/local-law",
+  "/coverage",
   "/search?topic=school",
   "/search?q=school",
   "/search?q=county+school&jurisdiction=ca",
@@ -12,6 +13,7 @@ const PAGES = [
   "/search?jurisdiction=us",
   "/search?jurisdiction=ca",
   "/search?jurisdiction=oh",
+  "/search?jurisdiction=pr",
   "/search?jurisdiction=springfield",
 ];
 

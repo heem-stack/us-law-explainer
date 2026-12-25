@@ -2,11 +2,11 @@
 rulings survive a new version of the text, one level of the code at a time,
 paging, and topic search."""
 
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
-from app.models import CitationEdge
+from app.models import CitationEdge, LawSource
 from app.services.topics import TOPIC_QUERIES
 from tests.factories import make_code_node, make_impact, make_jurisdiction, make_statute_version, make_summary
 
@@ -138,3 +138,31 @@ def test_every_topic_finds_a_law_that_uses_its_words(client, db_session, topic):
 @pytest.mark.parametrize("params", [{}, {"q": "a", "topic": "work"}, {"topic": "nonsense"}, {"q": "x" * 301}])
 def test_search_rejects_unclear_requests(client, params):
     assert client.get("/search", params=params).status_code == 422
+
+
+def test_a_text_that_has_not_taken_effect_is_not_the_current_one(client, db_session):
+    node = make_code_node(db_session, make_jurisdiction(db_session))
+    starts = date.today() + timedelta(days=30)
+    make_statute_version(db_session, node, end_date=starts, status="amended", raw_text="today", source_hash="a")
+    make_statute_version(db_session, node, effective_date=starts, raw_text="next month", source_hash="b")
+    shown = client.get(f"/statute/{node.id}").json()["current_version"]
+    assert (shown["raw_text"], shown["status"]) == ("today", "active")
+
+
+def test_a_repeal_that_has_happened_is_reported(client, db_session):
+    node = make_code_node(db_session, make_jurisdiction(db_session))
+    make_statute_version(db_session, node, end_date=date.today(), status="repealed")
+    assert client.get(f"/statute/{node.id}").json()["current_version"]["status"] == "repealed"
+
+
+def test_text_comes_with_its_source_and_credit(client, db_session):
+    db_session.add(LawSource(id="t", name="Test edition", publisher="P", is_official=False, url="https://x.test",
+                             license="CC BY 4.0", attribution="Credit P", retrieved_on=date(2026, 1, 2)))
+    db_session.flush()
+    node = make_code_node(db_session, make_jurisdiction(db_session))
+    make_statute_version(db_session, node, source_id="t", raw_text="creditedwordqq")
+    version = client.get(f"/statute/{node.id}").json()["current_version"]
+    assert (version["effective_date_basis"], version["source"]["attribution"]) == ("as_of_copy", "Credit P")
+    assert version["source"]["is_official"] is False
+    hit = client.get("/search", params={"q": "creditedwordqq"}).json()["results"][0]
+    assert hit["attribution"] == "Credit P"

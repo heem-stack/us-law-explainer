@@ -54,13 +54,12 @@ effective dates, reading levels, and curated disparity findings all render
 correctly. This closes the single biggest finding from the project-wide QA
 pass (the live site had been running entirely on undisclosed mock data).
 
-The `DemoDataBanner` component is deliberately left in place even now that
-real data is live — its message ("a small set of illustrative sample
-statutes, not a complete or live legal database") remains accurate: the
-seeded dataset is still only 4 statutes across 3 jurisdictions, including
-two explicitly marked `(fictionalized, illustrative)` for seed/testing
-purposes, so the "don't rely on this" framing should stay until real
-ingestion (apps/ingestion/*) is wired into this same database at scale.
+Every page carries a notice (`SiteNotice`) that the site does not hold every
+U.S. law, with a link to `/coverage`, which lists what it holds and lacks.
+
+The seed data named above includes made-up laws, reviews and a made-up
+disparity finding. `apps/api/scripts/remove_seed_data.py` takes it out of the
+production database: run it once to see what would go, then with `--apply`.
 
 ## Frontend hosting: Cloudflare Workers (not Pages)
 

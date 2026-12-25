@@ -57,8 +57,9 @@ pytest
 ## Schema
 
 Implements the tables from tech spec §4: `jurisdiction`, `code_node`,
-`statute_version` (append-only, versioned, with a generated `tsvector`
-column and a `pgvector` embedding column), `case_statute_impact`,
+`statute_version` (append-only, versioned, with a source and a note of whether
+its date is official), `law_source`, `law_coverage`, `law_search` (search index
+rows, kept in step by triggers), `case_statute_impact`,
 `plain_language_summary`, `demographic_impact_annotation`, and
 `citation_edge`.
 
@@ -91,21 +92,14 @@ both the parsed JSON and the raw response body text).
 
 ## Search
 
-`GET /search?q=...` implements hybrid search per spec §5: PostgreSQL
-`tsvector`/`tsquery` keyword search plus `pgvector` cosine-similarity
-semantic search, combined via Reciprocal Rank Fusion at the API layer (see
-`app/services/search.py`). No separate search engine is stood up, matching
-the spec's reasoning that Postgres is sufficient at MVP (federal + 50
-states) scale.
+`GET /search` runs PostgreSQL full-text search over the current text of every
+section, in steps from most to least certain: exact citation, section number,
+words in headings, reviewed summaries, then words anywhere. See
+`app/services/search.py`.
 
-**Known gap / follow-up:** `app/services/embeddings.py` generates a
-deterministic *pseudo*-embedding for query text — there is no real
-embedding model wired up yet, since model selection and embedding
-generation at ingestion time is shared ground with the ingestion
-workstreams. Swap `embed_query()` for a real call to whatever embedding
-model produces `statute_version.embedding` before this is used against real
-ingested data. Keyword search is fully real; only the semantic half of RRF
-is a placeholder today.
+Spec §5 also asks for search by meaning, using embeddings. That is not built:
+the first version ranked by made-up vectors, which returned laws for nonsense
+words, so it was removed. The `embedding` column stays for a real model.
 
 ## Endpoints
 
@@ -127,6 +121,12 @@ is a placeholder today.
   Rulings recorded against an earlier version are kept and marked
   `applies_to_current_version: false`.
 - `GET /statute/:id/history`: all versions, newest first.
+- `GET /coverage`: what is held of each place's constitution, laws and
+  regulations, and what is missing.
+
+A version's `effective_date` is the day the law took effect only when
+`effective_date_basis` is `source`. When it is `as_of_copy` it is the day the
+text was copied. Show `source.attribution` wherever the text is shown.
 
 ## Design-review pass
 
@@ -155,7 +155,7 @@ references after the initial build:
 
 ## What's left for a follow-up pass
 
-- Real embedding model integration (see above).
+- Search by meaning, with a real embedding model (see above).
 - `citation_edge` is served as `related_laws`, but no ingestion job fills it yet.
 - No rate limiting. Do it at the edge, not here: the website calls this API from
   its server, so a per-address limit would treat all readers as one.

@@ -147,7 +147,7 @@ test("on a phone, long text under a summary unfolds", async ({ page, isMobile })
 });
 
 test("no page scrolls sideways", async ({ page }) => {
-  for (const path of ["/", "/search?topic=school", "/search?jurisdiction=ca", "/local-law"]) {
+  for (const path of ["/", "/search?topic=school", "/search?jurisdiction=ca", "/local-law", "/coverage"]) {
     await page.goto(path);
     await expect(page.getByRole("main").getByRole("heading").first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
@@ -159,4 +159,32 @@ test("an address that isn't a law gets the not-found page", async ({ page }) => 
     await page.goto(path);
     await expect(heading(page, /couldn't find that page/)).toBeVisible();
   }
+});
+
+test("a law says where its text came from, and only calls a real date the day it took effect", async ({ page }) => {
+  await openLaw(page, "Cal. Example Code § 2");
+  await expect(page.getByText("Text as of July 1, 2020")).toBeVisible();
+  await expect(page.getByText(/In effect since/)).toHaveCount(0);
+  await expect(page.getByText("This is not an official copy")).toBeVisible();
+  await expect(page.getByText(/^Credit: Example Code/)).toBeVisible();
+  await openLaw(page, "Cal. Example Code § 1");
+  await expect(page.getByText("In effect since July 1, 2020")).toBeVisible();
+});
+
+test("search results carry the credit for their text", async ({ page }) => {
+  await page.goto("/search?topic=school");
+  await expect(heading(page, "Credit for the texts above")).toBeVisible();
+  await expect(page.getByText("Example Code, made-up edition, by Example Publisher (CC BY 4.0).")).toHaveCount(1);
+});
+
+test("the coverage page says what we have and what we lack", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "See what we have" }).click();
+  await expect(heading(page, "What we have, and what we don't")).toBeVisible();
+  await expect(page.getByText("379 made-up sections are missing.")).toBeVisible();
+  const ohio = page.getByRole("listitem").filter({ has: heading(page, "Ohio") });
+  await expect(ohio.getByText("Not yet")).toBeVisible();
+  await expect(ohio.getByRole("link", { name: "Read it on the official site" })).toHaveAttribute("href", /codes\.ohio\.gov/);
+  await page.getByRole("link", { name: "Browse California law" }).click();
+  await expect(heading(page, "Browsing California law")).toBeVisible();
 });

@@ -9,7 +9,9 @@ service layer, so no route can accidentally bypass it.
 """
 
 import uuid
+from datetime import date
 
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -23,14 +25,26 @@ from app.models import (
 
 
 def get_current_statute_version(db: Session, code_node_id: uuid.UUID) -> StatuteVersion | None:
-    """The current ('on the books') version: end_date is null, else most
-    recently effective version for this code node."""
+    """The version in force today. If none is, the one that ended last, and
+    only then one that has not started: a new text can be loaded before the
+    day it takes effect."""
+    today = date.today()
+    started = StatuteVersion.effective_date <= today
+    not_ended = or_(StatuteVersion.end_date.is_(None), StatuteVersion.end_date > today)
     return (
         db.query(StatuteVersion)
         .filter(StatuteVersion.code_node_id == code_node_id)
-        .order_by(StatuteVersion.end_date.is_(None).desc(), StatuteVersion.effective_date.desc())
+        .order_by(started.desc(), not_ended.desc(), StatuteVersion.effective_date.desc())
         .first()
     )
+
+
+def status_today(version: StatuteVersion) -> str:
+    """The stored status says how a version ended, or will end. Until that day
+    comes the law is still in force."""
+    if version.end_date is not None and version.end_date > date.today():
+        return "active"
+    return version.status
 
 
 def get_reviewed_summary(db: Session, statute_version_id: uuid.UUID) -> PlainLanguageSummary | None:

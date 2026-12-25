@@ -22,10 +22,13 @@ from app.models import (
     CitationEdge,
     CodeNode,
     DemographicImpactAnnotation,
+    LawCoverage,
+    LawSource,
     PlainLanguageSummary,
     StatuteVersion,
 )
 
+SEED_SOURCE_ID = "seed-example-edition"
 SEED_REVIEWERS = {None, "editor-jane-doe", "legal-editor-sam-lee"}
 
 
@@ -56,7 +59,8 @@ def remove_seed_data(db: Session) -> list[str]:
         db.flush()
         log.append(f"text of {node.citation} ({version.source_hash})")
         db.delete(version)
-        emptied.append(node)
+        if node not in emptied:  # a law can have two seeded versions
+            emptied.append(node)
     db.flush()
 
     # The one seeded citation link joins two seeded laws and is not real.
@@ -76,6 +80,17 @@ def remove_seed_data(db: Session) -> list[str]:
             db.delete(node)
             db.flush()
             node = parent
+
+    # Coverage lines that name the made-up source, and then the source.
+    for row in db.query(LawCoverage).filter_by(source_id=SEED_SOURCE_ID):
+        log.append(f"coverage line for {row.jurisdiction_name} {row.corpus}")
+        db.delete(row)
+    db.flush()
+    source = db.get(LawSource, SEED_SOURCE_ID)
+    if source and not db.query(db.query(StatuteVersion).filter_by(source_id=source.id).exists()).scalar():
+        log.append(f"source {source.name}")
+        db.delete(source)
+    db.flush()
     return log
 
 

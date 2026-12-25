@@ -73,16 +73,40 @@ class DemographicImpactAnnotationOut(BaseModel):
     population_studied: str
 
 
+class LawSourceOut(BaseModel):
+    """Where a text came from. `attribution` must be shown with the text."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    name: str
+    publisher: str
+    is_official: bool
+    url: str
+    attribution: str | None
+    retrieved_on: date | None
+    currency_note: str | None
+
+
+# 'as_of_copy' means effective_date is only the day the text was copied. It
+# must never be shown as the day a law took effect.
+DateBasis = Literal["source", "as_of_copy"]
+
+
 class StatuteVersionSummaryOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
     effective_date: date
+    effective_date_basis: DateBasis
     end_date: date | None
+    # 'absent_from_source': the newest copy of the code no longer has this
+    # law. Nobody told us it was repealed, so do not say so.
+    end_reason: str | None
     status: str
     raw_text: str
     raw_format: str
     ingested_at: datetime
+    source: LawSourceOut | None
 
 
 class CodeNodeLinkOut(BaseModel):
@@ -128,6 +152,7 @@ class StatuteHistoryEntryOut(BaseModel):
 
     id: uuid.UUID
     effective_date: date
+    effective_date_basis: DateBasis
     end_date: date | None
     status: str
     source_hash: str
@@ -143,6 +168,8 @@ class SearchResultOut(BaseModel):
     citation: str
     heading: str | None
     snippet: str | None
+    # The credit the source of `snippet` requires, if any.
+    attribution: str | None
     plain_language_summary: str | None
     score: float
 

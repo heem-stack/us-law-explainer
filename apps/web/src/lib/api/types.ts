@@ -60,6 +60,8 @@ export interface RelatedLaw extends LawLink {
 export interface SearchHit extends LawLink {
   jurisdictionName: string;
   excerpt: string;
+  /** The credit the source of this text asks for. Show it with the results. */
+  attribution: string | null;
   status: StatuteStatus;
   rulings: CourtRuling[];
 }
@@ -67,7 +69,44 @@ export interface SearchHit extends LawLink {
 export interface LawVersion {
   id: string;
   startDate: string;
+  /**
+   * False when `startDate` is only the day the text was copied, because the
+   * source gives no date. Never call that the day a law took effect.
+   */
+  startDateIsOfficial: boolean;
   endDate: string | null;
+}
+
+/** Where a text was copied from. */
+export interface LawSource {
+  name: string;
+  publisher: string;
+  isOfficial: boolean;
+  url: string;
+  attribution: string | null;
+  copiedOn: string | null;
+  currencyNote: string | null;
+}
+
+export interface CurrentText extends LawVersion {
+  status: StatuteStatus;
+  text: string;
+  isCurrent: boolean;
+  /** The newest copy of the code no longer has this law. That is not proof of a repeal. */
+  droppedFromSource: boolean;
+  source: LawSource | null;
+}
+
+/** What we hold of one body of law in one place. */
+export interface CoverageItem {
+  code: string;
+  place: string;
+  body: "constitution" | "statutes" | "regulations";
+  status: "complete" | "partial" | "missing";
+  loadedSections: number;
+  knownGaps: string | null;
+  officialUrl: string | null;
+  asOf: string | null;
 }
 
 export interface Law extends LawLink {
@@ -75,7 +114,7 @@ export interface Law extends LawLink {
   /** The titles and chapters above this one, outermost first. */
   ancestors: LawLink[];
   /** Null for a title or chapter, which holds laws but has no text itself. */
-  version: (LawVersion & { status: StatuteStatus; text: string; isCurrent: boolean }) | null;
+  version: CurrentText | null;
   summary: { text: string; gradeLevel: number | null } | null;
   sourceUrl: string | null;
   rulings: CourtRuling[];
@@ -100,6 +139,7 @@ export interface SearchRequest {
 export interface LawExplainerApiClient {
   search(request: SearchRequest): Promise<Page<SearchHit>>;
   getJurisdictions(): Promise<Jurisdiction[]>;
+  getCoverage(): Promise<CoverageItem[]>;
   /** Null when there is no such law or version. Throws when the API fails. */
   getLaw(id: string, versionId?: string): Promise<Law | null>;
   /** Newest first. */

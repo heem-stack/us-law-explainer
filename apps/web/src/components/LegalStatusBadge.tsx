@@ -13,7 +13,15 @@ const PILL =
  * Hard rule (docs/design-system.md §2.3, §5.2): never inside the disparity
  * panel, never sharing its colors, never merged with it into one score.
  */
-export function LegalStatusBadge({ status, rulings }: { status: StatuteStatus; rulings: CourtRuling[] }) {
+export function LegalStatusBadge({
+  status,
+  rulings,
+  droppedFromSource,
+}: {
+  status: StatuteStatus;
+  rulings: CourtRuling[];
+  droppedFromSource: boolean;
+}) {
   const strikeDown = strikeDownIn(rulings);
   if (strikeDown) {
     return (
@@ -25,6 +33,15 @@ export function LegalStatusBadge({ status, rulings }: { status: StatuteStatus; r
             {strikeDown.caseName} ({yearOf(strikeDown.decisionDate)})
           </a>
         </span>
+      </span>
+    );
+  }
+  if (droppedFromSource) {
+    // It may have been repealed, moved or renumbered. We don't know which.
+    return (
+      <span className={`${PILL} border-status-repealed-border bg-status-repealed-bg text-status-repealed-text`}>
+        <SlashIcon className="h-3.5 w-3.5 shrink-0" />
+        No longer in the latest copy of this code
       </span>
     );
   }

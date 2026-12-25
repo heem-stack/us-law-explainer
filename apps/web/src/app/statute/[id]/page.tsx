@@ -12,8 +12,8 @@ import { Pager } from "@/components/Pager";
 import { PlainLanguagePanel } from "@/components/PlainLanguagePanel";
 import { StatuteTextPanel } from "@/components/StatuteTextPanel";
 import { apiClient } from "@/lib/api/client";
-import type { Law, LawVersion, RelatedLaw } from "@/lib/api/types";
-import { formatDate } from "@/lib/format";
+import type { CurrentText, Law, LawVersion, RelatedLaw } from "@/lib/api/types";
+import { describeStart, formatDate, shortCitation } from "@/lib/format";
 import { pageParam, param, type SearchParams } from "@/lib/params";
 
 const LINK = "font-medium text-accent-600 underline underline-offset-2";
@@ -56,7 +56,9 @@ export default async function LawPage(props: Props) {
 
       {version && !version.isCurrent && (
         <p className="mb-6 rounded-md border border-border-strong bg-surface-2 p-4 text-ink-900">
-          You are reading an earlier version of this law.{" "}
+          {new Date(version.startDate) > new Date()
+            ? "You are reading a version of this law that has not taken effect yet."
+            : "You are reading an earlier version of this law."}{" "}
           <Link href={`/statute/${law.id}`} className={LINK}>
             Go to the current version
           </Link>
@@ -72,7 +74,7 @@ export default async function LawPage(props: Props) {
           </h1>
           <p className="mt-1 text-[14px] text-ink-500">
             {law.jurisdiction.name}
-            {version && ` · Version dated ${formatDate(version.startDate)}`}
+            {version && ` · ${describeStart(version)}`}
             {law.sourceUrl && (
               <>
                 {" · "}
@@ -85,7 +87,11 @@ export default async function LawPage(props: Props) {
         </div>
         {version && (
           <div className="shrink-0 lg:max-w-xs lg:pt-1">
-            <LegalStatusBadge status={version.status} rulings={law.rulings} />
+            <LegalStatusBadge
+              status={version.status}
+              rulings={law.rulings}
+              droppedFromSource={version.droppedFromSource}
+            />
           </div>
         )}
       </div>
@@ -102,6 +108,7 @@ export default async function LawPage(props: Props) {
               startFolded={law.summary !== null && version.text.length > FOLD_ABOVE_CHARS}
             />
           </div>
+          {version.source && <TextSource source={version.source} hasLink={law.sourceUrl !== null} />}
           <div className="mt-6">
             <CourtRulings rulings={law.rulings} />
           </div>
@@ -154,17 +161,37 @@ function Breadcrumb({ law }: { law: Law }) {
           <li key={a.id}>
             <span aria-hidden="true">› </span>
             <Link href={`/statute/${a.id}`} className={LINK}>
-              {a.citation}
+              {shortCitation(a.citation)}
               {a.heading && `: ${a.heading}`}
             </Link>
           </li>
         ))}
         <li aria-current="page">
           <span aria-hidden="true">› </span>
-          {law.citation}
+          {shortCitation(law.citation)}
         </li>
       </ol>
     </nav>
+  );
+}
+
+/** Where the text came from, with the credit its license asks for. */
+function TextSource({ source, hasLink }: { source: NonNullable<CurrentText["source"]>; hasLink: boolean }) {
+  return (
+    <section aria-labelledby="source-heading" className="mt-3 text-[14px] text-ink-700">
+      <h2 id="source-heading" className="font-semibold text-ink-900">
+        Where this text comes from
+      </h2>
+      <p className="mt-1 max-w-[80ch] break-words">
+        {source.name}, {source.publisher}.{" "}
+        {source.isOfficial
+          ? "This is an official source."
+          : `This is not an official copy.${hasLink ? " Check it against the source linked above." : ""}`}
+        {source.copiedOn && ` Copied ${formatDate(source.copiedOn)}.`}
+        {source.currencyNote && ` The publisher's note on dates: ${source.currencyNote}`}
+      </p>
+      {source.attribution && <p className="mt-1 max-w-[80ch] break-words">Credit: {source.attribution}</p>}
+    </section>
   );
 }
 
@@ -198,9 +225,14 @@ function Versions({ lawId, shownId, versions }: { lawId: string; shownId?: strin
       </h2>
       <ul className="mt-3 space-y-2 text-ink-700">
         {versions.map((v) => {
+          const start = v.startDateIsOfficial ? formatDate(v.startDate) : `As of ${formatDate(v.startDate)}`;
           const label = v.endDate
-            ? `${formatDate(v.startDate)} to ${formatDate(v.endDate)}`
-            : `${formatDate(v.startDate)} to now`;
+            ? `${start} to ${formatDate(v.endDate)}`
+            : new Date(v.startDate) > new Date()
+              ? `Starting ${start}`
+              : v.startDateIsOfficial
+                ? `${start} to now`
+                : start;
           return (
             <li key={v.id}>
               {v.id === shownId ? (

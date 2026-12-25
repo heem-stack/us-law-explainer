@@ -28,7 +28,7 @@
         <button type="submit" class="approve">Send for review</button>
         {% if can_draft %}<button type="submit" formaction="/review/missing-summaries/{{ statute.id }}/draft">Draft with AI</button>{% endif %}
       </div>
-      {% if can_draft %}<p class="caveat">Drafting can take up to a minute. It uses only the statute text shown here, and the draft replaces anything typed above.</p>{% endif %}
+      {% if can_draft %}<p class="caveat">Drafting can take several minutes. It uses only the statute text shown here, and the draft replaces anything typed above.</p>{% endif %}
     </form>
     {% endif %}
   </div>

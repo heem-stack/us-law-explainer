@@ -3,7 +3,7 @@ name = "law-engine"
 version = "0.1.0"
 description = "Full-corpus ingestion engine: loads, verifies and measures coverage of US primary law."
 requires-python = ">=3.11"
-dependencies = ["lxml>=5.0", "httpx>=0.27", "psycopg[binary]>=3.2"]
+dependencies = ["lxml>=5.0", "httpx>=0.27", "psycopg[binary]>=3.2", "striprtf>=0.0.26"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]

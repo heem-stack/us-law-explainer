@@ -208,7 +208,7 @@ CREATE TABLE citation_edge (
 This is the most important engineering investment in the MVP, because it's what prevents the platform from shipping an unverified, legally risky claim.
 
 ### 6.1 Plain-language pipeline
-1. LLM (Claude API) drafts a summary from `statute_version.raw_text`.
+1. A free, open LLM that we run ourselves drafts a summary from `statute_version.raw_text`.
 2. Automated Flesch-Kincaid scoring; drafts outside grade 4–6 band are flagged for rewrite, not auto-rejected (score gates the review queue, doesn't replace it).
 3. Human editor reviews, edits, approves → `human_reviewed = true` → published.
 4. **No draft is ever shown to end users before step 3 completes.**

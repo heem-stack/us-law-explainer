@@ -30,6 +30,7 @@ from app.db import get_db
 from app.models import CodeNode, PlainLanguageSummary, StatuteVersion
 from app.schemas import SummaryText
 from app.services.flesch_kincaid import flesch_kincaid_grade, in_target_band
+from app.services.summary_check import compare
 from app.web import error_messages, templates
 
 router = APIRouter(prefix="/review/plain-language", tags=["plain-language-review"])
@@ -85,6 +86,7 @@ def _detail_page(
     statute = db.get(StatuteVersion, summary.statute_version_id)
     text = summary.summary_text if typed_text is None else typed_text
     grade = flesch_kincaid_grade(text)
+    added, left_out = compare(text, statute.raw_text)
     return templates.TemplateResponse(
         request,
         "plain_language_detail.html",
@@ -96,6 +98,8 @@ def _detail_page(
             "code_node": db.get(CodeNode, statute.code_node_id),
             "live_grade": grade,
             "in_band": in_target_band(grade),
+            "numbers_added": added,
+            "numbers_left_out": left_out[:20],
             "errors": errors,
         },
         status_code=status_code,

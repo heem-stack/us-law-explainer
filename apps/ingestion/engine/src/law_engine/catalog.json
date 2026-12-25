@@ -14,61 +14,76 @@
    "code": "AL",
    "name": "Alabama",
    "kind": "state",
-   "statutes_url": "https://alison.legislature.state.al.us/code-of-alabama"
+   "statutes_url": "https://alison.legislature.state.al.us/code-of-alabama",
+   "constitution_url": "https://alison.legislature.state.al.us/",
+   "constitution_gaps": "The state's site refuses automated readers, so we link to it instead."
   },
   {
    "code": "AK",
    "name": "Alaska",
    "kind": "state",
-   "statutes_url": "https://www.akleg.gov/basis/statutes.asp"
+   "statutes_url": "https://www.akleg.gov/basis/statutes.asp",
+   "constitution_url": "https://akleg.gov/docs/pdf/Alaska_Constitution.pdf"
   },
   {
    "code": "AZ",
    "name": "Arizona",
    "kind": "state",
-   "statutes_url": "https://www.azleg.gov/arstitle/"
+   "statutes_url": "https://www.azleg.gov/arstitle/",
+   "constitution_url": "https://www.azleg.gov/constitution/"
   },
   {
    "code": "AR",
    "name": "Arkansas",
    "kind": "state",
-   "statutes_url": "https://arkleg.state.ar.us/"
+   "statutes_url": "https://arkleg.state.ar.us/",
+   "constitution_url": "https://digitalheritage.arkansas.gov/constitutions/2",
+   "constitution_gaps": "The state's site could not be read automatically when we last tried, so we link to it instead."
   },
   {
    "code": "CA",
    "name": "California",
    "kind": "state",
-   "statutes_url": "https://downloads.leginfo.legislature.ca.gov/pubinfo_2025.zip"
+   "statutes_url": "https://downloads.leginfo.legislature.ca.gov/pubinfo_2025.zip",
+   "constitution_url": "https://leginfo.legislature.ca.gov/faces/codesTOCSelected.xhtml?tocCode=CONS"
   },
   {
    "code": "CO",
    "name": "Colorado",
    "kind": "state",
-   "statutes_url": "https://olls.info/crs/crs2026-htm.zip"
+   "statutes_url": "https://olls.info/crs/crs2026-htm.zip",
+   "constitution_url": "https://leg.colorado.gov/colorado-constitution",
+   "constitution_gaps": "Not loaded yet."
   },
   {
    "code": "CT",
    "name": "Connecticut",
    "kind": "state",
-   "statutes_url": "https://www.cga.ct.gov/current/pub/titles.htm"
+   "statutes_url": "https://www.cga.ct.gov/current/pub/titles.htm",
+   "constitution_url": "https://www.cga.ct.gov/asp/Content/constitutions/Constitution_State_CT.pdf",
+   "constitution_gaps": "This is the text that the state's revisors publish with every amendment worked in. They print the 1965 text and each amendment separately as the official version.",
+   "constitution_whole": true
   },
   {
    "code": "DE",
    "name": "Delaware",
    "kind": "state",
-   "statutes_url": "https://delcode.delaware.gov/"
+   "statutes_url": "https://delcode.delaware.gov/",
+   "constitution_url": "https://delcode.delaware.gov/constitution/index.html"
   },
   {
    "code": "DC",
    "name": "District of Columbia",
    "kind": "district",
-   "statutes_url": "https://github.com/DCCouncil/law-xml-codified"
+   "statutes_url": "https://github.com/DCCouncil/law-xml-codified",
+   "constitution_gaps": "The District has no constitution of its own in force; the Home Rule Act, in the D.C. Code, does that work."
   },
   {
    "code": "FL",
    "name": "Florida",
    "kind": "state",
-   "statutes_url": "https://www.leg.state.fl.us/statutes/"
+   "statutes_url": "https://www.leg.state.fl.us/statutes/",
+   "constitution_url": "https://www.flsenate.gov/Laws/Constitution"
   },
   {
    "code": "GA",
@@ -76,7 +91,9 @@
    "kind": "state",
    "statutes_url": "https://gov.georgia.gov/",
    "statutes_gaps": "2026 acts not yet in effect are left out.",
-   "statutes_whole": true
+   "statutes_whole": true,
+   "constitution_url": "https://sos.ga.gov/sites/default/files/2023-08/Georgia%20Constitution%20-%20Electronic%20Version%20-%20January%2C%202023.pdf",
+   "constitution_gaps": "The state's site refuses automated readers, so we link to it instead."
   },
   {
    "code": "HI",
@@ -84,7 +101,9 @@
    "kind": "state",
    "statutes_url": "https://data.capitol.hawaii.gov/hrscurrent/",
    "statutes_gaps": "Title and chapter names are not available from the source.",
-   "statutes_whole": true
+   "statutes_whole": true,
+   "constitution_url": "https://lrb.hawaii.gov/constitution",
+   "constitution_gaps": "The state's site refuses automated readers, so we link to it instead."
   },
   {
    "code": "ID",
@@ -92,13 +111,16 @@
    "kind": "state",
    "statutes_url": "https://legislature.idaho.gov/statutesrules/idstat/",
    "statutes_gaps": "248 sections with conflicting, conditional or table versions are held back.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://legislature.idaho.gov/statutesrules/idconst/"
   },
   {
    "code": "IL",
    "name": "Illinois",
    "kind": "state",
-   "statutes_url": "https://www.ilga.gov/ftp/ILCS/"
+   "statutes_url": "https://www.ilga.gov/ftp/ILCS/",
+   "constitution_url": "https://www.ilga.gov/commission/lrb/conmain.htm",
+   "constitution_gaps": "The state's site could not be read automatically when we last tried, so we link to it instead."
   },
   {
    "code": "IN",
@@ -106,7 +128,8 @@
    "kind": "state",
    "statutes_url": "https://iga.in.gov/laws/2026/ic/titles/1",
    "statutes_gaps": "43 pairs of conflicting double versions are held back.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://iga.in.gov/publications/indiana_constitution/Constitution%20(as%20amended%202024).pdf"
   },
   {
    "code": "IA",
@@ -114,7 +137,8 @@
    "kind": "state",
    "statutes_url": "https://www.legis.iowa.gov/law/iowaCode?year=2026",
    "statutes_gaps": "2 sections with numbering or table conflicts are held back.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://www.legis.iowa.gov/law/statutory/constitution"
   },
   {
    "code": "KS",
@@ -122,7 +146,8 @@
    "kind": "state",
    "statutes_url": "https://www.kslegislature.gov/b2025_26/laws/",
    "statutes_gaps": "Sections with conflicting versions, and 37 malformed or grouped records, are held back.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://sos.ks.gov/Pubs/Publications/Kansas-Constitution.pdf"
   },
   {
    "code": "KY",
@@ -130,7 +155,8 @@
    "kind": "state",
    "statutes_url": "https://apps.legislature.ky.gov/law/statutes/",
    "statutes_gaps": "Sections with conflicting, conditional, table or image versions are held back.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://apps.legislature.ky.gov/law/constitution"
   },
   {
    "code": "LA",
@@ -138,7 +164,8 @@
    "kind": "state",
    "statutes_url": "https://legis.la.gov/legis/LawSearch.aspx",
    "statutes_gaps": "10 sections empty at the source and sections with unresolved versions are held back.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://senate.la.gov/Documents/LAConstitution.pdf"
   },
   {
    "code": "ME",
@@ -146,13 +173,15 @@
    "kind": "state",
    "statutes_url": "https://legislature.maine.gov/statutes/",
    "statutes_gaps": "Sections with conflicting versions are held back.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://legislature.maine.gov/ros/LawsOfMaine/Content/documents/2024%20Constitution%20of%20Maine.pdf"
   },
   {
    "code": "MD",
    "name": "Maryland",
    "kind": "state",
-   "statutes_url": "https://mgaleg.maryland.gov/mgawebsite/Laws/Statutes"
+   "statutes_url": "https://mgaleg.maryland.gov/mgawebsite/Laws/Statutes",
+   "constitution_url": "https://mgaleg.maryland.gov/mgawebsite/Laws/Statutes"
   },
   {
    "code": "MA",
@@ -160,37 +189,46 @@
    "kind": "state",
    "statutes_url": "https://malegislature.gov/Laws/GeneralLaws",
    "statutes_gaps": "3 sections the state's data service does not return are missing.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://malegislature.gov/Laws/Constitution"
   },
   {
    "code": "MI",
    "name": "Michigan",
    "kind": "state",
-   "statutes_url": "https://legislature.mi.gov/documents/mcl/"
+   "statutes_url": "https://legislature.mi.gov/documents/mcl/",
+   "constitution_url": "https://www.legislature.mi.gov/documents/publications/constitution.pdf"
   },
   {
    "code": "MN",
    "name": "Minnesota",
    "kind": "state",
-   "statutes_url": "https://www.revisor.mn.gov/statutes/"
+   "statutes_url": "https://www.revisor.mn.gov/statutes/",
+   "constitution_url": "https://www.revisor.mn.gov/constitution/"
   },
   {
    "code": "MS",
    "name": "Mississippi",
    "kind": "state",
-   "statutes_url": "https://billstatus.ls.state.ms.us/"
+   "statutes_url": "https://billstatus.ls.state.ms.us/",
+   "constitution_url": "https://www.sos.ms.gov/sites/default/files/publications/Mississippi_Constitution.pdf",
+   "constitution_gaps": "Article 16 (medical marijuana) is left out because the Mississippi Supreme Court held it void in 2021.",
+   "constitution_whole": true
   },
   {
    "code": "MO",
    "name": "Missouri",
    "kind": "state",
-   "statutes_url": "https://revisor.mo.gov/main/Home.aspx"
+   "statutes_url": "https://revisor.mo.gov/main/Home.aspx",
+   "constitution_url": "https://revisor.mo.gov/main/Home.aspx?constit=y",
+   "constitution_gaps": "The state's site asks automated readers to stay away, so we link to it instead."
   },
   {
    "code": "MT",
    "name": "Montana",
    "kind": "state",
-   "statutes_url": "https://mca.legmt.gov/bills/mca/index.html"
+   "statutes_url": "https://mca.legmt.gov/bills/mca/index.html",
+   "constitution_url": "https://mca.legmt.gov/bills/mca/title_0000/chapters_index.html"
   },
   {
    "code": "NE",
@@ -198,13 +236,15 @@
    "kind": "state",
    "statutes_url": "https://nebraskalegislature.gov/laws/laws.php",
    "statutes_gaps": "Versions that take effect in the future are held back.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://nebraskalegislature.gov/laws/browse-constitution.php"
   },
   {
    "code": "NV",
    "name": "Nevada",
    "kind": "state",
-   "statutes_url": "https://www.leg.state.nv.us/nrs/"
+   "statutes_url": "https://www.leg.state.nv.us/nrs/",
+   "constitution_url": "https://www.leg.state.nv.us/const/nvconst.html"
   },
   {
    "code": "NH",
@@ -212,13 +252,16 @@
    "kind": "state",
    "statutes_url": "https://gc.nh.gov/rsa/html/",
    "statutes_gaps": "Sections with unresolved versions are held back.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://www.nh.gov/glance/constitution.htm",
+   "constitution_gaps": "The state's site refuses automated readers, so we link to it instead."
   },
   {
    "code": "NJ",
    "name": "New Jersey",
    "kind": "state",
-   "statutes_url": "https://pub.njleg.gov/statutes/"
+   "statutes_url": "https://pub.njleg.gov/statutes/",
+   "constitution_url": "https://njleg.state.nj.us/constitution"
   },
   {
    "code": "NM",
@@ -226,25 +269,30 @@
    "kind": "state",
    "statutes_url": "https://nmonesource.com/nmos/nmsa/en/nav_date.do",
    "statutes_gaps": "Sections with conflicting versions are held back.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://www.sos.nm.gov/wp-content/uploads/2025/01/NM_Constitution_-2025-for-SOS.pdf"
   },
   {
    "code": "NY",
    "name": "New York",
    "kind": "state",
-   "statutes_url": "https://legislation.nysenate.gov/api/3/laws"
+   "statutes_url": "https://legislation.nysenate.gov/api/3/laws",
+   "constitution_url": "https://www.nysenate.gov/legislation/laws/CNS",
+   "constitution_gaps": "The state's site refuses automated readers, so we link to it instead."
   },
   {
    "code": "NC",
    "name": "North Carolina",
    "kind": "state",
-   "statutes_url": "https://www.ncleg.gov/Laws/GeneralStatutesTOC"
+   "statutes_url": "https://www.ncleg.gov/Laws/GeneralStatutesTOC",
+   "constitution_url": "https://www.ncleg.gov/EnactedLegislation/Constitution/NCConstitution.html"
   },
   {
    "code": "ND",
    "name": "North Dakota",
    "kind": "state",
-   "statutes_url": "https://ndlegis.gov/general-information/north-dakota-century-code"
+   "statutes_url": "https://ndlegis.gov/general-information/north-dakota-century-code",
+   "constitution_url": "https://ndlegis.gov/constitution"
   },
   {
    "code": "OH",
@@ -252,7 +300,8 @@
    "kind": "state",
    "statutes_url": "https://codes.ohio.gov/ohio-revised-code",
    "statutes_gaps": "6 sections needing veto or image review are held back.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://codes.ohio.gov/ohio-constitution"
   },
   {
    "code": "OK",
@@ -260,7 +309,8 @@
    "kind": "state",
    "statutes_url": "https://www.oklegislature.gov/osStatuesTitle.aspx",
    "statutes_gaps": "Sections printed in more than one version are held back.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://www.oklegislature.gov/OK_Statutes/CompleteTitles/AllOKConstitutionArticles.rtf"
   },
   {
    "code": "OR",
@@ -268,7 +318,8 @@
    "kind": "state",
    "statutes_url": "https://www.oregonlegislature.gov/bills_laws/Pages/ORS.aspx",
    "statutes_gaps": "2025 special-session and 2026 regular-session changes are not included, and 673 records with parallel versions are held back.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://www.oregonlegislature.gov/bills_laws/Pages/OrConst.aspx"
   },
   {
    "code": "PA",
@@ -276,7 +327,8 @@
    "kind": "state",
    "statutes_url": "https://www.palegis.us/statutes/consolidated",
    "statutes_gaps": "Pennsylvania's unconsolidated statutes, a large part of its law, are not included.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://www.legis.state.pa.us/WU01/LI/LI/CT/HTM/00/00.001..HTM"
   },
   {
    "code": "RI",
@@ -284,13 +336,15 @@
    "kind": "state",
    "statutes_url": "https://webserver.rilegislature.gov/Statutes/",
    "statutes_gaps": "Sections with conflicting versions are held back.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://www.rilegislature.gov/riconstitution/Constitution/ConstFull.aspx"
   },
   {
    "code": "SC",
    "name": "South Carolina",
    "kind": "state",
-   "statutes_url": "https://www.scstatehouse.gov/code/statmast.php"
+   "statutes_url": "https://www.scstatehouse.gov/code/statmast.php",
+   "constitution_url": "https://www.scstatehouse.gov/scconstitution/scconst.php"
   },
   {
    "code": "SD",
@@ -298,19 +352,23 @@
    "kind": "state",
    "statutes_url": "https://sdlegislature.gov/Statutes",
    "statutes_gaps": "61 sections with no usable text and sections with conflicting versions are held back. South Dakota's section headings are not included.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://sdlegislature.gov/Constitution"
   },
   {
    "code": "TN",
    "name": "Tennessee",
    "kind": "state",
-   "statutes_url": "https://sos.tn.gov/"
+   "statutes_url": "https://sos.tn.gov/",
+   "constitution_url": "https://sos.tn.gov/node/1487",
+   "constitution_gaps": "The state's site refuses automated readers, so we link to it instead."
   },
   {
    "code": "TX",
    "name": "Texas",
    "kind": "state",
-   "statutes_url": "https://statutes.capitol.texas.gov/Download.aspx"
+   "statutes_url": "https://statutes.capitol.texas.gov/Download.aspx",
+   "constitution_url": "https://tcss.legis.texas.gov/resources/CN/htm/CN.1.htm"
   },
   {
    "code": "UT",
@@ -318,7 +376,8 @@
    "kind": "state",
    "statutes_url": "https://le.utah.gov/xcode/code.html",
    "statutes_gaps": "Sections with parallel or contingent versions, images or unreadable symbols are held back.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://le.utah.gov/xcode/constitution.html"
   },
   {
    "code": "VT",
@@ -326,31 +385,38 @@
    "kind": "state",
    "statutes_url": "https://legislature.vermont.gov/statutes/",
    "statutes_gaps": "Appendix titles (executive orders and municipal charters) are not included.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://legislature.vermont.gov/statutes/constitution-of-the-state-of-vermont"
   },
   {
    "code": "VA",
    "name": "Virginia",
    "kind": "state",
-   "statutes_url": "https://law.lis.virginia.gov/law-library"
+   "statutes_url": "https://law.lis.virginia.gov/law-library",
+   "constitution_url": "https://law.lis.virginia.gov/constitution/",
+   "constitution_gaps": "The state's site could not be read automatically when we last tried, so we link to it instead."
   },
   {
    "code": "WA",
    "name": "Washington",
    "kind": "state",
-   "statutes_url": "https://lawfilesext.leg.wa.gov/law/RCW/"
+   "statutes_url": "https://lawfilesext.leg.wa.gov/law/RCW/",
+   "constitution_url": "https://leg.wa.gov/media/o3fg0ey1/washington-state-constitution.pdf"
   },
   {
    "code": "WV",
    "name": "West Virginia",
    "kind": "state",
-   "statutes_url": "https://code.wvlegislature.gov/"
+   "statutes_url": "https://code.wvlegislature.gov/",
+   "constitution_url": "https://home.wvlegislature.gov/constitution-of-west-virginia/"
   },
   {
    "code": "WI",
    "name": "Wisconsin",
    "kind": "state",
-   "statutes_url": "https://docs.legis.wisconsin.gov/statutes/statutes"
+   "statutes_url": "https://docs.legis.wisconsin.gov/statutes/statutes",
+   "constitution_url": "https://docs.legis.wisconsin.gov/constitution/wi",
+   "constitution_gaps": "The state's site could not be read automatically when we last tried, so we link to it instead."
   },
   {
    "code": "WY",
@@ -358,7 +424,8 @@
    "kind": "state",
    "statutes_url": "https://wyoleg.gov/stateStatutes/StatutesDownload",
    "statutes_gaps": "Complex tables, conflicting extractions and unverified conditional provisions are held back.",
-   "statutes_whole": false
+   "statutes_whole": false,
+   "constitution_url": "https://wyoleg.gov/statutes/compress/title97.pdf"
   },
   {
    "code": "AS",

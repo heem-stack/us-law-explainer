@@ -3,9 +3,8 @@ how often that law is in the first results and how long each search took.
 
     API_DATABASE_URL=... python scripts/check_search.py
 
-Needs the full set of laws loaded. The citations were picked by hand. The
-search has been tuned on these questions, so expect new ones to do worse; add
-one whenever a search disappoints someone."""
+Needs the full set of laws loaded and `build_meaning.py` run. The citations were
+picked by hand. Add a question whenever a search disappoints someone."""
 
 import re
 import sys
@@ -113,11 +112,97 @@ QUESTIONS = [
     ("military draft registration", r"50 U\.S\.C\. § 380"),
 ]
 
+# Written in the words people use, before seeing any result, and never used to
+# add synonyms. The meaning weight was chosen on the first 40; the last 40 were
+# held back to check it.
+EVERYDAY = [
+    ("my landlord won't give me back my deposit in Texas", r"Prop\. Code § 92\.10[3-9]"),
+    ("landlord changed the locks on me in Florida", r"§ 83\.67"),
+    ("no heat in my apartment New York", r"(Real Prop\. Law § 235-B|Mult\. Dwell\. Law § 79|Mult\. Resid)"),
+    ("my boss hasn't paid me in Colorado", r"§ 8-4-1\d\d"),
+    ("can I get fired for being pregnant", r"(42 U\.S\.C\. § 2000e|42 U\.S\.C\. § 2000gg)"),
+    ("how long can they hold me in jail before seeing a judge in California", r"Penal Code § (825|859b|849|821|822)"),
+    ("my ex won't let me see my kids in Texas", r"Fam\. Code § (153\.|157\.)"),
+    ("can my ex move out of state with our child in Florida", r"§ 61\.13001"),
+    ("what happens if I don't pay child support in Georgia", r"§ (19-6-28|19-11-|19-6-)"),
+    ("neighbor's tree fell on my house or branches over my fence in California", r"Civ\. Code § (833|834|3346|3479|841)"),
+    ("caught with cocaine in Texas", r"Health & Safety Code § 481\.1(15|12|02)"),
+    ("someone stole my package off the porch Texas", r"Penal Code § 31\.(03|20)"),
+    ("got in a bar fight Pennsylvania", r"18 Pa\. C\.S\. § (2701|2702|5503)"),
+    ("threatened me with a gun in Arizona", r"§ 13-120[24]|§ 13-1203"),
+    ("my husband hits me Ohio", r"§ (2919\.2[567]|3113\.31)"),
+    ("how do I evict a tenant in Georgia", r"§ 44-7-5\d"),
+    ("break my lease because I'm in the military", r"50 U\.S\.C\. § 3955"),
+    ("how much can they take out of my paycheck for debt", r"15 U\.S\.C\. § 167[1-7]"),
+    ("credit report has mistakes", r"15 U\.S\.C\. § 1681"),
+    ("car I bought keeps breaking down California", r"Civ\. Code § 179[0-9]"),
+    ("contractor took my money and never finished the job California", r"Bus\. & Prof\. Code § 7\d\d\d"),
+    ("who gets the house in a divorce Florida", r"§ 61\.075"),
+    ("alimony Tennessee", r"§ 36-5-1(21|0\d)"),
+    ("get my record cleared Pennsylvania", r"18 Pa\. C\.S\. § 91\d\d"),
+    ("can a 16 year old work nights in New York", r"Lab\. Law § 1(4[23]|3[0-4]|7\d)"),
+    ("lunch break rules California", r"Lab\. Code § (512|226\.7)"),
+    ("drive without insurance Michigan", r"§ 500\.31(01|02)"),
+    ("license suspended and still driving Ohio", r"§ 4510\.\d+"),
+    ("my kid keeps skipping school Texas", r"(Educ\. Code § 25\.09\d|Educ\. Code § 25\.08|Fam\. Code § 65\.)"),
+    ("teacher hit my child Oklahoma", r"(70, § (13-116|6-114|24-100)|21, § 844)"),
+    ("make a will Illinois", r"755 ILCS 5/4-"),
+    ("do I have to go to jury duty Texas", r"Gov't Code § 62\.\d+"),
+    ("posting nude photos of an ex Illinois", r"720 ILCS 5/11-23\.5"),
+    ("sell homemade food from my kitchen Texas", r"Health & Safety Code § 437\."),
+    ("found an abandoned car on my property Oregon", r"§ (819\.\d+|98\.8\d\d)"),
+    ("boss made me work off the clock", r"29 U\.S\.C\. § (206|207|211|215|216|203)"),
+    ("disabled and employer won't accommodate me", r"42 U\.S\.C\. § 1211[1-7]"),
+    ("denied housing because I have kids", r"42 U\.S\.C\. § 360[2-7]"),
+    ("sue someone small claims Washington", r"§ 12\.40\."),
+    ("police took my cash", r"(18 U\.S\.C\. § 98[1-5]|amend\. (IV|V|XIV)$|21 U\.S\.C\. § 881)"),
+    ("can my landlord raise the rent whenever he wants in California", r"Civ\. Code § (1947\.12|827|1946\.2)"),
+    ("roaches and mold in my rental Virginia", r"§ 55\.1-12(20|15|34|44|43)"),
+    ("how much notice do I give before moving out in Illinois", r"735 ILCS 5/9-20[57]"),
+    ("roommate won't leave my house in Arizona", r"§ (33-13\d\d|12-117\d|33-3\d\d)"),
+    ("fired for reporting my company", r"(18 U\.S\.C\. § 1514A|29 U\.S\.C\. § (660|215)|15 U\.S\.C\. § 78u-6|5 U\.S\.C\. § 2302|31 U\.S\.C\. § 3730|12 U\.S\.C\. § 5567|49 U\.S\.C\. § (42121|31105|60129|20109|30171)|41 U\.S\.C\. § 4712)"),
+    ("do I get unemployment if I quit in Texas", r"Lab\. Code § 207\.\d+"),
+    ("grandparents visitation Michigan", r"§ 722\.27b"),
+    ("how do I get full custody in Georgia", r"§ 19-9-[1-9]\d*"),
+    ("leaving a kid alone in a car Florida", r"§ 316\.6135"),
+    ("pulled over drunk in Wisconsin", r"§ (346\.6[35]|343\.30[57])"),
+    ("breaking into a house California", r"Penal Code § (459|460|461|602\.5)"),
+    ("someone used my credit card without permission", r"15 U\.S\.C\. § 1643|18 U\.S\.C\. § 1029"),
+    ("writing on a wall with spray paint Illinois", r"720 ILCS 5/21-1"),
+    ("caught with someone else's prescription pills Florida", r"§ 893\.13|§ 499\.03"),
+    ("can I shoot someone breaking into my home in Colorado", r"§ 18-1-70[4-6]"),
+    ("my dog bit someone in Ohio", r"§ 955\.\d+"),
+    ("neighbor plays loud music all night Texas", r"Penal Code § 42\.01$"),
+    ("how old to buy a gun in Florida", r"§ 790\.(065|17|18)"),
+    ("get out of jail on bail New York", r"Crim\. Proc\. Law § 5[0-6]\d\.\d+"),
+    ("make my ex pay for college New Jersey", r"§ 2A:34-23"),
+    ("elderly parent being scammed by caregiver California", r"Welf\. & Inst\. Code § 15(610|657|600|630)|Penal Code § 368"),
+    ("used car dealer lied to me Texas", r"(Bus\. & Com\. Code § 17\.4[4-9]|Bus\. & Com\. Code § 17\.50|Occ\. Code § 2301|Transp\. Code § 503)"),
+    ("airline lost my bag", r"14 C\.F\.R\. § 254\."),
+    ("hospital turned me away without treatment", r"42 U\.S\.C\. § 1395dd"),
+    ("get my medical records from the doctor", r"45 C\.F\.R\. § 164\.52[0-8]"),
+    ("student loan forgiveness for teachers", r"20 U\.S\.C\. § (1078-10|1087j|1087e)"),
+    ("bullying at school New Jersey", r"§ 18A:37-1[3-9]|§ 18A:37-[23]\d"),
+    ("lost my job and need to keep my health insurance", r"29 U\.S\.C\. § 116[1-8]|42 U\.S\.C\. § 300bb"),
+    ("parking in handicapped spot California", r"Veh\. Code § (2250[78]|22511|4461|42001\.)"),
+    ("leaving the scene of an accident New York", r"Veh\. & Traf\. Law § 60[0-5]"),
+    ("ran a red light Texas", r"Transp\. Code § (544\.00[4-8]|707\.)"),
+    ("putting up a fence between neighbors Vermont", r"24, § 38\d\d"),
+    ("collecting rainwater Colorado", r"§ 37-96\.5-10\d"),
+    ("dad never signed birth certificate paternity Texas", r"Fam\. Code § 160\.\d+"),
+    ("get rid of a tenant's stuff left behind Washington", r"§ 59\.18\.(310|312|595)"),
+    ("what happens to my debts when I die Florida", r"§ 733\.(70\d|71\d|707)"),
+    ("run a business from home license Nevada", r"§ 76\.1\d\d|§ 278\."),
+    ("can cops look through my phone", r"amend\. IV$|18 U\.S\.C\. § 270[1-3]"),
+    ("overstayed my visa", r"8 U\.S\.C\. § (1182|1202|1227|1184|1229)"),
+    ("bankruptcy will I lose my house", r"11 U\.S\.C\. § (522|1322|362|1325)"),
+]
 
-def main() -> None:
-    db = SessionLocal()
+
+def ask(db, name: str, questions: list[tuple[str, str]]) -> None:
     ranks, times = [], []
-    for question, answer in QUESTIONS:
+    print(f"\n{name}")
+    for question, answer in questions:
         start = time.perf_counter()
         results = hybrid_search(db, question, limit=10)
         times.append(time.perf_counter() - start)
@@ -126,9 +211,16 @@ def main() -> None:
         first = f"   (first: {results[0]['citation']} {(results[0]['heading'] or '')[:45]})" if rank != 1 and results else ""
         print(f"{rank or 'no':>3}  {times[-1]:5.2f}s  {question}{first}")
     times.sort()
-    print(f"\n{len(QUESTIONS)} questions. Right law first: {sum(r == 1 for r in ranks)}; in the first 3: "
+    print(f"\n{len(questions)} questions. Right law first: {sum(r == 1 for r in ranks)}; in the first 3: "
           f"{sum(bool(r) and r <= 3 for r in ranks)}; in the first 10: {sum(bool(r) for r in ranks)}.")
     print(f"Time: median {times[len(times) // 2]:.2f}s, slowest tenth over {times[int(len(times) * 0.9)]:.2f}s.")
+
+
+def main() -> None:
+    db = SessionLocal()
+    ask(db, "Questions the search was tuned on", QUESTIONS)
+    ask(db, "Everyday questions, first 40", EVERYDAY[:40])
+    ask(db, "Everyday questions, last 40", EVERYDAY[40:])
 
 
 if __name__ == "__main__":

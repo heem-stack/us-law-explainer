@@ -5,12 +5,12 @@ else runs several steps and merges their rankings: every word in the heading,
 in the heading or chapter names, all but one in the heading with the rest in
 the text, reviewed summaries, and words anywhere. Well-known federal laws come
 first when no state is chosen. Every step is an index lookup on `law_search`
-or `code_node`; nothing scans a table. `scripts/check_search.py` measures it.
+or `code_node`; none scans a table. `scripts/check_search.py` measures it.
 
-No step uses embeddings. The previous version ranked by vectors made from a
-SHA-256 of the query, which are noise: "zzzqqq" returned laws. The column is
-kept for a real model; until one fills it, a search that matches nothing
-returns nothing.
+The sections closest in meaning (`meaning.py`) then get half a vote, so laws
+that say it in other words are found too. When no words match, meaning answers
+alone only if the question has several real words: every text is close to
+something, and "zzzqqq" must return nothing.
 
 Enforcement per spec §8: any plain-language summary surfaced in a result must
 be human_reviewed = true, or omitted.
@@ -24,6 +24,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Session
 
 from app.models import CodeNode, Jurisdiction
+from app.services import meaning
 from app.services.query import Group, Plan, compile_tsquery, parse
 from app.services.statutes import get_reviewed_summaries_by_version_ids
 
@@ -36,6 +37,10 @@ RANK_LIMIT = 3000
 HEAD_LIMIT = 50000
 # How fast a step's vote fades with rank; small, so the first few count most.
 RANK_CONSTANT = 10
+# Words against meaning: a law needs both to rank high, or to lead in one.
+MEANING_WEIGHT = 0.5
+MEANING_RANK_CONSTANT = 60
+WORDS_FOR_MEANING_ALONE = 3
 # Without a chosen jurisdiction, near-identical state laws would fill the page.
 PER_JURISDICTION = 2
 
@@ -212,7 +217,25 @@ def _run(search: _Search, plan: Plan) -> list[uuid.UUID]:
     if looser and len(search.score) < MAX_RESULTS:
         # Far weaker evidence, so it only ever fills in behind the rest.
         search.words(0.001, _either(looser, excluded), everything)
-    return search.ordered()
+    by_words = search.ordered()
+    if not plan.question:
+        return by_words
+    if not by_words:
+        said = [word for group in plan.alternatives[0] for word in group.phrases[0]]
+        if len(meaning.real_words(said)) < WORDS_FOR_MEANING_ALONE:
+            return []
+    return _with_meaning(search.db, plan.question, search.jurisdiction_id, by_words)
+
+
+def _with_meaning(
+    db: Session, question: str, jurisdiction_id: uuid.UUID | None, by_words: list[uuid.UUID]
+) -> list[uuid.UUID]:
+    score: Counter[uuid.UUID] = Counter()
+    by_meaning = meaning.nearest(db, question, jurisdiction_id)
+    for weight, ranking in ((1.0, by_words), (MEANING_WEIGHT, by_meaning)):
+        for rank, version_id in enumerate(ranking, start=1):
+            score[version_id] += weight / (MEANING_RANK_CONSTANT + rank)
+    return sorted(score, key=lambda v: (-score[v], str(v)))[:MAX_RESULTS]
 
 
 def hybrid_search(

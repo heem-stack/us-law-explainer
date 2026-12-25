@@ -35,8 +35,8 @@ it must pass the original `Host` header through, or form posts will be refused.
 
 2. **Laws without a summary** (`/review/missing-summaries`) -- laws in force with
    no summary approved or waiting, searchable by the start of a citation or by
-   words in the heading. An editor writes the summary by hand or, when
-   `ANTHROPIC_API_KEY` is set, presses "Draft with AI"
+   words in the heading. An editor writes the summary by hand or, when a model
+   server is set up (see "Drafting with a free model"), presses "Draft with AI"
    (`app/services/llm_drafting.py`; statute text only, no outside knowledge).
    Both go to the review queue with `human_reviewed = false`.
 
@@ -79,6 +79,39 @@ Point `DATABASE_URL` in `.env` at the real shared Postgres instance (the one
 `apps/api`'s migrations create) to review real ingested data; `app/models.py`
 must never run migrations against it -- `Base.metadata.create_all()` is only
 ever called from `seed/seed_data.py` against a local sqlite file.
+
+## Drafting with a free model
+
+"Draft with AI" uses an open model that runs on a computer of ours, so it costs
+nothing per summary and no paid service is involved. With [Ollama](https://ollama.com):
+
+```bash
+OLLAMA_CONTEXT_LENGTH=16384 ollama serve
+ollama pull gemma4:12b
+```
+
+then in `.env`:
+
+```
+DRAFT_MODEL_URL=http://localhost:11434/v1
+DRAFT_MODEL=gemma4:12b
+```
+
+llama.cpp's `llama-server` and LM Studio work the same way with their own
+address. The context length matters: with a smaller one Ollama drops the start of
+a long law without saying so. The tool compares how much the server says it read
+with the length of the law, and refuses the draft if part was dropped.
+
+We recommend Gemma 4 12B (Apache-2.0, about 7 GB to download, wants a computer
+with 16 GB of memory). On 12 real laws, graded by hand against the full text in
+December 2026, it wrote 3 summaries with a false statement; Qwen3.5 9B wrote 5
+and Gemma 4 E4B wrote 6. Its mistakes were on laws with many conditions: "and"
+where the law says "or", a time limit turned around, a defense described as a
+crime. Asking the model to check its own work caught none of them, and neither
+did the number check, so an editor has to compare every draft with the law.
+
+The review page also compares the numbers in a summary with those in the law
+(`app/services/summary_check.py`) and lists any that do not match.
 
 ## Tests
 

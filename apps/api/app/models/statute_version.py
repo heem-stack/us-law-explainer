@@ -1,12 +1,10 @@
 import uuid
 
-from pgvector.sqlalchemy import Vector
 from sqlalchemy import CheckConstraint, Date, ForeignKey, Text
 from sqlalchemy.dialects.postgresql import TIMESTAMP, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
-from app.config import settings
 from app.db import Base
 
 
@@ -34,7 +32,6 @@ class StatuteVersion(Base):
     # the source states no date. Never show it as the day a law took effect.
     effective_date_basis: Mapped[str] = mapped_column(Text, nullable=False, server_default="as_of_copy")
     end_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
-    embedding: Mapped[object | None] = mapped_column(Vector(settings.embedding_dim), nullable=True)
 
     code_node: Mapped["CodeNode"] = relationship(back_populates="statute_versions")
     impacts: Mapped[list["CaseStatuteImpact"]] = relationship(back_populates="statute_version")

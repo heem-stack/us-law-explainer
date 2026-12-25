@@ -37,7 +37,7 @@ Auto-deploys on every push to `master`.
 - **Live URL:** https://us-law-explainer-production.up.railway.app
 - Environment variables set on the service: `API_DATABASE_URL` (Neon pooled
   connection string), `API_ALLOWED_ORIGINS` (the two usalawexplained.com
-  origins), `API_EMBEDDING_DIM=1536`.
+  origins). `API_EMBEDDING_DIM` is no longer read and can be removed.
 - Verified end-to-end with real HTTP requests against real seeded data
   (`/health`, `/search`, `/jurisdictions`, `/statute/:id` all confirmed
   working) before and after the frontend was wired to it.
@@ -135,6 +135,9 @@ database, so this is the way in.
    connection string, with a role that may write.
 3. Run the workflow with `all`. On the Free plan, `US-constitution US-statutes`
    is what fits; set the repository variable `LAW_MONTHLY_CODES` to the same. `GET /coverage` then shows what loaded.
+
+The last step fills `law_meaning`, which search by meaning reads (about 0.4 GB
+for the full set). `python apps/api/scripts/build_meaning.py` does the same.
 
 It can be repeated or stopped at any point: each place loads whole or not at
 all, and laws already held stay as they are.

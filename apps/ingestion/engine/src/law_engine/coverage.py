@@ -31,12 +31,14 @@ def state_codes() -> list[str]:
 
 
 def sync_catalog(conn: psycopg.Connection) -> None:
-    """Adds a 'missing' row for every cell that has none yet."""
+    """Gives every cell a row, and every missing cell the catalog's reason for it."""
     with conn.cursor() as cur:
         cur.executemany(
-            """INSERT INTO law_coverage (jurisdiction_code, jurisdiction_name, corpus, status, official_url)
-               VALUES (%s,%s,%s,'missing',%s) ON CONFLICT (jurisdiction_code, corpus) DO NOTHING""",
-            [(j["code"], j["name"], c, j.get(f"{c}_url")) for j in catalog() for c in CORPORA],
+            """INSERT INTO law_coverage (jurisdiction_code, jurisdiction_name, corpus, status, official_url, known_gaps)
+               VALUES (%s,%s,%s,'missing',%s,%s) ON CONFLICT (jurisdiction_code, corpus) DO UPDATE SET
+                   official_url = excluded.official_url, known_gaps = excluded.known_gaps
+               WHERE law_coverage.status = 'missing'""",
+            [(j["code"], j["name"], c, j.get(f"{c}_url"), j.get(f"{c}_gaps")) for j in catalog() for c in CORPORA],
         )
 
 

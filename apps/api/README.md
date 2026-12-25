@@ -100,9 +100,11 @@ when no state is chosen: both lists are in `app/services/query.py`.
 `scripts/check_search.py` asks questions with known answers and reports how
 often the right law comes up. It needs the full set of laws.
 
-Spec §5 also asks for search by meaning, using embeddings. That is not built:
-the first version ranked by made-up vectors, which returned laws for nonsense
-words, so it was removed. The `embedding` column stays for a real model.
+Search by meaning (spec §5) adds laws that say it in other words. It uses a
+small free model that ships with this API (`app/meaning_model`), so there is no
+key, fee or outside service. After loading laws, `python scripts/build_meaning.py`
+fills `law_meaning` (64 bytes a section); until then search works on words alone.
+The older `statute_version.embedding` column is empty and unused.
 
 ## Endpoints
 
@@ -158,7 +160,8 @@ references after the initial build:
 
 ## What's left for a follow-up pass
 
-- Search by meaning, with a real embedding model (see above).
+- Drop the unused `statute_version.embedding` column. Not in the same release that
+  stopped reading it, because the old API still runs while a migration does.
 - `citation_edge` is served as `related_laws`, but no ingestion job fills it yet.
 - No rate limiting. Do it at the edge, not here: the website calls this API from
   its server, so a per-address limit would treat all readers as one.

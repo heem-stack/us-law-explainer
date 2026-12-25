@@ -1,8 +1,7 @@
-"""The drafting call, through the real SDK with a stand-in for the network."""
+"""The drafting call, with a stand-in for the model server."""
 import json
 
-import anthropic
-import httpx2
+import httpx
 import pytest
 
 from app.config import settings
@@ -10,28 +9,11 @@ from app.services import llm_drafting
 from app.services.llm_drafting import DraftingError, draft_plain_language_summary
 
 
-def sse(stop_reason, *texts):
-    events = [("message_start", {"message": {
-        "id": "msg_1", "type": "message", "role": "assistant", "model": "served-model", "content": [],
-        "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": 1, "output_tokens": 1},
-    }})]
-    for index, text in enumerate(texts):
-        events += [
-            ("content_block_start", {"index": index, "content_block": {"type": "text", "text": ""}}),
-            ("content_block_delta", {"index": index, "delta": {"type": "text_delta", "text": text}}),
-            ("content_block_stop", {"index": index}),
-        ]
-    events += [
-        ("message_delta", {"delta": {"stop_reason": stop_reason, "stop_sequence": None}, "usage": {"output_tokens": 5}}),
-        ("message_stop", {}),
-    ]
-    return "".join(f"event: {name}\ndata: {json.dumps({'type': name, **data})}\n\n" for name, data in events)
-
-
 @pytest.fixture()
-def api(monkeypatch):
+def server(monkeypatch):
     """Returns a function that sets the reply, and records the requests sent."""
-    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
+    monkeypatch.setattr(settings, "draft_model_url", "http://model.test/v1/")
+    monkeypatch.setattr(settings, "draft_model", "some-model")
     requests = []
 
     def reply_with(response):
@@ -41,57 +23,62 @@ def api(monkeypatch):
                 raise response
             return response
 
-        monkeypatch.setattr(llm_drafting, "_client", lambda: anthropic.Anthropic(
-            api_key="test-key", max_retries=0, base_url="https://api.test",
-            http_client=anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(handle)),
-        ))
+        monkeypatch.setattr(llm_drafting, "_client", lambda: httpx.Client(transport=httpx.MockTransport(handle)))
         return requests
 
     return reply_with
 
 
-def stream_reply(*args):
-    return httpx2.Response(200, headers={"content-type": "text/event-stream"}, text=sse(*args))
+def reply(text, finish="stop", tokens=500):
+    return httpx.Response(200, json={
+        "choices": [{"message": {"role": "assistant", "content": text}, "finish_reason": finish}],
+        "usage": {"prompt_tokens": tokens},
+    })
 
 
-def test_returns_the_draft_and_the_model_that_wrote_it(api, monkeypatch):
-    monkeypatch.setattr(settings, "draft_model", "chosen-model")
-    requests = api(stream_reply("end_turn", "You may not enter."))
+def test_returns_the_draft_and_sends_only_the_law_and_the_rules(server):
+    requests = server(reply("<think>Hm.</think>\nYou may not enter."))
     draft = draft_plain_language_summary("Whoever enters shall be fined.", citation="18 U.S.C. § 1382")
-    assert (draft.text, draft.model) == ("You may not enter.", "served-model")
-    body = json.loads(requests[0].content)
-    assert body["model"] == "chosen-model"
-    assert "Whoever enters shall be fined." in body["messages"][0]["content"]
-    assert "Use only the statute text" in body["system"] and "legal advice" in body["system"]
+    assert (draft.text, draft.model) == ("You may not enter.", "some-model")
+    (request,) = requests
+    assert str(request.url) == "http://model.test/v1/chat/completions"
+    assert "authorization" not in request.headers  # so no paid service would answer
+    system, user = json.loads(request.content)["messages"]
+    assert "Whoever enters shall be fined." in user["content"]
+    assert "Use only the statute text" in system["content"] and "legal advice" in system["content"]
 
 
-@pytest.mark.parametrize("reply", [("refusal",), ("max_tokens", "Half a"), ("end_turn",), ("end_turn", "  ")])
-def test_unfinished_or_empty_replies_are_not_drafts(api, reply):
-    api(stream_reply(*reply))
+@pytest.mark.parametrize("response", [
+    reply("Half a", finish="length"), reply(""), reply(None), reply("  "), reply("<think>never finished"),
+    httpx.Response(200, text="<html>"), httpx.Response(200, json={"choices": []}), httpx.Response(200, json=[]),
+    httpx.Response(404), httpx.Response(500),
+])
+def test_unfinished_empty_or_broken_replies_are_not_drafts(server, response):
+    server(response)
     with pytest.raises(DraftingError):
         draft_plain_language_summary("Text.", citation="c")
 
 
-@pytest.mark.parametrize("status", [400, 401, 429, 500])
-def test_api_errors_become_messages(api, status):
-    api(httpx2.Response(status, json={"type": "error", "error": {"type": "x", "message": "m"}}))
-    with pytest.raises(DraftingError):
+def test_a_law_the_server_cut_short_is_refused(server):
+    server(reply("A summary of the end of the law.", tokens=2000))
+    with pytest.raises(DraftingError, match="only part"):
+        draft_plain_language_summary("word " * 7000, citation="c")
+
+
+@pytest.mark.parametrize("error, message", [(httpx.ConnectError("down"), "Could not reach"), (httpx.ReadTimeout("slow"), "too long")])
+def test_network_failure_becomes_a_message(server, error, message):
+    server(error)
+    with pytest.raises(DraftingError, match=message):
         draft_plain_language_summary("Text.", citation="c")
 
 
-def test_network_failure_becomes_a_message(api):
-    api(httpx2.ConnectError("down"))
-    with pytest.raises(DraftingError, match="Could not reach"):
-        draft_plain_language_summary("Text.", citation="c")
-
-
-def test_nothing_is_sent_without_a_key_or_for_unusable_text(api, monkeypatch):
-    requests = api(stream_reply("end_turn", "x"))
+def test_nothing_is_sent_without_a_model_or_for_unusable_text(server, monkeypatch):
+    requests = server(reply("x"))
     for text in ("", "x" * (llm_drafting.MAX_STATUTE_CHARS + 1)):
         with pytest.raises(DraftingError):
             draft_plain_language_summary(text, citation="c")
-    monkeypatch.setattr(settings, "anthropic_api_key", "")
-    with pytest.raises(DraftingError, match="ANTHROPIC_API_KEY"):
+    monkeypatch.setattr(settings, "draft_model_url", "")
+    with pytest.raises(DraftingError, match="DRAFT_MODEL_URL"):
         draft_plain_language_summary("Text.", citation="c")
     assert requests == []
 

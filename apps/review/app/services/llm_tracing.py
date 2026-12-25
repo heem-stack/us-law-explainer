@@ -44,7 +44,7 @@ def traceable_llm_call(run_type: str = "llm", name: str | None = None):
         # langsmith batches and ships traces asynchronously in a background thread,
         # so a network hiccup there does not block or fail this call -- no need to
         # wrap the call itself in a fallback (which would risk re-running the LLM
-        # call, e.g. double-billing the Claude API, if it ever triggered).
+        # call, which can take minutes, if it ever triggered).
         return functools.wraps(fn)(traceable(run_type=run_type, name=name or fn.__name__)(fn))
 
     return decorator

@@ -123,7 +123,7 @@ def main() -> None:
                 "for a purpose that is prohibited by applicable law or lawful regulation, "
                 "and a violation may result in a fine or imprisonment of up to six months."
             ),
-            model_used="claude-sonnet-5-6 (demo draft, not a real ingestion run)",
+            model_used="demo draft, not written by a model",
             human_reviewed=False,
         )
         db.add(draft)

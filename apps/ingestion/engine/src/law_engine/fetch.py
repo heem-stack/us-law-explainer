@@ -3,6 +3,7 @@ a cached copy when we have one, and patient retries when a site is busy."""
 
 from __future__ import annotations
 
+import io
 import time
 from pathlib import Path
 
@@ -37,3 +38,44 @@ def fetch(url: str, dest: Path, *, attempts: int = 6, accept: str = "*/*",
                 raise
         time.sleep(min(2**attempt, 30))
     raise AssertionError("unreachable")
+
+
+class RemoteFile(io.RawIOBase):
+    """A file on a web server, read a range at a time: for taking a little out
+    of a large archive. Read it through a BufferedReader."""
+
+    def __init__(self, url: str) -> None:
+        self._url, self._at = url, 0
+        self._client = httpx.Client(headers=_HEADERS, timeout=120)
+        head = self._client.head(url)
+        head.raise_for_status()
+        self._size = int(head.headers["content-length"])
+
+    def readable(self) -> bool:
+        return True
+
+    def seekable(self) -> bool:
+        return True
+
+    def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
+        self._at = offset + {io.SEEK_SET: 0, io.SEEK_CUR: self._at, io.SEEK_END: self._size}[whence]
+        return self._at
+
+    def readinto(self, buffer) -> int:
+        if self._at >= self._size:
+            return 0
+        last = min(self._at + len(buffer), self._size) - 1
+        for attempt in range(1, 7):
+            try:
+                r = self._client.get(self._url, headers={"Range": f"bytes={self._at}-{last}"})
+                r.raise_for_status()
+                break
+            except httpx.TransportError:
+                if attempt == 6:
+                    raise
+                time.sleep(min(2**attempt, 30))
+        if r.status_code != 206:
+            raise OSError(f"{self._url} does not serve parts of the file")
+        buffer[: len(r.content)] = r.content
+        self._at += len(r.content)
+        return len(r.content)

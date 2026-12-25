@@ -32,8 +32,6 @@ NEAREST = 100
 @lru_cache(maxsize=1)
 def _model() -> tuple[Tokenizer, np.ndarray, np.ndarray]:
     tokenizer = Tokenizer.from_file(str(MODEL / "tokenizer.json"))
-    tokenizer.no_padding()
-    tokenizer.no_truncation()
     # Read from disk as needed, so the API's memory holds only the rows in use.
     return tokenizer, np.load(MODEL / "vectors.npy", mmap_mode="r"), np.load(MODEL / "scales.npy")
 

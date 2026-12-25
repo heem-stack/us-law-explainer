@@ -10,7 +10,8 @@ dependencies = [
     "alembic>=1.13",
     "psycopg[binary]>=3.2",
     "numpy>=2.0",
-    "tokenizers>=0.20",
+    # Pinned: law_meaning was filled with this version, and questions must be split the same way.
+    "tokenizers==0.23.3",
     "pgvector>=0.3.6",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",

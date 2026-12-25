@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ExternalLink } from "@/components/ExternalLink";
 import { Bullets, ContactLink, LegalPage, Part } from "@/components/LegalPage";
+import { OWNER } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Privacy notice | US Law Explainer" };
 
@@ -10,7 +11,7 @@ export default function PrivacyPage() {
       title="Privacy notice"
       intro={
         <p>
-          You don&apos;t need an account, and we don&apos;t ask for your name. We show no ads and we don&apos;t sell or
+          {OWNER} runs this site. You don&apos;t need an account, and we don&apos;t ask for your name. We show no ads and we don&apos;t sell or
           rent information about you.
         </p>
       }

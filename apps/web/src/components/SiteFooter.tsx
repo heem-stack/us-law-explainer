@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OWNER } from "@/lib/site";
 import { ExternalLink } from "./ExternalLink";
 
 const HEADING = "text-[16px] font-semibold text-ink-900";
@@ -51,6 +52,7 @@ export function SiteFooter() {
             ["/credits", "Sources and credits"],
           ]}
         />
+        <p className="text-ink-500 sm:col-span-2 lg:col-span-4">US Law Explainer is owned and run by {OWNER}.</p>
       </div>
     </footer>
   );

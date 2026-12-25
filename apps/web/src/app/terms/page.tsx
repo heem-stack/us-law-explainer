@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ExternalLink } from "@/components/ExternalLink";
 import { Bullets, ContactLink, LegalPage, Part } from "@/components/LegalPage";
-import { OWNER } from "@/lib/site";
+import { GOVERNING_STATE, OWNER } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Terms of use | US Law Explainer" };
 
@@ -19,8 +19,8 @@ export default function TermsPage() {
     >
       <Part id="who" title="Who we are">
         <p>
-          {OWNER ? `${OWNER.name} runs US Law Explainer. ` : ""}In these terms, &ldquo;we&rdquo; means the owner of US
-          Law Explainer and the people who work on it. We are independent. We are not a government agency, a court, a
+          {OWNER} owns and runs US Law Explainer. In these terms, &ldquo;we&rdquo; means {OWNER} and the people who work
+          on this site. We are independent. We are not a government agency, a court, a
           law firm or a lawyer referral service, and no government has approved this site.
         </p>
       </Part>
@@ -128,9 +128,9 @@ export default function TermsPage() {
           We may change these terms. The date at the top shows when we last did. A change applies only from that date
           on. If a court finds that one part of these terms can&apos;t be enforced, the rest still applies.
         </p>
-        {OWNER && (
+        {GOVERNING_STATE && (
           <p>
-            The laws of {OWNER.state} govern these terms, without regard to its conflict of laws rules. You keep any
+            The laws of {GOVERNING_STATE} govern these terms, without regard to its conflict of laws rules. You keep any
             consumer protection that the law of your own state gives you and does not let you give up.
           </p>
         )}

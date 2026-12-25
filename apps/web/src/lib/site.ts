@@ -2,5 +2,6 @@
 export const CONTACT_EMAIL = "contact@usalawexplained.com";
 export const LEGAL_UPDATED = "2026-12-25";
 
-/** Who runs the site, and the state whose law governs the terms. Null until the owner supplies both. */
-export const OWNER = null as { name: string; state: string } | null;
+export const OWNER = "PPRP Innovations";
+/** The state whose law governs the terms. They leave the clause out until the owner names one. */
+export const GOVERNING_STATE = null as string | null;

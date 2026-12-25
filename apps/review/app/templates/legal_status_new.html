@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "_forms.html" as forms %}
+{% block title %}Add a court case{% endblock %}
+{% block content %}
+<h1>Add a court case</h1>
+<p class="caveat">The case joins the verification queue. It is not public until CourtListener confirms the citation
+  and a reviewer confirms that the opinion supports what is claimed here.</p>
+{{ forms.error_panel(errors) }}
+{% if duplicate_id %}
+<div class="panel form-error" role="alert">This case was already added for this law. <a href="/review/legal-status/{{ duplicate_id }}">Open it</a>.</div>
+{% endif %}
+<form method="post" action="/review/legal-status/new">
+  {{ forms.law_field(values, candidates, true, "The law the court ruled on. The case is attached to the version now in force.") }}
+  {{ forms.text_field(values, "case_name", "Case name", "e.g. United States v. Albertini") }}
+  {{ forms.text_field(values, "case_citation", "Case citation", "e.g. 472 U.S. 675") }}
+  {{ forms.text_field(values, "court", "Court", "e.g. Supreme Court of the United States") }}
+  {{ forms.text_field(values, "decision_date", "Decision date", type="date") }}
+  <div class="field">
+    <label for="impact_type">What the court did to the law</label>
+    <select id="impact_type" name="impact_type" required>
+      <option value="">Choose one</option>
+      {% for value, label in impact_labels.items() %}<option value="{{ value }}"{% if values.impact_type == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="notes">Notes for the reviewer (optional)</label>
+    <textarea id="notes" name="notes" style="min-height:4rem">{{ values.notes or "" }}</textarea>
+    <small>Quote the part of the opinion that supports this, with its page number.</small>
+  </div>
+  <div class="actions">
+    <button type="submit" class="approve">Add to the queue</button>
+    <a class="button" href="/review/legal-status">Cancel</a>
+  </div>
+</form>
+{% endblock %}

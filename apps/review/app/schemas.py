@@ -1,35 +1,48 @@
+from datetime import date
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 DIMENSIONS = Literal["race", "ethnicity", "gender", "age", "geography"]
+IMPACT_TYPES = Literal["struck_down_whole", "struck_down_in_part", "upheld", "narrowed"]
 
 
-class PlainLanguageReviewAction(BaseModel):
-    """Body for approving/rejecting/editing a plain_language_summary row."""
+class SummaryText(BaseModel):
+    """Summary text an editor saves, approves or writes from scratch."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
 
     summary_text: str = Field(..., min_length=1)
-    decision: Literal["approve", "reject", "save_edit"]
-    reviewed_by: str = Field(..., min_length=1)
 
 
-class CaseStatuteImpactReviewAction(BaseModel):
-    """Body for human sign-off on a case_statute_impact row.
+class CaseCandidateCreate(BaseModel):
+    """A court case an editor adds by hand. It always starts as an unverified
+    candidate; only app/routers/legal_status.py can mark it human_verified."""
 
-    Only this action, and only with decision="verify", may set
-    verification_status = 'human_verified'. There is no other code path to that state.
-    """
+    model_config = ConfigDict(str_strip_whitespace=True)
 
-    decision: Literal["verify", "reject"]
-    reviewed_by: str = Field(..., min_length=1)
-    notes: str | None = None
+    case_name: str = Field(..., min_length=1)
+    case_citation: str = Field(..., min_length=1)
+    court: str = Field(..., min_length=1)
+    decision_date: date
+    impact_type: IMPACT_TYPES
+    notes: str = ""
+
+    @field_validator("decision_date")
+    @classmethod
+    def _not_in_the_future(cls, v: date) -> date:
+        if v > date.today():
+            raise ValueError("a decision date cannot be in the future")
+        return v
 
 
 class DemographicAnnotationCreate(BaseModel):
     """Curated disparity entry. Every field here is required: this is hand-curated
     editorial data, never an AI-generated claim (mvp-tech-spec.md §6.3 / §1.2).
     """
+
+    model_config = ConfigDict(str_strip_whitespace=True)
 
     code_node_id: UUID | None = None
     dimension: DIMENSIONS

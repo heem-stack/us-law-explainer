@@ -5,40 +5,10 @@ human-review action in the relevant router.
 """
 from datetime import date
 
-import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-
-from app.db import get_db
-from app.main import app
-from app.models import Base, CaseStatuteImpact, CodeNode, Jurisdiction, PlainLanguageSummary, StatuteVersion
+from app.models import CaseStatuteImpact, CodeNode, Jurisdiction, PlainLanguageSummary, StatuteVersion
 from app.services import courtlistener as courtlistener_module
 
-
-@pytest.fixture()
-def db_session(tmp_path):
-    engine = create_engine(f"sqlite:///{tmp_path}/test.db", connect_args={"check_same_thread": False})
-    Base.metadata.create_all(bind=engine)
-    TestingSessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, future=True)
-
-    def override_get_db():
-        db = TestingSessionLocal()
-        try:
-            yield db
-        finally:
-            db.close()
-
-    app.dependency_overrides[get_db] = override_get_db
-    session = TestingSessionLocal()
-    yield session
-    session.close()
-    app.dependency_overrides.clear()
-
-
-@pytest.fixture()
-def client():
-    return TestClient(app)
+ACCOUNTS = {"editor1": "pw-one", "editor2": "pw-two", "editor3": "pw-three"}
 
 
 def _seed_statute(db_session):
@@ -81,7 +51,8 @@ def test_unreviewed_summary_cannot_become_reviewed_except_via_approve(db_session
     # "save_edit" must never flip human_reviewed.
     client.post(
         f"/review/plain-language/{summary_id}",
-        data={"summary_text": "Edited text.", "decision": "save_edit", "reviewed_by": "editor1"},
+        data={"summary_text": "Edited text.", "decision": "save_edit"},
+        auth=("editor1", ACCOUNTS["editor1"]),
     )
     db_session.expire_all()
     refreshed = db_session.get(PlainLanguageSummary, summary_id)
@@ -90,16 +61,27 @@ def test_unreviewed_summary_cannot_become_reviewed_except_via_approve(db_session
     # "reject" must never flip human_reviewed either.
     client.post(
         f"/review/plain-language/{summary_id}",
-        data={"summary_text": "Edited text.", "decision": "reject", "reviewed_by": "editor1"},
+        data={"summary_text": "Edited text.", "decision": "reject"},
+        auth=("editor1", ACCOUNTS["editor1"]),
     )
     db_session.expire_all()
     refreshed = db_session.get(PlainLanguageSummary, summary_id)
     assert refreshed.human_reviewed is False
 
-    # Only "approve" flips it, and only with a named reviewer.
+    # A rejected draft cannot be approved from a stale page: it has to be reopened first.
+    stale = client.post(
+        f"/review/plain-language/{summary_id}", data={"summary_text": "Edited text.", "decision": "approve"}
+    )
+    assert stale.status_code == 409
+    db_session.expire_all()
+    assert db_session.get(PlainLanguageSummary, summary_id).human_reviewed is False
+    client.post(f"/review/plain-language/{summary_id}", data={"summary_text": "Edited.", "decision": "save_edit"})
+
+    # Only "approve" flips it, and it records the logged-in reviewer.
     client.post(
         f"/review/plain-language/{summary_id}",
-        data={"summary_text": "Final approved text.", "decision": "approve", "reviewed_by": "editor1"},
+        data={"summary_text": "Final approved text.", "decision": "approve"},
+        auth=("editor1", ACCOUNTS["editor1"]),
     )
     db_session.expire_all()
     refreshed = db_session.get(PlainLanguageSummary, summary_id)
@@ -131,7 +113,8 @@ def test_case_statute_impact_cannot_be_verified_without_citation_confirmation(
     # No COURTLISTENER_API_TOKEN configured in test settings -> must refuse to verify.
     resp = client.post(
         f"/review/legal-status/{impact_id}",
-        data={"decision": "verify", "reviewed_by": "editor1", "notes": ""},
+        data={"decision": "verify", "notes": ""},
+        auth=("editor1", ACCOUNTS["editor1"]),
     )
     assert resp.status_code == 422
     db_session.expire_all()
@@ -153,7 +136,8 @@ def test_case_statute_impact_cannot_be_verified_without_citation_confirmation(
 
     resp = client.post(
         f"/review/legal-status/{impact_id}",
-        data={"decision": "verify", "reviewed_by": "editor1", "notes": ""},
+        data={"decision": "verify", "notes": ""},
+        auth=("editor1", ACCOUNTS["editor1"]),
     )
     assert resp.status_code == 422
     db_session.expire_all()
@@ -172,7 +156,8 @@ def test_case_statute_impact_cannot_be_verified_without_citation_confirmation(
 
     resp = client.post(
         f"/review/legal-status/{impact_id}",
-        data={"decision": "verify", "reviewed_by": "editor1", "notes": "Confirmed holding matches."},
+        data={"decision": "verify", "notes": "Confirmed holding matches."},
+        auth=("editor1", ACCOUNTS["editor1"]),
     )
     assert resp.status_code in (200, 303)
     db_session.expire_all()
@@ -201,7 +186,7 @@ def test_bogus_decision_value_is_422_and_leaves_state_unchanged(db_session, clie
 
     resp1 = client.post(
         f"/review/plain-language/{summary_id}",
-        data={"summary_text": "x", "decision": "bogus", "reviewed_by": "e"},
+        data={"summary_text": "x", "decision": "bogus"},
     )
     assert resp1.status_code == 422
     db_session.expire_all()
@@ -209,7 +194,7 @@ def test_bogus_decision_value_is_422_and_leaves_state_unchanged(db_session, clie
 
     resp2 = client.post(
         f"/review/legal-status/{impact_id}",
-        data={"decision": "bogus", "reviewed_by": "e"},
+        data={"decision": "bogus"},
     )
     assert resp2.status_code == 422
     db_session.expire_all()
@@ -230,7 +215,8 @@ def test_approve_persists_reading_grade_level(db_session, client):
 
     client.post(
         f"/review/plain-language/{summary_id}",
-        data={"summary_text": "The cat sat. It was red.", "decision": "approve", "reviewed_by": "editor1"},
+        data={"summary_text": "The cat sat. It was red.", "decision": "approve"},
+        auth=("editor1", ACCOUNTS["editor1"]),
     )
     db_session.expire_all()
     refreshed = db_session.get(PlainLanguageSummary, summary_id)
@@ -255,7 +241,8 @@ def test_editing_an_approved_summary_resets_human_reviewed_to_false(db_session, 
     # Approve it first.
     client.post(
         f"/review/plain-language/{summary_id}",
-        data={"summary_text": "Original approved text.", "decision": "approve", "reviewed_by": "editor1"},
+        data={"summary_text": "Original approved text.", "decision": "approve"},
+        auth=("editor1", ACCOUNTS["editor1"]),
     )
     db_session.expire_all()
     assert db_session.get(PlainLanguageSummary, summary_id).human_reviewed is True
@@ -263,7 +250,8 @@ def test_editing_an_approved_summary_resets_human_reviewed_to_false(db_session, 
     # Now edit the already-approved row via save_edit -- must drop back to unreviewed.
     client.post(
         f"/review/plain-language/{summary_id}",
-        data={"summary_text": "A completely different, unreviewed sentence.", "decision": "save_edit", "reviewed_by": "editor2"},
+        data={"summary_text": "A completely different, unreviewed sentence.", "decision": "save_edit"},
+        auth=("editor2", ACCOUNTS["editor2"]),
     )
     db_session.expire_all()
     refreshed = db_session.get(PlainLanguageSummary, summary_id)
@@ -278,7 +266,8 @@ def test_editing_an_approved_summary_resets_human_reviewed_to_false(db_session, 
     # Re-approve after the fresh edit -> human_reviewed flips back to true.
     client.post(
         f"/review/plain-language/{summary_id}",
-        data={"summary_text": "A completely different, unreviewed sentence.", "decision": "approve", "reviewed_by": "editor2"},
+        data={"summary_text": "A completely different, unreviewed sentence.", "decision": "approve"},
+        auth=("editor2", ACCOUNTS["editor2"]),
     )
     db_session.expire_all()
     assert db_session.get(PlainLanguageSummary, summary_id).human_reviewed is True
@@ -286,7 +275,8 @@ def test_editing_an_approved_summary_resets_human_reviewed_to_false(db_session, 
     # And reject on an already-approved row must also un-approve it.
     client.post(
         f"/review/plain-language/{summary_id}",
-        data={"summary_text": "Edited again.", "decision": "reject", "reviewed_by": "editor3"},
+        data={"summary_text": "Edited again.", "decision": "reject"},
+        auth=("editor3", ACCOUNTS["editor3"]),
     )
     db_session.expire_all()
     assert db_session.get(PlainLanguageSummary, summary_id).human_reviewed is False
@@ -325,7 +315,8 @@ def test_ambiguous_citation_match_also_blocks_verification(db_session, client, m
 
     resp = client.post(
         f"/review/legal-status/{impact_id}",
-        data={"decision": "verify", "reviewed_by": "editor1", "notes": ""},
+        data={"decision": "verify", "notes": ""},
+        auth=("editor1", ACCOUNTS["editor1"]),
     )
     assert resp.status_code == 422
     db_session.expire_all()
@@ -351,7 +342,8 @@ def test_reject_sets_rejected_not_human_verified(db_session, client, monkeypatch
 
     client.post(
         f"/review/legal-status/{impact_id}",
-        data={"decision": "reject", "reviewed_by": "editor1", "notes": "Citation does not exist."},
+        data={"decision": "reject", "notes": "Citation does not exist."},
+        auth=("editor1", ACCOUNTS["editor1"]),
     )
     db_session.expire_all()
     refreshed = db_session.get(CaseStatuteImpact, impact_id)

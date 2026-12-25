@@ -1,9 +1,19 @@
 """Plain-language review queue -- mvp-tech-spec.md §6.1.
 
-Lists plain_language_summary rows where human_reviewed = false, shows the
-original statute text side-by-side with the LLM draft and its Flesch-Kincaid
-grade-level score, and lets an editor edit/approve/reject. Approval is the
-ONLY code path in this entire app that sets human_reviewed = true.
+Shows the original statute text side-by-side with the drafted summary and its
+Flesch-Kincaid grade-level score, and lets an editor edit/approve/reject.
+Approval is the ONLY code path in this entire app that sets
+human_reviewed = true.
+
+The table has no status column, so a summary's state is read from two columns:
+
+    human_reviewed  reviewed_at   state
+    true            set           approved (public)
+    false           null          waiting for review
+    false           set           rejected
+
+The public API filters on human_reviewed alone, so a rejected row is never
+served.
 """
 from datetime import datetime, timezone
 from typing import Literal
@@ -11,48 +21,84 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 
+from app.auth import current_reviewer
 from app.db import get_db
 from app.models import CodeNode, PlainLanguageSummary, StatuteVersion
-from app.schemas import PlainLanguageReviewAction
+from app.schemas import SummaryText
 from app.services.flesch_kincaid import flesch_kincaid_grade, in_target_band
+from app.web import error_messages, templates
 
 router = APIRouter(prefix="/review/plain-language", tags=["plain-language-review"])
-templates = Jinja2Templates(directory="app/templates")
+
+PAGE_SIZE = 100
 
 
-def _queue_rows(db: Session) -> list[dict]:
-    rows = db.execute(
-        select(PlainLanguageSummary, StatuteVersion, CodeNode)
-        .join(StatuteVersion, PlainLanguageSummary.statute_version_id == StatuteVersion.id)
-        .join(CodeNode, StatuteVersion.code_node_id == CodeNode.id)
-        .where(PlainLanguageSummary.human_reviewed == False)  # noqa: E712
-        .order_by(PlainLanguageSummary.created_at.asc())
-    ).all()
-    out = []
-    for summary, statute, code_node in rows:
-        grade = flesch_kincaid_grade(summary.summary_text)
-        out.append(
-            {
-                "summary": summary,
-                "statute": statute,
-                "code_node": code_node,
-                "live_grade": grade,
-                "in_band": in_target_band(grade),
-            }
-        )
-    return out
+def summary_state(summary: PlainLanguageSummary) -> str:
+    if summary.human_reviewed:
+        return "approved"
+    return "rejected" if summary.reviewed_at else "waiting"
 
 
 @router.get("", response_class=HTMLResponse)
-def queue(request: Request, db: Session = Depends(get_db)):
-    items = _queue_rows(db)
+def queue(
+    request: Request,
+    show: Literal["waiting", "rejected", "approved"] = "waiting",
+    db: Session = Depends(get_db),
+):
+    query = (
+        select(PlainLanguageSummary, StatuteVersion, CodeNode)
+        .join(StatuteVersion, PlainLanguageSummary.statute_version_id == StatuteVersion.id)
+        .join(CodeNode, StatuteVersion.code_node_id == CodeNode.id)
+        .options(defer(StatuteVersion.raw_text))
+        .where(PlainLanguageSummary.human_reviewed.is_(show == "approved"))
+    )
+    if show == "waiting":
+        query = query.where(PlainLanguageSummary.reviewed_at.is_(None)).order_by(PlainLanguageSummary.created_at)
+    else:
+        query = query.where(PlainLanguageSummary.reviewed_at.is_not(None)).order_by(
+            PlainLanguageSummary.reviewed_at.desc()
+        )
+    rows = db.execute(query.limit(PAGE_SIZE + 1)).all()
+
+    items = []
+    for summary, statute, code_node in rows[:PAGE_SIZE]:
+        grade = flesch_kincaid_grade(summary.summary_text)
+        items.append({"summary": summary, "code_node": code_node, "live_grade": grade, "in_band": in_target_band(grade)})
     return templates.TemplateResponse(
-        request, "plain_language_queue.html", {"items": items}
+        request, "plain_language_queue.html", {"items": items, "show": show, "more": len(rows) > PAGE_SIZE}
+    )
+
+
+def _detail_page(
+    request: Request,
+    db: Session,
+    summary: PlainLanguageSummary,
+    *,
+    typed_text: str | None = None,
+    errors: list[str] | None = None,
+    status_code: int = 200,
+):
+    statute = db.get(StatuteVersion, summary.statute_version_id)
+    text = summary.summary_text if typed_text is None else typed_text
+    grade = flesch_kincaid_grade(text)
+    return templates.TemplateResponse(
+        request,
+        "plain_language_detail.html",
+        {
+            "summary": summary,
+            "text": text,
+            "state": summary_state(summary),
+            "statute": statute,
+            "code_node": db.get(CodeNode, statute.code_node_id),
+            "live_grade": grade,
+            "in_band": in_target_band(grade),
+            "errors": errors,
+        },
+        status_code=status_code,
     )
 
 
@@ -60,72 +106,52 @@ def queue(request: Request, db: Session = Depends(get_db)):
 def detail(summary_id: UUID, request: Request, db: Session = Depends(get_db)):
     summary = db.get(PlainLanguageSummary, summary_id)
     if summary is None:
-        raise HTTPException(404, "plain_language_summary row not found")
-    statute = db.get(StatuteVersion, summary.statute_version_id)
-    code_node = db.get(CodeNode, statute.code_node_id) if statute else None
-    grade = flesch_kincaid_grade(summary.summary_text)
-    return templates.TemplateResponse(
-        request,
-        "plain_language_detail.html",
-        {
-            "summary": summary,
-            "statute": statute,
-            "code_node": code_node,
-            "live_grade": grade,
-            "in_band": in_target_band(grade),
-        },
-    )
+        raise HTTPException(404, "That summary does not exist.")
+    return _detail_page(request, db, summary)
 
 
 @router.post("/{summary_id}")
 def submit_review(
     summary_id: UUID,
-    summary_text: str = Form(...),
+    request: Request,
+    summary_text: str = Form(""),
     decision: Literal["approve", "reject", "save_edit"] = Form(...),
-    reviewed_by: str = Form(...),
+    reviewer: str = Depends(current_reviewer),
     db: Session = Depends(get_db),
 ):
-    try:
-        action = PlainLanguageReviewAction(
-            summary_text=summary_text, decision=decision, reviewed_by=reviewed_by
-        )
-    except ValidationError as exc:
-        raise HTTPException(422, exc.errors())
-
-    summary = db.get(PlainLanguageSummary, summary_id)
+    # Locked so two editors deciding at once cannot both pass the state check.
+    summary = db.get(PlainLanguageSummary, summary_id, with_for_update=True)
     if summary is None:
-        raise HTTPException(404, "plain_language_summary row not found")
+        raise HTTPException(404, "That summary does not exist.")
 
-    was_previously_approved = summary.human_reviewed
+    # A page left open from before someone else decided must not overrule that
+    # decision. Only an approved summary can be withdrawn (rejected) directly;
+    # everything else goes back through the queue with save_edit.
+    state = summary_state(summary)
+    if decision != "save_edit" and state != "waiting" and (state, decision) != ("approved", "reject"):
+        return _detail_page(
+            request,
+            db,
+            summary,
+            errors=[f"{summary.reviewed_by} already {state} this summary, so nothing was changed. The saved version is shown here."],
+            status_code=409,
+        )
 
-    summary.summary_text = action.summary_text
-    # Persist the score for the text actually being saved -- it was previously
-    # only ever computed live for display and never written back, so the
-    # column stayed NULL forever and apps/api had no recorded score to serve.
-    summary.reading_grade_level = flesch_kincaid_grade(action.summary_text)
+    if decision != "reject":
+        try:
+            text = SummaryText(summary_text=summary_text).summary_text
+        except ValidationError as exc:
+            return _detail_page(
+                request, db, summary, typed_text=summary_text, errors=error_messages(exc), status_code=422
+            )
+        summary.summary_text = text
+        summary.reading_grade_level = flesch_kincaid_grade(text)
 
-    if action.decision == "approve":
-        summary.human_reviewed = True
-        summary.reviewed_by = action.reviewed_by
-        summary.reviewed_at = datetime.now(timezone.utc)
-    elif action.decision == "reject":
-        # Rejected drafts stay human_reviewed = false forever: they are never
-        # served to end users, and are kept only as an audit trail. An editor
-        # who wants a corrected version redrafts it upstream in ingestion.
-        summary.human_reviewed = False
-        summary.reviewed_by = action.reviewed_by
-        summary.reviewed_at = datetime.now(timezone.utc)
-    elif was_previously_approved:
-        # decision == "save_edit" on a row that was already approved: do NOT
-        # let edited, unreviewed text go out under the old approval. Force it
-        # back into the review queue -- a human must explicitly re-approve
-        # the new text via a fresh "approve" action before it's live again.
-        summary.human_reviewed = False
-    # decision == "save_edit" on a row that was never approved: just persist
-    # the edited text, leave human_reviewed (already false) untouched, let the
-    # editor keep iterating before approving.
-
-    db.add(summary)
+    # save_edit always lands in the waiting state: edited text never goes out
+    # under an earlier approval, and editing a rejected summary reopens it.
+    summary.human_reviewed = decision == "approve"
+    summary.reviewed_by = reviewer
+    summary.reviewed_at = None if decision == "save_edit" else datetime.now(timezone.utc)
     db.commit()
 
     return RedirectResponse(url="/review/plain-language", status_code=303)

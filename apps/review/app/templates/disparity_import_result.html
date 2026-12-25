@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Import result{% endblock %}
+{% block content %}
+{% if problems %}
+<h1>Nothing was imported</h1>
+<p>Fix these problems in {{ filename or "the file" }} and import it again.</p>
+<div class="panel form-error" role="alert">
+  <ul>{% for problem in problems %}<li>{{ problem }}</li>{% endfor %}</ul>
+</div>
+{% else %}
+<h1>Import finished</h1>
+<p>{{ imported }} {{ "entry was" if imported == 1 else "entries were" }} imported from {{ filename }}.</p>
+{% if unlinked %}<p class="caveat">{{ unlinked }} of them {{ "is" if unlinked == 1 else "are" }} not linked to a law, so the public site does not show {{ "it" if unlinked == 1 else "them" }}. Edit an entry to add its law.</p>{% endif %}
+{% endif %}
+<p><a href="/review/disparity">Back to disparity data</a></p>
+{% endblock %}

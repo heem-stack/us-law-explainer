@@ -1,9 +1,18 @@
 {% extends "base.html" %}
+{% import "_forms.html" as forms %}
 {% block title %}Legal-status verification queue{% endblock %}
 {% block content %}
 <h1>Legal-status verification queue</h1>
-<p>{{ items|length }} AI-proposed candidate(s) awaiting verification. None of these are visible to end users yet
-   -- "struck down" badges only ship for <code>verification_status = 'human_verified'</code> rows.</p>
+<p><a class="button" href="/review/legal-status/new">Add a court case</a></p>
+{{ forms.views("/review/legal-status", show, [("waiting", "Waiting"), ("verified", "Verified"), ("rejected", "Rejected")]) }}
+{% if show == "waiting" %}
+<p>{{ items|length }}{% if more %}+{% endif %} proposed case(s) awaiting verification. None of these are visible to end users yet.</p>
+{% elif show == "verified" %}
+<p>These cases are public. Open one to withdraw it.</p>
+{% else %}
+<p>Rejected cases are never public. Open one to send it back for review.</p>
+{% endif %}
+{% if more %}<p class="caveat">Showing the first {{ items|length }}.</p>{% endif %}
 <table>
   <thead>
     <tr><th>Statute</th><th>Proposed case</th><th>Claimed impact</th><th>Review state</th><th></th></tr>
@@ -11,14 +20,15 @@
   <tbody>
     {% for row in items %}
     <tr>
-      <td>{{ row.code_node.citation if row.code_node else row.statute.id }}</td>
+      <td>{{ row.code_node.citation }}</td>
       <td>{{ row.impact.case_name }}<br/><small>{{ row.impact.case_citation }}</small></td>
-      <td>{{ row.impact.impact_type }}</td>
-      <td><span class="pill pill-review-candidate">needs review</span></td>
-      <td><a href="/review/legal-status/{{ row.impact.id }}">Review &rarr;</a></td>
+      <td>{{ impact_labels[row.impact.impact_type] }}</td>
+      <td>{% if show == "waiting" %}<span class="pill pill-review-candidate">needs review</span>
+        {% else %}<span class="pill pill-review-{{ show }}">{{ show }}</span><br/><small>by {{ row.impact.reviewed_by }}</small>{% endif %}</td>
+      <td><a href="/review/legal-status/{{ row.impact.id }}">{{ "Review" if show == "waiting" else "Open" }}</a></td>
     </tr>
     {% else %}
-    <tr><td colspan="5">Nothing waiting for review.</td></tr>
+    <tr><td colspan="5">{{ "Nothing waiting for review." if show == "waiting" else "None yet." }}</td></tr>
     {% endfor %}
   </tbody>
 </table>

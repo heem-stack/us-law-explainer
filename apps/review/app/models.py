@@ -5,8 +5,8 @@ DDL/migrations).
 This file is a read/write contract mirror only -- it must never run migrations against
 the shared Postgres database. `seed/seed_data.py` calls `Base.metadata.create_all()`
 only against a local sqlite file, for offline development and tests when no Postgres
-instance is available; against the real DATABASE_URL this app only ever SELECTs and
-UPDATEs rows apps/api's own migrations already created.
+instance is available; against the real DATABASE_URL this app only ever reads and
+writes rows in tables apps/api's own migrations already created.
 
 Uses the generic `Uuid` type (not the postgres-dialect-specific `UUID` apps/api uses
 directly) so the same model classes work against both the real Postgres database and
@@ -162,7 +162,7 @@ class DemographicImpactAnnotation(Base):
     source_name: Mapped[str] = mapped_column(Text, nullable=False)
     source_url: Mapped[str] = mapped_column(Text, nullable=False)
     source_year: Mapped[int] = mapped_column(Integer, nullable=False)
-    population_studied: Mapped[str | None] = mapped_column(Text)
+    population_studied: Mapped[str] = mapped_column(Text, nullable=False)
     added_by: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

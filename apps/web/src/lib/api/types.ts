@@ -1,73 +1,42 @@
 /**
- * Frontend-facing types for the Law Explainer API.
+ * What pages know about the law. Mirrors the endpoints in
+ * apps/api/README.md; real-client.ts does the translation.
  *
- * These mirror the database schema and endpoints documented in
- * docs/mvp-tech-spec.md §4 (schema) and §8 (API layer), and in
- * apps/api/README.md. The backend is being built concurrently by another
- * workstream, so this file is the contract the frontend builds against —
- * swap `client.ts`'s implementation for a real `fetch` client without
- * touching any page or component.
- *
- * Only data that has already passed the human-review gates in
- * docs/mvp-tech-spec.md §6 is ever represented here: an unreviewed
- * AI-drafted summary or an unverified case impact must never reach the
- * frontend, so these types have no "pending"/"unverified" variants.
+ * Only reviewed content exists here. An unreviewed summary or an unverified
+ * court ruling never leaves the API, so there is no "pending" variant.
  */
-
-export type JurisdictionLevel = "federal" | "state";
 
 export interface Jurisdiction {
   id: string;
-  level: JurisdictionLevel;
   name: string;
   abbreviation: string | null;
+  /** False when nothing is loaded for this place yet. */
+  hasLaws: boolean;
 }
 
+/** `active` and `amended` both mean the law is still on the books. */
 export type StatuteStatus = "active" | "amended" | "repealed" | "superseded";
 
-export type CaseImpactType =
-  | "struck_down_whole"
-  | "struck_down_in_part"
-  | "upheld"
-  | "narrowed";
+export type RulingType = "struck_down_whole" | "struck_down_in_part" | "upheld" | "narrowed";
 
 /**
- * A human-verified judicial treatment of a statute. Kept separate from
- * `StatuteStatus` on purpose: a statute can be "active" (never repealed by
- * the legislature) and simultaneously "struck_down_whole" by a court — the
- * "zombie law" state described in docs/research-report.md.
+ * A verified court ruling on a law. Kept apart from StatuteStatus on purpose:
+ * a law can be on the books and struck down at the same time.
  */
-export interface CaseImpact {
+export interface CourtRuling {
+  id: string;
   caseName: string;
   caseCitation: string;
   court: string;
-  decisionDate: string; // ISO date
-  impactType: CaseImpactType;
+  decisionDate: string;
+  type: RulingType;
+  /** False when the court was looking at an earlier text of this law. */
+  aboutCurrentText: boolean;
 }
 
-/** The legal-status badge shown on a statute: a fact, sourced to a court holding. */
-export interface LegalStatus {
-  statuteStatus: StatuteStatus;
-  /** Present only when a human-verified case impact exists for this statute. */
-  caseImpact: CaseImpact | null;
-}
-
-export type DisparityDimension =
-  | "race"
-  | "ethnicity"
-  | "gender"
-  | "age"
-  | "geography";
-
-/**
- * A single curated, cited disparity finding. Never AI-generated in the MVP
- * (docs/mvp-tech-spec.md §6.3) — editorial staff transcribe these from named
- * published sources. source_name/source_url/source_year/population_studied
- * must always be rendered next to the finding, never detached from it.
- */
+/** A curated, cited finding. Never written by AI, never a score. */
 export interface DisparityFinding {
   id: string;
-  dimension: DisparityDimension;
   findingText: string;
   sourceName: string;
   sourceUrl: string;
@@ -75,58 +44,66 @@ export interface DisparityFinding {
   populationStudied: string;
 }
 
-export type Topic = "voting" | "school" | "work" | "family" | "police";
+export const TOPICS = ["voting", "school", "work", "family", "police"] as const;
+export type Topic = (typeof TOPICS)[number];
 
-export interface StatuteSummary {
+export interface LawLink {
   id: string;
   citation: string;
-  heading: string;
-  jurisdiction: Jurisdiction;
-  /** Short excerpt of the plain-language summary, for result lists. */
-  snippet: string;
-  topics: Topic[];
-  legalStatus: LegalStatus;
+  heading: string | null;
 }
 
-export interface StatuteDetail extends StatuteSummary {
-  /** Human-reviewed, 4th-6th grade reading level (docs/mvp-tech-spec.md §6.1). */
-  plainLanguageSummary: string;
-  readingGradeLevel: number;
-  /** The original statute text, offered via the reading-level toggle. */
-  originalText: string;
-  sourceUrl: string;
-  effectiveDate: string;
+export interface RelatedLaw extends LawLink {
+  direction: "outgoing" | "incoming";
+}
+
+export interface SearchHit extends LawLink {
+  jurisdictionName: string;
+  excerpt: string;
+  status: StatuteStatus;
+  rulings: CourtRuling[];
+}
+
+export interface LawVersion {
+  id: string;
+  startDate: string;
+  endDate: string | null;
+}
+
+export interface Law extends LawLink {
+  jurisdiction: { name: string; abbreviation: string | null; id: string };
+  /** The titles and chapters above this one, outermost first. */
+  ancestors: LawLink[];
+  /** Null for a title or chapter, which holds laws but has no text itself. */
+  version: (LawVersion & { status: StatuteStatus; text: string; isCurrent: boolean }) | null;
+  summary: { text: string; gradeLevel: number | null } | null;
+  sourceUrl: string | null;
+  rulings: CourtRuling[];
   disparityFindings: DisparityFinding[];
+  relatedLaws: RelatedLaw[];
 }
 
-export interface SearchResult {
-  query: string;
-  /** True when the query looks like a county/city lookup, out of scope for MVP. */
-  isLocalLawQuery: boolean;
-  results: StatuteSummary[];
+export interface Page<T> {
+  items: T[];
+  hasMore: boolean;
 }
 
-/**
- * One node of a jurisdiction's hierarchical code tree (title/chapter/
- * section), per `GET /jurisdiction/:id/code` (docs/mvp-tech-spec.md §8).
- * Used for browsing a jurisdiction with no search text — e.g. clicking a
- * state on the home page — which is a different operation from `search`:
- * there's no query to rank against, so the backend returns the real code
- * structure instead of ranked StatuteSummary hits.
- */
-export interface CodeTreeNode {
-  id: string;
-  nodeType: string;
-  citation: string;
-  heading: string;
-  sortOrder: number | null;
-  children: CodeTreeNode[];
+export interface SearchRequest {
+  /** Exactly one of `query` and `topic`. */
+  query?: string;
+  topic?: Topic;
+  jurisdictionId?: string;
+  /** From 1. */
+  page: number;
 }
 
 export interface LawExplainerApiClient {
-  search(query: string, filters?: { jurisdictionId?: string; topic?: Topic }): Promise<SearchResult>;
+  search(request: SearchRequest): Promise<Page<SearchHit>>;
   getJurisdictions(): Promise<Jurisdiction[]>;
-  getStatute(id: string): Promise<StatuteDetail | null>;
-  /** Browse a jurisdiction's full code tree — no search text involved. */
-  getJurisdictionCode(jurisdictionId: string): Promise<CodeTreeNode[]>;
+  /** Null when there is no such law or version. Throws when the API fails. */
+  getLaw(id: string, versionId?: string): Promise<Law | null>;
+  /** Newest first. */
+  getLawVersions(id: string): Promise<LawVersion[]>;
+  /** One level of a code: its top level, or what is inside `parentId`. */
+  listCode(jurisdictionId: string, parentId: string | null, page: number): Promise<Page<LawLink>>;
 }

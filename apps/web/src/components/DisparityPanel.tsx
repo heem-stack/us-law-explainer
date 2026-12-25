@@ -1,4 +1,5 @@
 import type { DisparityFinding } from "@/lib/api/types";
+import { ExternalLink } from "./ExternalLink";
 
 /**
  * Panel C — Documented Enforcement Disparities. Curated, cited
@@ -37,14 +38,7 @@ export function DisparityPanel({ findings }: { findings: DisparityFinding[] }) {
             >
               <p className="text-ink-700">{finding.findingText}</p>
               <p className="mt-3 text-[13px] font-medium leading-[18px] text-ink-500">
-                <a
-                  href={finding.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-accent-600 underline underline-offset-2"
-                >
-                  {finding.sourceName}
-                </a>
+                <ExternalLink href={finding.sourceUrl}>{finding.sourceName}</ExternalLink>
                 {`, ${finding.sourceYear} · Population studied: ${finding.populationStudied}`}
               </p>
             </li>

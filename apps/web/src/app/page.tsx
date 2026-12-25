@@ -10,8 +10,8 @@ export default function HomePage() {
           Know your rights, in plain English
         </h1>
         <p className="mt-3 max-w-2xl text-[16px] text-ink-700">
-          Look up federal and state law, see whether it&apos;s still in force, and see
-          cited, sourced data on who it affects — written so anyone can understand it.
+          Look up federal and state law, in its own words and in plain English where we have a summary. See
+          whether a law is still in force, and cited data on who it affects.
         </p>
         <div className="mt-6 max-w-2xl">
           <SearchBar />

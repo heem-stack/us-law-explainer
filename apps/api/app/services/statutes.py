@@ -12,7 +12,14 @@ import uuid
 
 from sqlalchemy.orm import Session
 
-from app.models import CaseStatuteImpact, DemographicImpactAnnotation, PlainLanguageSummary, StatuteVersion
+from app.models import (
+    CaseStatuteImpact,
+    CitationEdge,
+    CodeNode,
+    DemographicImpactAnnotation,
+    PlainLanguageSummary,
+    StatuteVersion,
+)
 
 
 def get_current_statute_version(db: Session, code_node_id: uuid.UUID) -> StatuteVersion | None:
@@ -73,20 +80,47 @@ def get_reviewed_summaries_by_version_ids(
     return by_version
 
 
-def get_verified_judicial_treatment(db: Session, statute_version_id: uuid.UUID) -> list[CaseStatuteImpact]:
+def get_verified_judicial_treatment(
+    db: Session, code_node_ids: list[uuid.UUID], current_version_ids: set[uuid.UUID]
+) -> dict[uuid.UUID, list[dict]]:
     """HARD RULE: only verification_status = 'human_verified' rows are ever
     returned -- this is what lets a statute be simultaneously 'on the books'
     (statute_version.status) and 'struck down by a court' (this table) without
-    ever exposing an unverified AI candidate as if it were settled fact."""
-    return (
-        db.query(CaseStatuteImpact)
+    ever exposing an unverified AI candidate as if it were settled fact.
+
+    Looks across every version of each law, not just the current one: any text
+    change on re-ingestion opens a new statute_version row, and a verified
+    strike-down on the previous row must not vanish and leave the law looking
+    active. `applies_to_current_version` tells the reader which text it was
+    about."""
+    by_node: dict[uuid.UUID, list[dict]] = {node_id: [] for node_id in code_node_ids}
+    if not code_node_ids:
+        return by_node
+    rows = (
+        db.query(CaseStatuteImpact, StatuteVersion.code_node_id)
+        .join(StatuteVersion, StatuteVersion.id == CaseStatuteImpact.statute_version_id)
         .filter(
-            CaseStatuteImpact.statute_version_id == statute_version_id,
+            StatuteVersion.code_node_id.in_(code_node_ids),
             CaseStatuteImpact.verification_status == "human_verified",
         )
         .order_by(CaseStatuteImpact.decision_date.desc())
         .all()
     )
+    for impact, node_id in rows:
+        by_node[node_id].append(
+            {
+                "id": impact.id,
+                "case_name": impact.case_name,
+                "case_citation": impact.case_citation,
+                "court": impact.court,
+                "decision_date": impact.decision_date,
+                "impact_type": impact.impact_type,
+                "courtlistener_id": impact.courtlistener_id,
+                "reviewed_at": impact.reviewed_at,
+                "applies_to_current_version": impact.statute_version_id in current_version_ids,
+            }
+        )
+    return by_node
 
 
 def get_demographic_annotations(db: Session, code_node_id: uuid.UUID) -> list[DemographicImpactAnnotation]:
@@ -110,3 +144,48 @@ def get_version_history(db: Session, code_node_id: uuid.UUID) -> list[StatuteVer
         .order_by(StatuteVersion.effective_date.desc())
         .all()
     )
+
+
+def get_ancestors(db: Session, code_node: CodeNode) -> list[CodeNode]:
+    """Root first. The depth cap and seen-set stop a bad parent link from
+    looping forever."""
+    chain: list[CodeNode] = []
+    seen = {code_node.id}
+    parent_id = code_node.parent_id
+    while parent_id is not None and parent_id not in seen and len(chain) < 20:
+        seen.add(parent_id)
+        parent = db.get(CodeNode, parent_id)
+        if parent is None:
+            break
+        chain.append(parent)
+        parent_id = parent.parent_id
+    return chain[::-1]
+
+
+def get_related_laws(db: Session, code_node_id: uuid.UUID, limit: int = 50) -> list[dict]:
+    """Laws this one cites, then laws that cite it (citation_edge)."""
+    related: list[dict] = []
+    for direction, here, other in (
+        ("outgoing", CitationEdge.from_node_id, CitationEdge.to_node_id),
+        ("incoming", CitationEdge.to_node_id, CitationEdge.from_node_id),
+    ):
+        rows = (
+            db.query(CodeNode, CitationEdge.edge_type)
+            .join(CitationEdge, other == CodeNode.id)
+            .filter(here == code_node_id)
+            .order_by(CodeNode.citation)
+            .limit(limit)
+            .all()
+        )
+        related += [
+            {
+                "id": node.id,
+                "node_type": node.node_type,
+                "citation": node.citation,
+                "heading": node.heading,
+                "edge_type": edge_type,
+                "direction": direction,
+            }
+            for node, edge_type in rows
+        ]
+    return related

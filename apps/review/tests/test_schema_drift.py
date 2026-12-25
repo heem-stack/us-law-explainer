@@ -145,3 +145,8 @@ def test_mirrored_check_constraint_enums_match_apps_api():
             f"({api_set}) and app/models.py's {model_cls.__name__} ({mirror_set}) -- "
             "one of them changed its allowed values without the other being updated."
         )
+
+
+def test_population_studied_is_required_like_the_real_column():
+    # Made NOT NULL by apps/api's migration 0003.
+    assert DemographicImpactAnnotation.__table__.columns["population_studied"].nullable is False

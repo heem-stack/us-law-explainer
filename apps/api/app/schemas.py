@@ -1,5 +1,6 @@
 import uuid
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -12,6 +13,12 @@ class JurisdictionOut(BaseModel):
     name: str
     abbreviation: str | None
     parent_id: uuid.UUID | None
+
+
+class JurisdictionListOut(JurisdictionOut):
+    # False means nothing is loaded for this jurisdiction yet, so a client
+    # can say so up front instead of sending people to an empty page.
+    has_laws: bool
 
 
 class CodeNodeOut(BaseModel):
@@ -34,7 +41,6 @@ class PlainLanguageSummaryOut(BaseModel):
     summary_text: str
     reading_grade_level: float | None
     model_used: str
-    reviewed_by: str | None
     reviewed_at: datetime | None
 
 
@@ -48,9 +54,11 @@ class CaseStatuteImpactOut(BaseModel):
     decision_date: date
     impact_type: str
     courtlistener_id: str | None
-    reviewed_by: str | None
     reviewed_at: datetime | None
-    notes: str | None
+    # False when the ruling was recorded against an earlier text of this law.
+    # The ruling must still be shown: re-ingesting a law creates a new version
+    # row, and a strike-down must not silently disappear when that happens.
+    applies_to_current_version: bool
 
 
 class DemographicImpactAnnotationOut(BaseModel):
@@ -77,6 +85,20 @@ class StatuteVersionSummaryOut(BaseModel):
     ingested_at: datetime
 
 
+class CodeNodeLinkOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    node_type: str
+    citation: str
+    heading: str | None
+
+
+class RelatedLawOut(CodeNodeLinkOut):
+    edge_type: str
+    direction: Literal["outgoing", "incoming"]
+
+
 class StatuteDetailOut(BaseModel):
     """GET /statute/:id response.
 
@@ -88,10 +110,17 @@ class StatuteDetailOut(BaseModel):
 
     id: uuid.UUID
     code_node: CodeNodeOut
-    current_version: StatuteVersionSummaryOut
+    jurisdiction: JurisdictionOut
+    # Root first, not including this node.
+    ancestors: list[CodeNodeLinkOut]
+    # Null for a title or chapter, which holds other laws but no text itself.
+    current_version: StatuteVersionSummaryOut | None
+    # True unless the caller asked for an earlier version by id.
+    is_current: bool
     plain_language_summary: PlainLanguageSummaryOut | None
     judicial_treatment: list[CaseStatuteImpactOut]
     demographic_impact_annotations: list[DemographicImpactAnnotationOut]
+    related_laws: list[RelatedLawOut]
 
 
 class StatuteHistoryEntryOut(BaseModel):
@@ -108,6 +137,9 @@ class StatuteHistoryEntryOut(BaseModel):
 class SearchResultOut(BaseModel):
     statute_version_id: uuid.UUID
     code_node: CodeNodeOut
+    jurisdiction: JurisdictionOut
+    status: str
+    judicial_treatment: list[CaseStatuteImpactOut]
     citation: str
     heading: str | None
     snippet: str | None
@@ -118,6 +150,7 @@ class SearchResultOut(BaseModel):
 class SearchResponseOut(BaseModel):
     query: str
     results: list[SearchResultOut]
+    has_more: bool
 
 
 class CodeTreeNodeOut(BaseModel):
@@ -128,6 +161,7 @@ class CodeTreeNodeOut(BaseModel):
     citation: str
     heading: str | None
     sort_order: int | None
+    has_children: bool
     children: list["CodeTreeNodeOut"] = []
 
 

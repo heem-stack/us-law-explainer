@@ -2,15 +2,21 @@
 
 Not real ingested data -- this exists so the API, search, and enforcement
 rules are independently testable before the federal/state ingestion
-workstreams land real content. Run with:
+workstreams land real content. It includes made-up laws, a made-up court
+ruling and a made-up disparity finding, all marked as already reviewed, so it
+only runs against a database on this machine. If it ever reached a shared
+database, scripts/remove_seed_data.py takes it out again. Run with:
 
     python scripts/seed.py
 """
 
 import random
+import sys
 from datetime import date
 
-from app.db import SessionLocal
+from sqlalchemy.orm import Session
+
+from app.db import SessionLocal, engine
 from app.models import (
     CaseStatuteImpact,
     CitationEdge,
@@ -28,7 +34,60 @@ def fake_embedding(dim: int = 1536) -> list[float]:
     return [random.uniform(-1, 1) for _ in range(dim)]
 
 
+def refuse_shared_database(host: str | None) -> None:
+    # No host means a local Unix socket.
+    if host not in (None, "", "localhost", "127.0.0.1", "::1"):
+        sys.exit(f"Refusing to load made-up laws into {host}. scripts/seed.py is for a local database only.")
+
+
+def _add_browsing_cases(db: Session, jurisdiction: Jurisdiction) -> None:
+    """Made-up laws for the page states real data will have: no summary,
+    several versions, a ruling about an older version, and more sections in
+    one chapter than fit on a page."""
+    title = CodeNode(
+        jurisdiction_id=jurisdiction.id, node_type="title", citation="Cal. Example Code", heading="Example Code", sort_order=2
+    )
+    db.add(title)
+    db.flush()
+    chapter = CodeNode(
+        jurisdiction_id=jurisdiction.id, node_type="chapter", parent_id=title.id,
+        citation="Cal. Example Code ch. 1", heading="School attendance", sort_order=1,
+    )
+    db.add(chapter)
+    db.flush()
+    for i in range(1, 121):
+        section = CodeNode(
+            jurisdiction_id=jurisdiction.id, node_type="section", parent_id=chapter.id,
+            citation=f"Cal. Example Code § {i}", heading=f"Example section {i}", sort_order=i,
+        )
+        db.add(section)
+        db.flush()
+        current = StatuteVersion(
+            code_node_id=section.id, effective_date=date(2020, 7, 1), status="active", raw_format="state_xml",
+            raw_text=f"[Made-up text.] Rule {i}. " + "A student shall attend school on every school day. " * 12,
+            source_hash=f"fakehash-ca-example-{i}-v2", embedding=fake_embedding(),
+        )
+        db.add(current)
+        if i == 1:
+            earlier = StatuteVersion(
+                code_node_id=section.id, effective_date=date(2001, 1, 1), end_date=date(2020, 7, 1),
+                status="superseded", raw_format="state_xml", raw_text="[Made-up text.] The earlier wording of rule 1.",
+                source_hash="fakehash-ca-example-1-v1",
+            )
+            db.add(earlier)
+            db.flush()
+            db.add(
+                CaseStatuteImpact(
+                    statute_version_id=earlier.id, case_name="Earlier v. Example (made up)",
+                    case_citation="1 Example 2 (2010)", court="Example Court", decision_date=date(2010, 1, 1),
+                    impact_type="struck_down_in_part", verification_status="human_verified",
+                    reviewed_by="legal-editor-sam-lee",
+                )
+            )
+
+
 def run() -> None:
+    refuse_shared_database(engine.url.host)
     db = SessionLocal()
     try:
         # Jurisdictions
@@ -325,6 +384,8 @@ def run() -> None:
                 edge_type="references",
             )
         )
+
+        _add_browsing_cases(db, california)
 
         db.commit()
         print("Seed complete.")

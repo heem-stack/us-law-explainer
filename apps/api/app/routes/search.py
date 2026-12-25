@@ -1,40 +1,62 @@
 import uuid
 
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session, joinedload
 
 from app.db import get_db
+from app.models import CodeNode, StatuteVersion
 from app.schemas import SearchResponseOut, SearchResultOut
 from app.services.search import hybrid_search
+from app.services.statutes import get_verified_judicial_treatment
+from app.services.topics import TOPIC_QUERIES
 
 router = APIRouter(tags=["search"])
 
 
 @router.get("/search", response_model=SearchResponseOut)
 def search(
-    q: str = Query(..., min_length=1, description="Natural-language or citation query"),
+    q: str | None = Query(None, min_length=1, max_length=300, description="Natural-language or citation query"),
+    topic: str | None = Query(None, description=f"Instead of q: one of {', '.join(TOPIC_QUERIES)}"),
     limit: int = Query(20, ge=1, le=100),
-    # alias="jurisdiction" to match apps/web's real API client
-    # (lib/api/real-client.ts sends `?jurisdiction=<uuid>`), not a guessed
-    # name -- a mismatched param name is silently dropped by FastAPI
-    # (unknown query params are ignored, not errored) exactly like the bug
-    # this fixes, so it has to match the real caller's contract exactly.
+    offset: int = Query(0, ge=0, le=200),
+    # alias="jurisdiction" to match apps/web's client. FastAPI silently drops
+    # unknown query params, so a mismatched name would turn the filter off.
     jurisdiction_id: uuid.UUID | None = Query(
         None, alias="jurisdiction", description="Restrict results to this jurisdiction"
     ),
     db: Session = Depends(get_db),
 ) -> SearchResponseOut:
-    raw_results = hybrid_search(db, q, limit=limit, jurisdiction_id=jurisdiction_id)
-    results = [
-        SearchResultOut(
-            statute_version_id=r["statute_version_id"],
-            code_node=r["code_node"],
-            citation=r["citation"],
-            heading=r["heading"],
-            snippet=r["snippet"],
-            plain_language_summary=r["plain_language_summary"],
-            score=r["score"],
-        )
-        for r in raw_results
-    ]
-    return SearchResponseOut(query=q, results=results)
+    if (q is None) == (topic is None):
+        raise HTTPException(status_code=422, detail="Pass either q or topic")
+    if topic is not None and topic not in TOPIC_QUERIES:
+        raise HTTPException(status_code=422, detail="Unknown topic")
+    query = q if q is not None else TOPIC_QUERIES[topic]
+
+    # One extra row says whether there is another page.
+    hits = hybrid_search(db, query, limit=offset + limit + 1, jurisdiction_id=jurisdiction_id)
+    page = hits[offset : offset + limit]
+
+    version_ids = {r["statute_version_id"] for r in page}
+    node_ids = [r["code_node"].id for r in page]
+    statuses = dict(
+        db.query(StatuteVersion.id, StatuteVersion.status).filter(StatuteVersion.id.in_(version_ids)).all()
+    )
+    jurisdictions = {
+        node.id: node.jurisdiction
+        for node in db.query(CodeNode).options(joinedload(CodeNode.jurisdiction)).filter(CodeNode.id.in_(node_ids))
+    }
+    treatment = get_verified_judicial_treatment(db, node_ids, version_ids)
+
+    return SearchResponseOut(
+        query=q or topic,
+        results=[
+            SearchResultOut(
+                **r,
+                jurisdiction=jurisdictions[r["code_node"].id],
+                status=statuses[r["statute_version_id"]],
+                judicial_treatment=treatment[r["code_node"].id],
+            )
+            for r in page
+        ],
+        has_more=len(hits) > offset + limit,
+    )

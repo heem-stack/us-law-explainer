@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% import "_forms.html" as forms %}
+{% block title %}Write a summary{% endblock %}
+{% block content %}
+<h1>{{ code_node.citation }}</h1>
+{% if code_node.heading %}<p>{{ code_node.heading }}</p>{% endif %}
+<p class="caveat">Restate what the law says in short, common words (reading grade 4 to 6). Do not give advice.
+  Your summary goes to the review queue; it is not public until someone approves it there.</p>
+{{ forms.error_panel(errors) }}
+{% if existing_id %}
+<div class="panel form-error" role="alert">
+  This law already has a summary. <a href="/review/plain-language/{{ existing_id }}">Open it</a> to edit it{% if text %}. What you typed is still below, but was not saved{% endif %}.
+</div>
+{% endif %}
+<div class="side-by-side">
+  {{ forms.statute_panel(statute) }}
+  <div class="panel">
+    <h3>Plain-language summary</h3>
+    {% if existing_id %}
+    {% if text %}<div class="statute-text">{{ text }}</div>{% endif %}
+    {% else %}
+    <form method="post" action="/review/missing-summaries/{{ statute.id }}/write">
+      <div class="field">
+        <label for="summary_text">Summary</label>
+        <textarea id="summary_text" name="summary_text">{{ text }}</textarea>
+      </div>
+      <div class="actions">
+        <button type="submit" class="approve">Send for review</button>
+        {% if can_draft %}<button type="submit" formaction="/review/missing-summaries/{{ statute.id }}/draft">Draft with AI</button>{% endif %}
+      </div>
+      {% if can_draft %}<p class="caveat">Drafting can take up to a minute. It uses only the statute text shown here, and the draft replaces anything typed above.</p>{% endif %}
+    </form>
+    {% endif %}
+  </div>
+</div>
+<p><a href="/review/legal-status/new?{{ {'citation': code_node.citation}|urlencode }}">Add a court case about this law</a></p>
+{% endblock %}

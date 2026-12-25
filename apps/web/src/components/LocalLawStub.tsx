@@ -1,3 +1,5 @@
+import { ExternalLink } from "./ExternalLink";
+
 /**
  * County/city ordinances are explicitly out of scope for MVP
  * (docs/mvp-tech-spec.md §1.2, §9): no vendor-neutral bulk API spans
@@ -31,25 +33,11 @@ export function LocalLawStub({ query }: { query?: string }) {
       </p>
       <ul className="mt-4 space-y-2">
         <li>
-          <a
-            href="https://library.municode.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-accent-600 underline underline-offset-2"
-          >
-            Municode Library
-          </a>{" "}
+          <ExternalLink href="https://library.municode.com/">Municode Library</ExternalLink>{" "}
           — search by state, then county or city.
         </li>
         <li>
-          <a
-            href="https://codelibrary.amlegal.com/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-medium text-accent-600 underline underline-offset-2"
-          >
-            American Legal Publishing Code Library
-          </a>{" "}
+          <ExternalLink href="https://codelibrary.amlegal.com/">American Legal Publishing Code Library</ExternalLink>{" "}
           — another common host for local ordinances.
         </li>
       </ul>

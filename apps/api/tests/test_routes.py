@@ -150,15 +150,16 @@ def test_search_does_not_issue_a_query_per_result(client, db_session):
 
     event.listen(engine, "before_cursor_execute", _count)
     try:
+        client.get("/search", params={"q": "snurfquibble", "limit": 1})
+        for_one, query_count = query_count, 0
         response = client.get("/search", params={"q": "snurfquibble", "limit": 8})
     finally:
         event.remove(engine, "before_cursor_execute", _count)
 
     assert response.status_code == 200
     assert len(response.json()["results"]) == 8
-    # Up to 5 search steps and 6 batch fetches, whatever the page size. One
-    # query per result would add at least 8 more.
-    assert query_count <= 12, f"expected a small constant query count, got {query_count}"
+    assert query_count == for_one, f"{for_one} queries for one result, {query_count} for eight"
+    assert query_count <= 15
 
 
 def test_search_excludes_superseded_statute_versions(client, db_session):

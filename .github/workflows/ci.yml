@@ -21,10 +21,6 @@ jobs:
         include:
           - app: apps/review
             install: pip install -r requirements.txt
-          - app: apps/ingestion/federal
-            install: pip install -e ".[dev]" psycopg2-binary
-          - app: apps/ingestion/state
-            install: pip install -e ".[dev]"
     defaults:
       run:
         working-directory: ${{ matrix.app }}

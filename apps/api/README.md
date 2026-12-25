@@ -91,9 +91,14 @@ both the parsed JSON and the raw response body text).
 ## Search
 
 `GET /search` runs PostgreSQL full-text search over the current text of every
-section, in steps from most to least certain: exact citation, section number,
-words in headings, reviewed summaries, then words anywhere. See
-`app/services/search.py`.
+section. A citation or section number is answered alone; a federal citation we
+do not hold finds nothing. Other questions run several steps (headings, chapter
+names, reviewed summaries, whole text) and merge their rankings. Everyday words
+are widened to the terms statutes use, and well-known federal laws come first
+when no state is chosen: both lists are in `app/services/query.py`.
+
+`scripts/check_search.py` asks questions with known answers and reports how
+often the right law comes up. It needs the full set of laws.
 
 Spec §5 also asks for search by meaning, using embeddings. That is not built:
 the first version ranked by made-up vectors, which returned laws for nonsense

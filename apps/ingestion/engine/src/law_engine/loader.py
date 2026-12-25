@@ -42,6 +42,9 @@ class LoadResult:
     rejects: Counter = field(default_factory=Counter)
     warnings: Counter = field(default_factory=Counter)
 
+# "42 U.S.C. § 2000e–2" is printed with a long dash that nobody types.
+_DASHES = str.maketrans("‐‑‒–—−", "------")
+
 
 def node_uuid(jurisdiction: str, identifier: str) -> uuid.UUID:
     return uuid.uuid5(_NAMESPACE, f"{jurisdiction}|{identifier}")
@@ -61,8 +64,9 @@ def upsert_source(cur: psycopg.Cursor, s: Source) -> None:
 
 
 def _jurisdiction_id(cur: psycopg.Cursor, j: Jurisdiction) -> uuid.UUID:
-    # The lock covers parallel loads of two federal releases creating one row.
-    cur.execute("SELECT pg_advisory_xact_lock(hashtext('law_engine.jurisdiction'))")
+    # Held to the end of the transaction: two loads of one jurisdiction take
+    # turns, while different jurisdictions run side by side.
+    cur.execute("SELECT pg_advisory_xact_lock(hashtext('law_engine.' || %s))", (j.code,))
     cur.execute("SELECT id FROM jurisdiction WHERE level = %s AND name = %s", (j.level, j.name))
     if row := cur.fetchone():
         return row[0]
@@ -112,8 +116,8 @@ def _stage(cur: psycopg.Cursor, release: Release, records: Iterable[LawRecord], 
                     )
                 parent = identifier
             sections.append((
-                node_uuid(j, r.identifier), r.identifier, parent, len(r.path), "section", r.citation,
-                r.section_number, r.heading, " › ".join(trail) or None, n, r.source_url,
+                node_uuid(j, r.identifier), r.identifier, parent, len(r.path), "section", r.citation.translate(_DASHES),
+                r.section_number and r.section_number.translate(_DASHES), r.heading, " › ".join(trail) or None, n, r.source_url,
             ))
             copy.write_row((
                 r.identifier, r.effective_date or as_of, "source" if r.effective_date else "as_of_copy",

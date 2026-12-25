@@ -1,9 +1,11 @@
 """Search over the current text of every section, built for ~2 million rows.
 
-A query runs as steps from most to least certain, stopping once a page is
-full: exact citation, section number, words in headings and chapter names,
-reviewed summaries, words anywhere, then all-but-one word. Every step is an
-index lookup on `law_search` or `code_node`; nothing scans a table.
+A citation or section number is looked up exactly and answers alone. Anything
+else runs several steps and merges their rankings: every word in the heading,
+in the heading or chapter names, all but one in the heading with the rest in
+the text, reviewed summaries, and words anywhere. Well-known federal laws come
+first when no state is chosen. Every step is an index lookup on `law_search`
+or `code_node`; nothing scans a table. `scripts/check_search.py` measures it.
 
 No step uses embeddings. The previous version ranked by vectors made from a
 SHA-256 of the query, which are noise: "zzzqqq" returned laws. The column is
@@ -29,36 +31,69 @@ MAX_RESULTS = 200
 # A common word can match hundreds of thousands of sections. Ranking reads each
 # match, so rank at most this many; the heading step runs first and has already
 # found the sections that are *about* the words.
-RANK_LIMIT = 4000
+RANK_LIMIT = 3000
+# Headings have their own small vector, cheap enough to rank them all.
+HEAD_LIMIT = 50000
+# How fast a step's vote fades with rank; small, so the first few count most.
+RANK_CONSTANT = 10
 # Without a chosen jurisdiction, near-identical state laws would fill the page.
 PER_JURISDICTION = 2
 
 
+def _spread(found: dict[uuid.UUID, uuid.UUID]) -> list[uuid.UUID]:
+    """Best first, but at most PER_JURISDICTION from one place per round."""
+    seen: Counter[uuid.UUID] = Counter()
+    order = []
+    for position, (version_id, jurisdiction_id) in enumerate(found.items()):
+        order.append((seen[jurisdiction_id] // PER_JURISDICTION, position, version_id))
+        seen[jurisdiction_id] += 1
+    return [version_id for _, _, version_id in sorted(order)]
+
+
 class _Search:
-    def __init__(self, db: Session, wanted: int, jurisdiction_id: uuid.UUID | None) -> None:
+    """Runs each step, then merges their rankings."""
+
+    def __init__(self, db: Session, jurisdiction_id: uuid.UUID | None) -> None:
         self.db = db
-        self.wanted = wanted
         self.jurisdiction_id = jurisdiction_id
-        self.found: dict[uuid.UUID, uuid.UUID] = {}  # version id -> jurisdiction id, best first
+        self.place: dict[uuid.UUID, uuid.UUID] = {}  # version id -> jurisdiction id
+        self.score: Counter[uuid.UUID] = Counter()
 
-    @property
-    def full(self) -> bool:
-        return len(self.found) >= self.wanted
-
-    def add(self, sql: str, **params) -> None:
+    def add(self, weight: float, sql: str, **params) -> None:
+        """Reciprocal rank fusion: a law several steps rank well comes first,
+        without comparing scores that mean different things."""
         where = "AND ls.jurisdiction_id = :jid" if self.jurisdiction_id else ""
         if self.jurisdiction_id:
             params["jid"] = self.jurisdiction_id
-        for version_id, jurisdiction_id in self.db.execute(text(sql.format(jurisdiction=where)), params):
-            self.found.setdefault(version_id, jurisdiction_id)
+        for rank, (vid, jid) in enumerate(self.db.execute(text(sql.format(jurisdiction=where)), params)):
+            self.place[vid] = jid
+            self.score[vid] += weight / (RANK_CONSTANT + rank)
 
-    def citations(self, candidates: list[str]) -> None:
+    def ordered(self) -> list[uuid.UUID]:
+        best = sorted(self.score, key=lambda v: (-self.score[v], str(v)))
+        if self.jurisdiction_id is None:
+            best = _spread({v: self.place[v] for v in best})
+        return best[:MAX_RESULTS]
+
+    def citations(self, candidates: list[str], weight: float = 1.0) -> None:
         self.add(
+            weight,
             """SELECT ls.statute_version_id, ls.jurisdiction_id
                FROM code_node cn JOIN law_search ls ON ls.code_node_id = cn.id
-               WHERE lower(cn.citation) = ANY(:candidates) {jurisdiction}
-               ORDER BY cn.sort_order LIMIT 20""",
+               WHERE lower(cn.citation) COLLATE "C" = ANY(:candidates) {jurisdiction}
+               ORDER BY array_position(:candidates, lower(cn.citation)), cn.sort_order LIMIT 20""",
             candidates=candidates,
+        )
+
+    def citation_prefix(self, prefix: str) -> None:
+        self.add(
+            1.0,
+            """SELECT ls.statute_version_id, ls.jurisdiction_id
+               FROM code_node cn JOIN law_search ls ON ls.code_node_id = cn.id
+               WHERE lower(cn.citation) COLLATE "C" >= :prefix AND lower(cn.citation) COLLATE "C" < :prefix || '~'
+                 {jurisdiction}
+               ORDER BY cn.sort_order LIMIT 200""",
+            prefix=prefix,
         )
 
     def section_number(self, number: str, section_words: list[str]) -> None:
@@ -66,6 +101,7 @@ class _Search:
         # the 18 in "can an 18 year old buy beer" is not read as a section.
         fits = " & ".join(f"'{w}':*B" for w in section_words if w.isalnum())
         self.add(
+            1.0,
             """SELECT ls.statute_version_id, ls.jurisdiction_id
                FROM code_node cn JOIN law_search ls ON ls.code_node_id = cn.id
                WHERE lower(cn.section_number) = :number
@@ -75,8 +111,40 @@ class _Search:
             fits=fits,
         )
 
-    def words(self, match: str, rank: str) -> None:
+    def headings(self, weight: float, head: str, rank: str, whole: str = "") -> None:
+        """`head` must match the heading (or chapter names), `whole` the entire
+        section. Dividing by heading length puts "Burglary" above
+        "Possession of burglary tools by a contractor"."""
+        also = "AND ls.tsv @@ to_tsquery('english', :whole)" if whole else ""
         self.add(
+            weight,
+            f"""SELECT id, jid FROM (
+                  SELECT ls.statute_version_id AS id, ls.jurisdiction_id AS jid, ls.head
+                  FROM law_search ls WHERE ls.head @@ to_tsquery('english', :head) {also} {{jurisdiction}}
+                  LIMIT {HEAD_LIMIT}) m
+                ORDER BY ts_rank('{{{{0,0,0.5,1.0}}}}', head, to_tsquery('english', :rank), 1) DESC, id
+                LIMIT {MAX_RESULTS}""",
+            head=head,
+            rank=rank,
+            **({"whole": whole} if whole else {}),
+        )
+
+    def federal_headings(self, head: str) -> None:
+        """Federal law applies wherever the reader is, so with no state chosen
+        a federal statute headed with their words goes ahead of any one state's."""
+        self.add(
+            50,
+            """SELECT ls.statute_version_id, ls.jurisdiction_id
+               FROM law_search ls JOIN code_node cn ON cn.id = ls.code_node_id
+               WHERE ls.jurisdiction_id IN (SELECT id FROM jurisdiction WHERE level = 'federal')
+                 AND ls.head @@ to_tsquery('english', :head) AND cn.source_identifier NOT LIKE 'cfr:%' {jurisdiction}
+               ORDER BY ts_rank('{{0,0,0.5,1.0}}', ls.head, to_tsquery('english', :head), 1) DESC, cn.sort_order LIMIT 2""",
+            head=head,
+        )
+
+    def words(self, weight: float, match: str, rank: str) -> None:
+        self.add(
+            weight,
             f"""SELECT id, jid FROM (
                   SELECT ls.statute_version_id AS id, ls.jurisdiction_id AS jid, ls.tsv
                   FROM law_search ls WHERE ls.tsv @@ to_tsquery('english', :match) {{jurisdiction}}
@@ -89,6 +157,7 @@ class _Search:
 
     def reviewed_summaries(self, match: str) -> None:
         self.add(
+            1.5,
             """SELECT ls.statute_version_id, ls.jurisdiction_id
                FROM plain_language_summary s JOIN law_search ls ON ls.statute_version_id = s.statute_version_id
                WHERE s.human_reviewed
@@ -104,41 +173,46 @@ def _either(alternatives: list[list[Group]], excluded: str, weights: str = "") -
     return f"({query}){excluded}"
 
 
-def _run(search: _Search, plan: Plan) -> None:
+def _run(search: _Search, plan: Plan) -> list[uuid.UUID]:
     search.citations(plan.citations)
-    if not search.found and plan.section_number:
+    if not search.score and plan.federal_citation:
+        # "29 CFR 1910" is a part: list its sections. Anything else we do not
+        # hold, and a law that merely shares its numbers would mislead.
+        search.citation_prefix(plan.federal_citation + ".")
+        return search.ordered()
+    if not search.score and plan.section_number:
         search.section_number(plan.section_number, plan.section_words)
-    if search.found or not plan.alternatives:
-        return  # they asked for a specific section and we have it
+    if search.score or not plan.alternatives:
+        return search.ordered()  # they asked for a specific section and we have it
 
-    excluded = "".join(f" & !({compile_tsquery([Group([p])])})" for p in plan.excluded if p)
+    # -word applies to the whole section even when only headings are searched.
+    barred = " & ".join(f"!({compile_tsquery([Group([p])])})" for p in plan.excluded if p)
+    excluded = f" & {barred}" if barred else ""
     everything = _either(plan.alternatives, excluded)
-    # Two spellings of the same step: first the person's own words in the
-    # heading, then the legal synonyms too.
-    search.words(_either(plan.alternatives, excluded, "A"), everything)
-    if not search.full:
-        search.words(_either(plan.alternatives, excluded, "AB"), everything)
+    in_heading = _either(plan.alternatives, "", "A")
+    search.headings(1.0, in_heading, in_heading, whole=barred)
+    search.headings(0.5, _either(plan.alternatives, ""), everything, whole=barred)
     search.reviewed_summaries(everything)
-    if not search.full:
-        search.words(everything, everything)
-    if not search.full:
-        looser = [
-            groups[:i] + groups[i + 1 :]
-            for groups in plan.alternatives if len(groups) >= 3
-            for i in range(len(groups))
-        ]
-        if looser:
-            search.words(_either(looser, excluded), everything)
-
-
-def _spread(found: dict[uuid.UUID, uuid.UUID]) -> list[uuid.UUID]:
-    """Best first, but at most PER_JURISDICTION from one place per round."""
-    seen: Counter[uuid.UUID] = Counter()
-    order = []
-    for position, (version_id, jurisdiction_id) in enumerate(found.items()):
-        order.append((seen[jurisdiction_id] // PER_JURISDICTION, position, version_id))
-        seen[jurisdiction_id] += 1
-    return [version_id for _, _, version_id in sorted(order)]
+    looser = [
+        groups[:i] + groups[i + 1 :]
+        for groups in plan.alternatives if len(groups) >= 2
+        for i in range(len(groups))
+    ]
+    if looser:
+        # "drunk driving penalties": the heading names the offence, the
+        # penalties are in the text.
+        search.headings(0.8, _either(looser, "", "A"), everything, whole=everything)
+    search.words(0.8, everything, everything)
+    if search.jurisdiction_id is None and not plan.excluded:
+        search.federal_headings(_either(plan.alternatives, ""))
+        if plan.landmarks:
+            search.citations(plan.landmarks, weight=100)
+    if search.score:  # one word out of two is a poor match, but better than an empty page
+        looser = [groups for groups in looser if len(groups) >= 2]
+    if looser and len(search.score) < MAX_RESULTS:
+        # Far weaker evidence, so it only ever fills in behind the rest.
+        search.words(0.001, _either(looser, excluded), everything)
+    return search.ordered()
 
 
 def hybrid_search(
@@ -150,10 +224,8 @@ def hybrid_search(
     plan = parse(query, list(names))
     if jurisdiction_id is None and plan.jurisdiction:
         jurisdiction_id = names[plan.jurisdiction]
-    search = _Search(db, min(offset + limit, MAX_RESULTS), jurisdiction_id)
-    _run(search, plan)
-    ordered = list(search.found) if jurisdiction_id else _spread(search.found)
-    page = ordered[offset : offset + limit]
+    # The whole ranking is made before the page is cut, so pages never overlap.
+    page = _run(_Search(db, jurisdiction_id), plan)[offset : offset + limit]
     if not page:
         return []
 

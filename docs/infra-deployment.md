@@ -120,9 +120,24 @@ DNSSEC); it does not carry over automatically.
   gets ported to Cloudflare Workers (a bigger lift for a Python/FastAPI app
   — Workers' Python support via Pyodide is still immature per the research
   that fed this project's tech spec).
-- CI for the Python workstreams (apps/api, apps/ingestion/*, apps/review) —
-  GitHub Actions is the natural default given GitHub is already the source
-  host, but nothing is configured yet.
+
+## Loading the laws
+
+The "Load laws" GitHub workflow runs `apps/ingestion/engine` against the live
+database, by hand or monthly for federal law. Nothing else can reach that
+database, so this is the way in.
+
+1. Give the database room. The full set (2.1 million sections) needs about
+   9 GB; Neon's Free plan stops at 1 GB per project
+   (https://neon.com/docs/introduction/plans, read 2026-12-25), after which
+   writes fail and reads keep working.
+2. Add the repository secret `LAW_DATABASE_URL`: the direct (not pooled)
+   connection string, with a role that may write.
+3. Run the workflow with `all`. On the Free plan, `US-constitution US-statutes`
+   is what fits; set the repository variable `LAW_MONTHLY_CODES` to the same. `GET /coverage` then shows what loaded.
+
+It can be repeated or stopped at any point: each place loads whole or not at
+all, and laws already held stay as they are.
 
 ## Launch gates (must resolve before any public-reachable deployment)
 

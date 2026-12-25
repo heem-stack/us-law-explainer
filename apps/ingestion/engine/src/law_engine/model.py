@@ -39,7 +39,7 @@ class LawRecord:
 
     identifier: str  # stable within the jurisdiction, across releases
     citation: str
-    section_number: str
+    section_number: str | None
     heading: str | None
     text: str
     path: tuple[Level, ...]

@@ -23,10 +23,12 @@ class Group:
 @dataclass
 class Plan:
     citations: list[str] = field(default_factory=list)  # exact citations to try, lowercase
+    federal_citation: str | None = None  # an unmistakable citation, such as 18 u.s.c. § 1001
     section_number: str | None = None
     section_words: list[str] = field(default_factory=list)  # words that must fit the section's citation
     alternatives: list[list[Group]] = field(default_factory=list)  # OR of ANDs
     excluded: list[Phrase] = field(default_factory=list)
+    landmarks: list[str] = field(default_factory=list)  # well-known federal laws for the idea, lowercase
     jurisdiction: str | None = None  # name of a jurisdiction the query itself mentions
 
 
@@ -44,13 +46,14 @@ PLAIN_TO_LEGAL: dict[str, list[str]] = {
     "raise the rent": ["increase in rent", "increase rent", "rent increase", "rental increase"],
     "security deposit": ["tenant deposit", "rental deposit"],
     "drunk driving": ["driving under the influence", "driving while intoxicated", "operating while intoxicated",
-                      "operating under the influence", "driving while impaired", "under the influence"],
+                      "operating under the influence", "driving while impaired", "influence of alcohol", "influence of intoxicating liquor", "operating vehicle under the influence"],
     "dui": ["driving under the influence", "driving while intoxicated", "operating while intoxicated",
-            "operating under the influence", "driving while impaired", "under the influence"],
+            "operating under the influence", "driving while impaired", "influence of alcohol", "influence of intoxicating liquor", "operating vehicle under the influence"],
     "dwi": ["driving while intoxicated", "driving under the influence", "driving while impaired",
-            "operating while intoxicated", "under the influence"],
-    "speeding": ["speed limit", "maximum speed", "exceeding speed"],
-    "hit and run": ["leaving scene", "duty to stop", "accident involving"],
+            "operating while intoxicated", "influence of alcohol", "influence of intoxicating liquor"],
+    "speeding": ["speed limit", "maximum speed", "speed restrictions", "exceeding speed"],
+    "speeding ticket": ["speeding", "speed limit", "maximum speed", "speed restrictions", "exceeding speed"],
+    "hit and run": ["leaving scene", "crash involving", "duty upon striking", "duty to stop", "accident involving"],
     "weed": ["marijuana", "marihuana", "cannabis"], "pot": ["marijuana", "marihuana", "cannabis"],
     "marijuana": ["marihuana", "cannabis"], "cannabis": ["marijuana", "marihuana"],
     "gun": ["firearm", "handgun", "pistol", "weapon"], "guns": ["firearm", "handgun", "pistol", "weapon"],
@@ -75,8 +78,15 @@ PLAIN_TO_LEGAL: dict[str, list[str]] = {
     "sick leave": ["earned sick", "sick time", "paid leave"],
     "maternity leave": ["parental leave", "family leave", "pregnancy", "medical leave"],
     "unemployment": ["unemployment compensation", "unemployment insurance"],
+    "workers comp": ["workers compensation", "workmen's compensation", "workers' compensation"],
+    "change my name": ["change of name", "name change"], "name change": ["change of name"],
+    "tax evasion": ["evade tax", "attempt to evade", "tax fraud"],
     "hurt at work": ["workers compensation", "workmen's compensation", "occupational injury"],
     "injured at work": ["workers compensation", "workmen's compensation", "occupational injury"],
+    "prenuptial agreement": ["premarital agreement", "antenuptial agreement"], "prenup": ["premarital agreement", "antenuptial agreement"],
+    "get married": ["marriage license", "age of consent to marriage", "marry"], "how old": ["minimum age", "years of age"],
+    "noncompete": ["covenant not to compete", "noncompetition", "restrictive covenant"],
+    "car theft": ["motor vehicle theft", "theft of a motor vehicle", "theft of vehicle", "unauthorized use of a vehicle"],
     "divorce": ["dissolution of marriage"], "child support": ["support of child", "support obligation"],
     "custody": ["parental responsibility", "conservatorship", "parenting time"],
     "child custody": ["custody", "parental responsibility", "conservatorship", "parenting time"],
@@ -84,12 +94,12 @@ PLAIN_TO_LEGAL: dict[str, list[str]] = {
     "make a will": ["execution of wills", "making a will", "testator", "testament"],
     "write a will": ["execution of wills", "making a will", "testator", "testament"],
     "inheritance": ["intestate", "descent and distribution", "heirs"],
-    "dies without a will": ["intestate", "intestacy", "intestate succession"],
-    "died without a will": ["intestate", "intestacy", "intestate succession"],
+    "dies without a will": ["intestate", "intestacy", "intestate succession", "course of descents", "descent and distribution"],
+    "died without a will": ["intestate", "intestacy", "intestate succession", "course of descents", "descent and distribution"],
     "power of attorney": ["attorney in fact"],
-    "record a phone call": ["interception of communications", "intercept wire", "wiretap", "eavesdropping", "wire communication"],
-    "record a conversation": ["interception of communications", "intercept wire", "wiretap", "eavesdropping"],
-    "recording conversations": ["interception of communications", "intercept wire", "wiretap", "eavesdropping"],
+    "record a phone call": ["interception of wire", "disclosure of wire","interception of communications", "intercept wire", "wiretap", "eavesdropping", "wire communication"],
+    "record a conversation": ["confidential communication", "recording of communications", "interception of communications", "intercept wire", "wiretap", "eavesdropping"],
+    "recording conversations": ["confidential communication", "recording of communications", "interception of communications", "intercept wire", "wiretap", "eavesdropping"],
     "debt collector": ["debt collection", "collection agency"],
     "garnish": ["garnishment", "wage execution"], "garnished": ["garnishment", "wage execution"],
     "repossess": ["repossession", "take possession of collateral"], "repo": ["repossession"],
@@ -106,7 +116,7 @@ PLAIN_TO_LEGAL: dict[str, list[str]] = {
     "car seat": ["child restraint", "child passenger"], "seat belt": ["safety belt", "seat belts"],
     "texting while driving": ["wireless communication device", "handheld device", "electronic communication device",
                               "text messaging"],
-    "dog bite": ["dangerous dog", "vicious dog", "dog injury", "damage by dog", "dogs biting"],
+    "dog bite": ["bitten by dog", "bite of a dog", "injury by dog", "injury caused by dog", "dangerous dog", "vicious dog", "dog injury", "damage by dog", "dogs biting"],
     "food stamps": ["supplemental nutrition assistance"], "welfare": ["public assistance", "temporary assistance"],
     "disability": ["disabled", "handicap"], "service dog": ["service animal", "guide dog", "assistance animal"],
     "homeschool": ["home school", "home instruction", "home education"],
@@ -125,7 +135,50 @@ PLAIN_TO_LEGAL: dict[str, list[str]] = {
     "self defense": ["use of force", "justifiable use of force", "defense of person", "justification"],
     "stand your ground": ["no duty to retreat", "use of deadly force", "justifiable use of force"],
     "medical records": ["health care records", "patient records"], "privacy": ["confidential"],
-    "lying to police": ["false report", "false statement"], "lie to the fbi": ["false statement", "statements or entries generally"],
+    "lying to police": ["false report", "false statement"], "lying": ["false statement", "statements or entries generally"],
+    "lie to": ["false statement", "statements or entries generally"], "fbi": ["federal bureau of investigation", "jurisdiction of the executive"],
+}
+
+# Federal laws people know by a name or an idea that the text itself does not
+# use. Shown first only when no state is chosen, and only as a pointer: the
+# reader gets the law's own words. Each was checked against the loaded text.
+LANDMARKS: dict[str, list[str]] = {
+    "free speech": ["U.S. Const. amend. I"], "freedom of speech": ["U.S. Const. amend. I"],
+    "freedom of religion": ["U.S. Const. amend. I"], "freedom of the press": ["U.S. Const. amend. I"],
+    "right to protest": ["U.S. Const. amend. I"], "bear arms": ["U.S. Const. amend. II"],
+    "search and seizure": ["U.S. Const. amend. IV"], "search warrant": ["U.S. Const. amend. IV"],
+    "police search": ["U.S. Const. amend. IV"], "search my car": ["U.S. Const. amend. IV"],
+    "search my house": ["U.S. Const. amend. IV"], "search my home": ["U.S. Const. amend. IV"],
+    "search my phone": ["U.S. Const. amend. IV"], "remain silent": ["U.S. Const. amend. V"],
+    "self incrimination": ["U.S. Const. amend. V"], "double jeopardy": ["U.S. Const. amend. V"],
+    "plead the fifth": ["U.S. Const. amend. V"], "eminent domain": ["U.S. Const. amend. V"],
+    "due process": ["U.S. Const. amend. V", "U.S. Const. amend. XIV"], "speedy trial": ["U.S. Const. amend. VI", "18 U.S.C. § 3161"],
+    "right to a lawyer": ["U.S. Const. amend. VI"], "right to an attorney": ["U.S. Const. amend. VI"],
+    "cruel and unusual": ["U.S. Const. amend. VIII"], "slavery": ["U.S. Const. amend. XIII"],
+    "equal protection": ["U.S. Const. amend. XIV"], "birthright citizenship": ["U.S. Const. amend. XIV", "8 U.S.C. § 1401"],
+    "overtime": ["29 U.S.C. § 207"], "minimum wage": ["29 U.S.C. § 206"], "child labor": ["29 U.S.C. § 212"],
+    "family medical leave": ["29 U.S.C. § 2612", "29 U.S.C. § 2611"], "fmla": ["29 U.S.C. § 2612", "29 U.S.C. § 2611"],
+    "family and medical leave": ["29 U.S.C. § 2612", "29 U.S.C. § 2611"], "maternity leave": ["29 U.S.C. § 2612"],
+    "workplace discrimination": ["42 U.S.C. § 2000e-2"], "job discrimination": ["42 U.S.C. § 2000e-2"],
+    "employment discrimination": ["42 U.S.C. § 2000e-2"], "sexual harassment at work": ["42 U.S.C. § 2000e-2"],
+    "age discrimination": ["29 U.S.C. § 623"], "equal pay": ["29 U.S.C. § 206"], "form a union": ["29 U.S.C. § 157"],
+    "join a union": ["29 U.S.C. § 157"], "unsafe workplace": ["29 U.S.C. § 654"], "osha": ["29 U.S.C. § 654"],
+    "service dog": ["42 U.S.C. § 12182", "28 C.F.R. § 36.302"], "service animal": ["42 U.S.C. § 12182", "28 C.F.R. § 36.302"],
+    "ada": ["42 U.S.C. § 12112", "42 U.S.C. § 12182"], "disability discrimination": ["42 U.S.C. § 12112", "42 U.S.C. § 12182"],
+    "housing discrimination": ["42 U.S.C. § 3604"], "fair housing": ["42 U.S.C. § 3604"], "title ix": ["20 U.S.C. § 1681"],
+    "special education": ["20 U.S.C. § 1412", "20 U.S.C. § 1414"], "iep": ["20 U.S.C. § 1414"],
+    "school records": ["20 U.S.C. § 1232g"], "ferpa": ["20 U.S.C. § 1232g"], "hipaa": ["45 C.F.R. § 164.502"],
+    "debt collector": ["15 U.S.C. § 1692d", "15 U.S.C. § 1692c"], "debt collection": ["15 U.S.C. § 1692d", "15 U.S.C. § 1692c"],
+    "credit report": ["15 U.S.C. § 1681i", "15 U.S.C. § 1681b"], "robocalls": ["47 U.S.C. § 227"], "robocall": ["47 U.S.C. § 227"],
+    "sue the police": ["42 U.S.C. § 1983"], "police brutality": ["42 U.S.C. § 1983", "18 U.S.C. § 242"],
+    "civil rights violation": ["42 U.S.C. § 1983"], "lie to the fbi": ["18 U.S.C. § 1001"], "lying to the fbi": ["18 U.S.C. § 1001"],
+    "whistleblower": ["5 U.S.C. § 2302"], "vote for women": ["U.S. Const. amend. XIX"],
+    "women vote": ["U.S. Const. amend. XIX"], "military draft": ["50 U.S.C. § 3802"], "selective service": ["50 U.S.C. § 3802"],
+    "counterfeit money": ["18 U.S.C. § 471", "18 U.S.C. § 472"], "mail fraud": ["18 U.S.C. § 1341"], "wire fraud": ["18 U.S.C. § 1343"], "tax evasion": ["26 U.S.C. § 7201"],
+    "social security disability": ["42 U.S.C. § 423"], "insider trading": ["15 U.S.C. § 78j"], "fair use": ["17 U.S.C. § 107"], "copyright": ["17 U.S.C. § 106", "17 U.S.C. § 107"], "asylum": ["8 U.S.C. § 1158"],
+    "naturalization": ["8 U.S.C. § 1427"], "voting discrimination": ["52 U.S.C. § 10301"],
+    "public records request": ["5 U.S.C. § 552"], "foia": ["5 U.S.C. § 552"], "emergency room": ["42 U.S.C. § 1395dd"],
+    "student loan bankruptcy": ["11 U.S.C. § 523"], "bankruptcy": ["11 U.S.C. § 109", "11 U.S.C. § 362"],
 }
 
 # Words that carry no search meaning in a question about the law, on top of
@@ -139,6 +192,10 @@ _NOISE = frozenset(
     then there they thing things this to too under up us use used want was we were what whats when where which while who
     whom whose why will with without would you your""".split()
 )
+
+# Words around a section number that name no particular code.
+_CITATION_NOISE = frozenset("""section sections sec the of and what is does say statute statutes stat law laws code revised
+    annotated compiled general""".split())
 
 _ALIASES = {
     "washington dc": "District of Columbia", "washington d.c.": "District of Columbia", "d.c.": "District of Columbia",
@@ -160,6 +217,12 @@ _POSTAL = {
 _USC = re.compile(r"\b(\d{1,2})\s*u\.?\s?s\.?\s?c(?:ode|\.)?(?:\s?a\.?)?\s*(?:§+|sections?|sec\.?)?\s*(\d+[a-z]{0,3}(?:-\d+[a-z]*)*)", re.I)
 _CFR = re.compile(r"\b(\d{1,2})\s*c\.?\s?f\.?\s?r\.?\s*(?:§+|part|sections?|sec\.?)?\s*(\d+(?:\.\d+[a-z]*(?:-\d+)*)?)", re.I)
 _SECTION = re.compile(r"(?:§+|\bsections?|\bsec\.)\s*([0-9][\w.:/,-]*)|(?<![\w.])([0-9]+[\w]*(?:[.:/-][\w]+)*)", re.I)
+_ORDINALS = {word: n for n, word in enumerate(
+    ("first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth "
+     "sixteenth seventeenth eighteenth nineteenth twentieth twenty-first twenty-second twenty-third twenty-fourth "
+     "twenty-fifth twenty-sixth twenty-seventh").split(), start=1)}
+_AMENDMENT = re.compile(rf"\b(?:({'|'.join(sorted(_ORDINALS, key=len, reverse=True))}|\d{{1,2}})(?:st|nd|rd|th)?\s+amendment"
+                        r"|amendment\s+(\d{1,2}))\b", re.I)
 _WORD = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")
 
 
@@ -202,12 +265,21 @@ def _groups(text: str) -> list[Group]:
     return groups + loose
 
 
+def _roman(n: int) -> str:
+    return "X" * (n // 10) + ("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")[n % 10]
+
+
 def parse(raw: str, jurisdiction_names: list[str]) -> Plan:
     plan = Plan()
-    raw = " ".join(raw.split())[:300]
+    raw = re.sub("[‐‑‒–—−]", "-", " ".join(raw.split()))[:300]
     for pattern, reporter in ((_USC, "U.S.C."), (_CFR, "C.F.R.")):
         if m := pattern.search(raw):
-            plan.citations.append(f"{m[1]} {reporter} § {m[2]}".lower())
+            plan.federal_citation = f"{m[1]} {reporter} § {m[2]}".lower()
+            plan.citations.append(plan.federal_citation)
+    if m := _AMENDMENT.search(re.sub(r"twenty\s+", "twenty-", raw, flags=re.I)):
+        found = (m[1] or m[2]).lower()
+        if 1 <= (n := _ORDINALS.get(found) or int(found)) <= 27:
+            plan.citations.append(f"u.s. const. amend. {_roman(n)}".lower())
     lowered = raw.lower().rstrip(".?")
     plan.citations.append(lowered)
     with_sign = re.sub(r"\s*(?:§+|\bsections?\b|\bsec\.)?\s*([0-9][\w.:/-]*)$", r" § \1", lowered)
@@ -219,12 +291,17 @@ def parse(raw: str, jurisdiction_names: list[str]) -> Plan:
         m = found[-1]
         plan.section_number = (m[1] or m[2]).rstrip(".,:-/").lower()
         plan.section_words = [w for w in words(rest[: m.start()] + " " + rest[m.end():])
-                              if w not in {"section", "sections", "sec", "the", "of", "and", "what", "is", "does", "say"}]
+                              if w not in _CITATION_NOISE]
 
     text = re.sub(r"(?:^|\s)-(\"[^\"]+\"|\w+)", lambda m: (plan.excluded.append(tuple(words(m[1]))), " ")[1], rest)
     for part in re.split(r"\s+OR\s+|\s*\|\s*", text):
         if groups := _groups(part):
             plan.alternatives.append(groups)
+    said = f" {' '.join(words(rest))} "
+    for name in sorted(LANDMARKS, key=len, reverse=True):
+        if f" {name} " in said:
+            plan.landmarks = [c.lower() for c in LANDMARKS[name]]
+            break
     return plan
 
 

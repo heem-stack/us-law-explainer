@@ -1,6 +1,6 @@
 import type { CourtRuling, StatuteStatus } from "@/lib/api/types";
 import { yearOf } from "@/lib/format";
-import { RULING_LABELS, strikeDownIn } from "@/lib/legal-status";
+import { RULING_LABELS, strikeDownIn, UNCHECKED } from "@/lib/legal-status";
 import { CheckIcon, SlashIcon, TriangleWarningIcon } from "./icons";
 
 const PILL =
@@ -52,6 +52,9 @@ export function LegalStatusBadge({
         {status === "repealed" ? "Repealed" : "Replaced"}
       </span>
     );
+  }
+  if (rulings.length === 0) {
+    return <span className={`${PILL} border-border-strong bg-surface-0 text-ink-900`}>{UNCHECKED}</span>;
   }
   return (
     <span className={`${PILL} border-status-active-border bg-status-active-bg text-status-active-text`}>

@@ -30,7 +30,7 @@ These are product rules, not style preferences. Any PR that violates them should
    - No sparkle (✨) or magic-wand icons, on any button, badge, loading state, or feature callout.
    - No gradient "AI glow," animated shimmer, or iridescent/holographic treatment on any element.
    - No chat-bubble metaphors for displaying the plain-language summary, search results, or anything else — it is reference content in a document pane, never a conversational turn.
-   - No "assistant," "AI," "ask," or first-person-AI framing in UI copy, button labels, or empty states (e.g., never "Ask the assistant" — use "Search" or "Browse by topic"). AI is used in the back-office review pipeline; it is invisible to the end user by design, per `mvp-tech-spec.md` §6.
+   - No "assistant," "AI," "ask," or first-person-AI framing in UI copy, button labels, or empty states (e.g., never "Ask the assistant" — use "Search" or "Browse by topic"). AI is used in the back-office review pipeline and never shown as a feature. The one place that names it is the terms of use, which say that some summaries start as an AI draft; hiding that would mislead readers.
 2. **No emojis anywhere in the UI** — not in icons, not in labels, not in body copy, not in empty/error states, not in the admin/review tooling.
 3. **The plain-language summary, the legal-status badge, and the disparity panel are three structurally separate UI regions.** They may never be merged into one visual block, one score, one color-coded "rating," or one sentence. See §6 for the enforced layout.
 4. **Every disparity-panel finding renders its source, year, and population-studied caption inline, in the same visual unit as the finding** — never as a tooltip, footnote, or separate page the reader must navigate to.
@@ -187,7 +187,8 @@ Corner radius: **4px** on buttons, inputs and the status badge. Sections and row
 A pill, not a dot-and-label free-floating pair: icon + text in one bordered container, so the status is legible even in grayscale printouts or screen-reader-only contexts (icon has `aria-hidden`, text is the accessible name).
 
 ```
-[ ✓  Active ]                 — status-active-*
+[ On the books, court rulings not checked ] — neutral, no icon: we hold no ruling on this law
+[ ✓  Active ]                 — status-active-*, only when a recorded ruling left the law standing
 [ ⊘  Repealed ]                — status-repealed-* (icon: slash/strike glyph, not an emoji)
 [ ⚠  Struck down — see case ]  — status-struck-*, with inline link to the citation
 ```

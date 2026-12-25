@@ -1,4 +1,5 @@
 import Form from "next/form";
+import Link from "next/link";
 import { SearchIcon } from "./icons";
 
 /** A plain GET form, so it works before the page's scripts have loaded. */
@@ -47,6 +48,13 @@ export function SearchBar({
       </div>
       <p id="search-hint" className={`mt-2 text-[15px] ${onNavy ? "text-on-navy" : "text-ink-500"}`}>
         Use everyday words, like &ldquo;can police search my car,&rdquo; or a citation, like 18 U.S.C. § 1001.
+      </p>
+      <p className={`mt-1 text-[15px] ${onNavy ? "text-on-navy" : "text-ink-500"}`}>
+        This is information, not legal advice. Leave out names and private details. By searching, you agree to our{" "}
+        <Link href="/terms" className={onNavy ? "font-medium text-white underline underline-offset-[3px]" : "link"}>
+          terms of use
+        </Link>
+        .
       </p>
     </Form>
   );

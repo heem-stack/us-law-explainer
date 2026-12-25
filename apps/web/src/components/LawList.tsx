@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { LawLink, SearchHit } from "@/lib/api/types";
 import { shortCitation } from "@/lib/format";
 import { statusLabel } from "@/lib/legal-status";
+import { Credit } from "./Credit";
 
 /** The whole row is the link, so it is easy to hit on a phone. */
 const ROW = "group block py-4 hover:bg-surface-1 sm:-mx-3 sm:px-3";
@@ -51,7 +52,9 @@ export function SearchHitList({ hits }: { hits: SearchHit[] }) {
           <h2 className="font-semibold">Credit for the texts above</h2>
           <ul>
             {credits.map((credit) => (
-              <li key={credit}>{credit}</li>
+              <li key={credit}>
+                <Credit text={credit} />
+              </li>
             ))}
           </ul>
         </div>

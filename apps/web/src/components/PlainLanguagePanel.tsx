@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Law } from "@/lib/api/types";
 import { ordinal } from "@/lib/format";
 import { ReadAloudButton } from "./ReadAloudButton";
@@ -27,7 +28,11 @@ export function PlainLanguagePanel({ summary }: { summary: Law["summary"] }) {
           <p className="mt-4 text-[15px] text-ink-500">
             {summary.gradeLevel !== null &&
               `Written at about a ${ordinal(Math.max(1, Math.round(summary.gradeLevel)))}-grade reading level. `}
-            Reviewed by a human editor.
+            A person checked it before we published it. It is a guide, not the law or legal advice, and it can leave out
+            exceptions.{" "}
+            <Link href="/terms#summaries" className="link">
+              How we make summaries
+            </Link>
           </p>
         </>
       ) : (

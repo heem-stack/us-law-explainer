@@ -112,6 +112,7 @@ interface ApiCoverageItem {
   known_gaps: string | null;
   official_url: string | null;
   as_of: string | null;
+  attribution: string | null;
 }
 
 const toLink = ({ id, citation, heading }: LawLink): LawLink => ({ id, citation, heading });
@@ -171,6 +172,7 @@ export const realApiClient: LawExplainerApiClient = {
       knownGaps: i.known_gaps,
       officialUrl: i.official_url,
       asOf: i.as_of,
+      attribution: i.attribution,
     }));
   },
 

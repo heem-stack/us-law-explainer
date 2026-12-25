@@ -99,6 +99,8 @@ export interface CurrentText extends LawVersion {
 
 /** What we hold of one body of law in one place. */
 export interface CoverageItem {
+  /** The credit the source's license asks for. */
+  attribution: string | null;
   code: string;
   place: string;
   body: "constitution" | "statutes" | "regulations";

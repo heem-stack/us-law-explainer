@@ -27,17 +27,23 @@ export function DisparityPanel({ findings }: { findings: DisparityFinding[] }) {
           the people it studied.
         </p>
       ) : (
-        <ul className="mt-4 max-w-[62ch] divide-y divide-border-strong border-t border-border-strong">
-          {findings.map((finding) => (
-            <li key={finding.id} className="py-5">
-              <p className="text-[17px] leading-[27px]">{finding.findingText}</p>
-              <p className="mt-2 text-[15px] leading-[22px]">
-                <ExternalLink href={finding.sourceUrl}>{finding.sourceName}</ExternalLink>
-                {`, ${finding.sourceYear} · Population studied: ${finding.populationStudied}`}
-              </p>
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className="mt-3 max-w-[62ch]">
+            Each finding below is the work of the source it names. It describes the group studied, not why a difference
+            exists.
+          </p>
+          <ul className="mt-4 max-w-[62ch] divide-y divide-border-strong border-t border-border-strong">
+            {findings.map((finding) => (
+              <li key={finding.id} className="py-5">
+                <p className="text-[17px] leading-[27px]">{finding.findingText}</p>
+                <p className="mt-2 text-[15px] leading-[22px]">
+                  <ExternalLink href={finding.sourceUrl}>{finding.sourceName}</ExternalLink>
+                  {`, ${finding.sourceYear} · Population studied: ${finding.populationStudied}`}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );

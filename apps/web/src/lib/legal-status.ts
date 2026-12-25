@@ -18,11 +18,14 @@ export function strikeDownIn(rulings: CourtRuling[]): CourtRuling | undefined {
     .sort((a, b) => SEVERITY.indexOf(a.type) - SEVERITY.indexOf(b.type))[0];
 }
 
+/** We hold no ruling on the law, which says nothing about what courts have done. "Active" would claim it is good law. */
+export const UNCHECKED = "On the books, court rulings not checked";
+
 /** The status in words, for lists. */
 export function statusLabel(status: StatuteStatus, rulings: CourtRuling[]): string {
   const strikeDown = strikeDownIn(rulings);
   if (strikeDown) return `${RULING_LABELS[strikeDown.type]} by a court`;
   if (status === "repealed") return "Repealed";
   if (status === "superseded") return "Replaced by a newer version";
-  return "Active";
+  return rulings.length > 0 ? "Active" : UNCHECKED;
 }

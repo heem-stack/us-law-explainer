@@ -14,8 +14,8 @@ export default function HomePage() {
             Find a law and read what it says
           </h1>
           <p className="mt-4 max-w-[60ch] text-[18px] leading-[28px] text-on-navy">
-            Read the law&apos;s own words, see where they came from, and check whether a court has struck it down.
-            Some laws also have a summary in plain English.
+            Read the law&apos;s own words and see where they came from. Some laws also have a summary in plain English
+            or a note about a court ruling.
           </p>
           <div className="mt-8 max-w-3xl">
             <SearchBar onNavy />

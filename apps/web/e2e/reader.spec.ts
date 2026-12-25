@@ -147,7 +147,7 @@ test("on a phone, long text under a summary unfolds", async ({ page, isMobile })
 });
 
 test("no page scrolls sideways", async ({ page }) => {
-  for (const path of ["/", "/search?topic=school", "/search?jurisdiction=ca", "/local-law", "/coverage"]) {
+  for (const path of ["/", "/search?topic=school", "/search?jurisdiction=ca", "/local-law", "/coverage", "/terms", "/privacy", "/credits"]) {
     await page.goto(path);
     await expect(page.getByRole("main").getByRole("heading").first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
@@ -187,4 +187,42 @@ test("the coverage page says what we have and what we lack", async ({ page }) =>
   await expect(ohio.getByRole("link", { name: "Read it on the official site" })).toHaveAttribute("href", /codes\.ohio\.gov/);
   await page.getByRole("link", { name: "Browse California law" }).click();
   await expect(heading(page, "Browsing California law")).toBeVisible();
+});
+
+test("every page links to the terms and the privacy notice, and says it is not advice", async ({ page }) => {
+  for (const path of ["/", "/search?topic=school", "/terms", "/nope"]) {
+    await page.goto(path);
+    const footer = page.getByRole("contentinfo");
+    await expect(footer.getByRole("link", { name: "Terms of use" })).toBeVisible();
+    await expect(footer.getByRole("link", { name: "Privacy notice" })).toBeVisible();
+    await expect(footer.getByText(/not legal advice/)).toBeVisible();
+  }
+  await page.getByRole("contentinfo").getByRole("link", { name: "Terms of use" }).click();
+  await expect(heading(page, "Information, not legal advice")).toBeVisible();
+});
+
+test("the search box points to the terms before you search", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("search").getByText(/not legal advice/)).toBeVisible();
+  await page.getByRole("search").getByRole("link", { name: "terms of use" }).click();
+  await expect(page).toHaveURL(/\/terms$/);
+});
+
+test("a law with no recorded ruling is never called active", async ({ page }) => {
+  await openLaw(page, "Cal. Example Code § 2");
+  await expect(page.getByText("On the books, court rulings not checked")).toBeVisible();
+  await expect(page.getByText("Active", { exact: true })).toHaveCount(0);
+});
+
+test("a credit links to its license", async ({ page }) => {
+  for (const path of ["/search?topic=school", "/credits"]) {
+    await page.goto(path);
+    await expect(page.getByRole("link", { name: "CC BY 4.0" }).first()).toHaveAttribute("href", /creativecommons\.org\/licenses\/by\/4\.0/);
+  }
+});
+
+test("reading the site sets no cookies, as the privacy notice says", async ({ page, context }) => {
+  for (const path of ["/", "/search?q=school", "/privacy"]) await page.goto(path);
+  expect(await context.cookies()).toEqual([]);
+  expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
 });

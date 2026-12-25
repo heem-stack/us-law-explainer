@@ -20,7 +20,7 @@ const sourceSerif = Source_Serif_4({
 export const metadata: Metadata = {
   title: "US Law Explainer",
   description:
-    "Look up U.S. federal and state law by question or citation. Read the law's own words, where they came from, and whether a court has struck the law down.",
+    "Look up U.S. federal and state law by question or citation. Read the law's own words and see where they came from. General information, not legal advice.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

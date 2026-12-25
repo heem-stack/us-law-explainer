@@ -63,6 +63,8 @@ test("every link on the site leads to a page with something on it", async ({ pag
 test("clicking each control on the home page goes somewhere", async ({ page }) => {
   await page.goto("/");
   await settle(page);
+  // Until we know which states have laws, the page lists them all.
+  await expect(page.getByRole("heading", { name: "States we don't have yet" })).toBeVisible();
   const links = await page.getByRole("main").locator("a[href^='/']").evaluateAll((all) => all.map((a) => a.getAttribute("href")!));
   expect(links.length).toBeGreaterThanOrEqual(9); // 5 topics, federal, 2 states, local law
   for (const link of links) {

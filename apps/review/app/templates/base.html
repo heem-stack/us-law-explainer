@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{% block title %}US Law Explainer -- Review{% endblock %}</title>
   <style>
     /* Design tokens from docs/design-system.md §3, §4, §9. This internal tool
@@ -123,6 +124,37 @@
     button.reject:hover { background: #FDECEC; }
 
     .caveat { font-size: 13px; line-height: 18px; color: var(--ink-500); border-left: 3px solid var(--border-strong); padding-left: var(--space-2); margin: var(--space-2) 0; }
+    a { color: var(--accent-600); }
+    a:hover { color: var(--accent-700); }
+    a:focus-visible { outline: 2px solid var(--accent-600); outline-offset: 2px; }
+    /* A link that sits among buttons: secondary button shape, §6.1. */
+    a.button {
+      display: inline-block; padding: 8px var(--space-4); border-radius: var(--radius);
+      border: 1px solid var(--border-strong); background: var(--surface-0); color: var(--ink-900);
+      font-weight: 600; text-decoration: none;
+    }
+    a.button:hover { background: var(--surface-2); }
+    .field { margin: 0 0 var(--space-4); }
+    .field label { display: block; font-weight: 600; color: var(--ink-900); margin-bottom: 4px; }
+    .field input:not([type=radio]), .field select { width: 100%; max-width: 560px; box-sizing: border-box; }
+    .field small { display: block; color: var(--ink-500); font-size: 13px; line-height: 18px; margin-top: 4px; }
+    .field .choice { font-weight: 400; color: var(--ink-700); }
+    input[type=file] { max-width: 100%; box-sizing: border-box; }
+    textarea { box-sizing: border-box; }
+    .statute-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .search { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+    .search input { flex: 1; min-width: 240px; max-width: 560px; }
+    .views { display: flex; gap: var(--space-4); margin: var(--space-4) 0; }
+    .views a[aria-current] { color: var(--ink-900); font-weight: 600; text-decoration: none; }
+    .form-error { margin-bottom: var(--space-4); }
+    .form-error ul { margin: 0; padding-left: 20px; }
+    td .row-links { display: flex; gap: var(--space-4); }
+    @media (max-width: 800px) {
+      header { flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+      header .banner { margin-left: 0; text-align: left; }
+      .side-by-side { grid-template-columns: 1fr; gap: var(--space-4); }
+      table { display: block; overflow-x: auto; }
+    }
     code { background: var(--surface-2); color: var(--ink-700); padding: 2px 4px; border-radius: 4px; }
     /* Form-validation error panel -- amber "needs attention" treatment, same
        family as .pill-citation-ambiguous/-unknown, never the legal-status
@@ -134,9 +166,10 @@
   <header>
     <a class="brand" href="/">US Law Explainer</a>
     <a href="/review/plain-language">Plain-language queue</a>
+    <a href="/review/missing-summaries">Laws without a summary</a>
     <a href="/review/legal-status">Legal-status queue</a>
     <a href="/review/disparity">Disparity data</a>
-    <span class="banner">Internal editorial tool. Legal information, not legal advice. Nothing here is public until a human approves it.</span>
+    <span class="banner">Internal editorial tool. Legal information, not legal advice. Nothing here is public until a human approves it.{% if request.state.reviewer %}<br/>Signed in as {{ request.state.reviewer }}{% endif %}</span>
   </header>
   <main>
     {% block content %}{% endblock %}

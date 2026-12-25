@@ -1,34 +1,33 @@
 {% extends "base.html" %}
-{% block title %}Add disparity entry{% endblock %}
+{% import "_forms.html" as forms %}
+{% block title %}{{ "Edit" if row_id else "Add" }} disparity entry{% endblock %}
 {% block content %}
-<h1>Add a curated disparity entry</h1>
+<h1>{{ "Edit" if row_id else "Add" }} a curated disparity entry</h1>
 <p class="caveat">
-  source_name, source_url, source_year, and population_studied are all required -- this is what keeps a
-  disparity statement attributed and falsifiable instead of becoming the platform's own first-person claim.
+  The source, its link, its year and the population studied are all required. They keep a finding attributed
+  and checkable instead of becoming the platform's own claim.
 </p>
-{% if errors %}
-<div class="panel form-error">
-  <strong>Could not save:</strong>
-  <ul>{% for e in errors %}<li>{{ e.loc[-1] }}: {{ e.msg }}</li>{% endfor %}</ul>
-</div>
-{% endif %}
-<form method="post" action="/review/disparity/new">
-  <p><label>Dimension:
-    <select name="dimension" required>
-      <option value="race">race</option>
-      <option value="ethnicity">ethnicity</option>
-      <option value="gender">gender</option>
-      <option value="age">age</option>
-      <option value="geography">geography</option>
+{{ forms.error_panel(errors) }}
+<form method="post" action="/review/disparity/{{ row_id ~ '/edit' if row_id else 'new' }}">
+  {{ forms.law_field(values, candidates, false, "The public site shows a finding on its law's page. Without a law it is saved, but not shown publicly.") }}
+  <div class="field">
+    <label for="dimension">Dimension</label>
+    <select id="dimension" name="dimension" required>
+      <option value="">Choose one</option>
+      {% for dimension in dimensions %}<option value="{{ dimension }}"{% if values.dimension == dimension %} selected{% endif %}>{{ dimension }}</option>{% endfor %}
     </select>
-  </label></p>
-  <p><label>Finding text:<br/><textarea name="finding_text" required></textarea></label></p>
-  <p><label>Source name: <input type="text" name="source_name" required placeholder="e.g. U.S. Sentencing Commission" /></label></p>
-  <p><label>Source URL: <input type="url" name="source_url" required placeholder="https://..." /></label></p>
-  <p><label>Source year: <input type="number" name="source_year" required min="1776" max="2100" /></label></p>
-  <p><label>Population studied: <input type="text" name="population_studied" required placeholder="e.g. federal defendants sentenced 2018-2021" /></label></p>
-  <p><label>Linked code_node id (optional): <input type="text" name="code_node_id" /></label></p>
-  <p><label>Added by (your name): <input type="text" name="added_by" required /></label></p>
-  <div class="actions"><button type="submit" class="approve">Save curated entry</button></div>
+  </div>
+  <div class="field">
+    <label for="finding_text">Finding text</label>
+    <textarea id="finding_text" name="finding_text" required>{{ values.finding_text or "" }}</textarea>
+  </div>
+  {{ forms.text_field(values, "source_name", "Source name", "e.g. U.S. Sentencing Commission") }}
+  {{ forms.text_field(values, "source_url", "Source URL", "https://...", type="url") }}
+  {{ forms.text_field(values, "source_year", "Source year", "e.g. 2023") }}
+  {{ forms.text_field(values, "population_studied", "Population studied", "e.g. federal defendants sentenced 2018-2021") }}
+  <div class="actions">
+    <button type="submit" class="approve">{{ "Save changes" if row_id else "Save entry" }}</button>
+    <a class="button" href="/review/disparity">Cancel</a>
+  </div>
 </form>
 {% endblock %}

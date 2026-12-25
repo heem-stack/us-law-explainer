@@ -7,32 +7,34 @@
   must be attributed, dated, and scoped to the population studied -- never phrased as this platform's own
   conclusion.
 </p>
-<p><a href="/review/disparity/new">+ Add a new entry</a></p>
+<p><a class="button" href="/review/disparity/new">Add an entry</a></p>
 
 <div class="panel">
   <h3>Bulk import (reviewed YAML/JSON file)</h3>
-  <p class="caveat">Every entry in the file is validated the same way as the single-entry form above --
-    a malformed or incomplete entry fails the whole import, nothing is partially saved.</p>
+  <p class="caveat">Every entry in the file is validated the same way as the single-entry form.
+    One bad entry fails the whole import; nothing is partially saved. Give each entry a <code>citation</code> to link it to its law.</p>
   <form method="post" action="/review/disparity/import" enctype="multipart/form-data">
-    <p><input type="file" name="file" accept=".yaml,.yml,.json" required /></p>
+    <p><input type="file" name="file" aria-label="YAML or JSON file" accept=".yaml,.yml,.json" required /></p>
     <div class="actions"><button type="submit">Import file</button></div>
   </form>
 </div>
 <table>
   <thead>
-    <tr><th>Dimension</th><th>Finding</th><th>Source</th><th>Year</th><th>Population studied</th></tr>
+    <tr><th>Dimension</th><th>Finding</th><th>Source</th><th>Year</th><th>Population studied</th><th>Law</th><th></th></tr>
   </thead>
   <tbody>
-    {% for row in rows %}
+    {% for row, citation in rows %}
     <tr>
       <td>{{ row.dimension }}</td>
       <td>{{ row.finding_text }}</td>
       <td><a href="{{ row.source_url }}" target="_blank" rel="noopener">{{ row.source_name }}</a></td>
       <td>{{ row.source_year }}</td>
       <td>{{ row.population_studied }}</td>
+      <td>{% if citation %}{{ citation }}{% else %}<span class="pill pill-citation-unknown">No law linked</span><br/><small>not shown publicly</small>{% endif %}</td>
+      <td><div class="row-links"><a href="/review/disparity/{{ row.id }}/edit">Edit</a> <a href="/review/disparity/{{ row.id }}/delete">Delete</a></div></td>
     </tr>
     {% else %}
-    <tr><td colspan="5">No curated entries yet.</td></tr>
+    <tr><td colspan="7">No curated entries yet.</td></tr>
     {% endfor %}
   </tbody>
 </table>

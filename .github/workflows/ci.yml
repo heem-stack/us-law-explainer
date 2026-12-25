@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: apps/review
+            install: pip install -r requirements.txt
+          - app: apps/ingestion/federal
+            install: pip install -e ".[dev]" psycopg2-binary
+          - app: apps/ingestion/state
+            install: pip install -e ".[dev]"
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: ${{ matrix.install }}
+      - run: python -m pytest -q
+
+  api-and-web:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: law_explainer
+        ports: ["5544:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
+    env:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: API tests
+        working-directory: apps/api
+        run: |
+          pip install -e ".[dev]"
+          alembic upgrade head
+          python -m pytest -q
+
+      - name: Law engine tests
+        working-directory: apps/ingestion/engine
+        env:
+          API_DATABASE_URL: postgresql://postgres:postgres@localhost:5544/law_explainer
+        run: |
+          pip install -e ".[dev]"
+          python -m pytest -q
+
+      - name: Website lint and build
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+      - name: Browser tests
+        working-directory: apps/web
+        run: |
+          (cd ../api && python scripts/seed.py && nohup uvicorn app.main:app > /tmp/api.log 2>&1 &)
+          nohup npm start > /tmp/web.log 2>&1 &
+          npx playwright install --with-deps chromium
+          timeout 60 sh -c 'until curl -sf localhost:8000/health && curl -sf localhost:3000 -o /dev/null; do sleep 1; done'
+          npm run e2e
+      - if: failure()
+        run: cat /tmp/api.log /tmp/web.log || true

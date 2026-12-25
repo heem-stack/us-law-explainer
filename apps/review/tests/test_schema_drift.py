@@ -33,11 +33,12 @@ from app.models import (
 
 API_MODELS_DIR = Path(__file__).resolve().parent.parent.parent / "api" / "app" / "models"
 
-# search_tsv and embedding are intentionally omitted from app/models.py (owned by
+# These columns are intentionally omitted from app/models.py (owned by
 # apps/api's ingestion/search services; this app never reads or writes them) --
 # see the module docstring in app/models.py.
 OMITTED_COLUMNS = {
-    "statute_version": {"search_tsv", "embedding"},
+    "code_node": {"source_identifier", "section_number", "breadcrumb"},
+    "statute_version": {"embedding", "source_id", "effective_date_basis", "end_reason"},
 }
 
 TABLE_SOURCE_FILES = {
@@ -145,3 +146,8 @@ def test_mirrored_check_constraint_enums_match_apps_api():
             f"({api_set}) and app/models.py's {model_cls.__name__} ({mirror_set}) -- "
             "one of them changed its allowed values without the other being updated."
         )
+
+
+def test_population_studied_is_required_like_the_real_column():
+    # Made NOT NULL by apps/api's migration 0003.
+    assert DemographicImpactAnnotation.__table__.columns["population_studied"].nullable is False

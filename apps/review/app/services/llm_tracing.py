@@ -1,5 +1,5 @@
-"""LangSmith instrumentation for the LLM calls this app's review pipelines draft
-candidates from (the plain-language drafter and the case-statute-link drafter).
+"""LangSmith instrumentation for the LLM call that drafts plain-language summaries
+(app/services/llm_drafting.py).
 
 Tracing is opt-in via LANGSMITH_TRACING and must never be load-bearing for
 correctness: if langsmith isn't installed, isn't configured, or the network

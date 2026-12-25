@@ -9,16 +9,38 @@ See `docs/mvp-tech-spec.md` §6/§11 and `docs/research-report.md` for the full
 product context. `app/models.py` mirrors the live schema owned by
 `apps/api/app/models/*` -- see that directory for the actual DDL/migrations.
 
-## Three queues
+## Login
 
-1. **Plain-language review** (`/review/plain-language`) -- lists
-   `plain_language_summary` rows with `human_reviewed = false`, shows the
-   original statute text next to the LLM draft and a **from-scratch Flesch-Kincaid
-   grade-level score** (`app/services/flesch_kincaid.py` -- no third-party scoring
-   library), and lets an editor edit/approve/reject. Only "approve" sets
-   `human_reviewed = true`.
+Every page except `/healthz` needs an HTTP Basic login (`app/auth.py`). Set
+`REVIEW_USERS=name:password,name2:password2`; the logged-in name is what gets
+recorded as `reviewed_by` / `added_by`. With a non-sqlite `DATABASE_URL` and no
+`REVIEW_USERS` the app refuses to start. A local sqlite file with none set runs
+without a login, as `local-reviewer`. Requests a browser marks as coming from
+another website are refused.
 
-2. **Legal-status verification** (`/review/legal-status`) -- lists
+There is no limit on login attempts and passwords are sent with each request, so
+use long random passwords and serve the app only over HTTPS. A proxy in front of
+it must pass the original `Host` header through, or form posts will be refused.
+
+## Four areas
+
+1. **Plain-language review** (`/review/plain-language`) -- shows the original
+   statute text next to the summary and a **from-scratch Flesch-Kincaid
+   grade-level score** (`app/services/flesch_kincaid.py`), and lets an editor
+   edit/approve/reject. Only "approve" sets `human_reviewed = true`. There is no
+   status column, so a rejected summary is one with `human_reviewed = false` and
+   `reviewed_at` set; it leaves the queue and is listed under "Rejected", where
+   saving it sends it back for review. Editing an approved summary takes it off
+   the public site until it is approved again.
+
+2. **Laws without a summary** (`/review/missing-summaries`) -- laws in force with
+   no summary approved or waiting, searchable by the start of a citation or by
+   words in the heading. An editor writes the summary by hand or, when
+   `ANTHROPIC_API_KEY` is set, presses "Draft with AI"
+   (`app/services/llm_drafting.py`; statute text only, no outside knowledge).
+   Both go to the review queue with `human_reviewed = false`.
+
+3. **Legal-status verification** (`/review/legal-status`) -- lists
    `case_statute_impact` rows with `verification_status = 'ai_candidate'`, calls
    the Free Law Project's CourtListener citation-lookup API
    (`app/services/courtlistener.py`) to confirm the cited case exists, and shows
@@ -26,9 +48,11 @@ product context. `app/models.py` mirrors the live schema owned by
    the case supports the claimed `impact_type` -- that second judgment is never
    automated. A human "verify" action is refused (HTTP 422) unless the citation
    existence check passes in that same request; only that action sets
-   `verification_status = 'human_verified'`.
+   `verification_status = 'human_verified'`. "Add a court case" enters a case by
+   hand; it starts as `'ai_candidate'`, the schema's only unverified status, and
+   goes through the same check. Case links are never drafted by a model.
 
-3. **Curated disparity loader** (`/review/disparity`) -- a form and a bulk
+4. **Curated disparity loader** (`/review/disparity`) -- a form and a bulk
    YAML/JSON file-upload form (both reachable from `/review/disparity`) for
    editorial staff to add `demographic_impact_annotation` rows by hand.
    `source_name`, `source_url`, `source_year`, and `population_studied` are
@@ -36,7 +60,9 @@ product context. `app/models.py` mirrors the live schema owned by
    (`app/schemas.py::DemographicAnnotationCreate`), not merely nullable
    columns. **No AI-generated disparity claim is ever accepted here** -- there is
    no code path in this app that writes to this table except a human-submitted
-   form or a human-reviewed import file.
+   form or a human-reviewed import file. Entries can be edited and deleted.
+   Give a `citation` to link an entry to its law; the public site only shows
+   linked entries, and the list flags the rest.
 
 ## Running locally
 
@@ -64,7 +90,7 @@ python -m pytest tests/ -v
 a real FastAPI app and a real (sqlite) database, that there is no code path other
 than the explicit human-review action that can set `human_reviewed = true` or
 `verification_status = 'human_verified'` -- including that a "save edit" or
-"reject" action never flips either flag, and that "verify" is refused whenever
+"reject" action never sets either flag, and that "verify" is refused whenever
 CourtListener cannot confirm the citation exists (whether because no API token is
 configured or because the lookup itself returns not-found).
 
@@ -78,15 +104,13 @@ drift: a renamed/added/removed column or a changed enum value.
 
 ## LLM call instrumentation
 
-`app/services/llm_tracing.py` wraps LLM-drafting calls with LangSmith's
-`@traceable` decorator (see `app/services/llm_drafting.py` for the reference
-shape an ingestion pipeline should copy) so the team can trace/debug the
-drafting pipeline later. Tracing is strictly opt-in (`LANGSMITH_TRACING=true`
-in `.env`) and a soft dependency: if langsmith isn't installed or configured,
-drafting functions run exactly as if undecorated. Tracing is never load-bearing
-for the safety gate -- that gate is the `human_reviewed` /
-`verification_status` columns, enforced in `app/routers/*.py` and (per
-`mvp-tech-spec.md` §8) independently again at the public API layer.
+`app/services/llm_tracing.py` wraps the drafting call with LangSmith's
+`@traceable` decorator so drafts can be traced and debugged. Tracing is strictly
+opt-in (`LANGSMITH_TRACING=true` in `.env`): if langsmith isn't installed or
+configured, drafting runs exactly as if undecorated. It is never load-bearing
+for the safety gate -- that gate is the `human_reviewed` / `verification_status`
+columns, enforced in `app/routers/*.py` and (per `mvp-tech-spec.md` §8)
+independently again at the public API layer.
 
 ## Visual design
 
@@ -106,6 +130,11 @@ is nothing to show yet; add one if/when the drafting pipeline starts
 producing a confidence signal worth surfacing.
 
 ## Known gaps / follow-up work
+
+`code_node.citation` has no index, so searching "Laws without a summary" and
+looking a law up by citation scan the whole table. At 1.8 million rows that
+measured about half a second on a development Postgres. Expression indexes on `lower(citation)` (plain, and
+with `text_pattern_ops` for the prefix search) belong in an `apps/api` migration.
 
 CourtListener's free tier is 125 req/day, far too low for bulk use, so the
 "re-check at sign-off time" behavior in `app/routers/legal_status.py` will

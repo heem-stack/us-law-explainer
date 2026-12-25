@@ -1,6 +1,6 @@
 """Free Law Project / CourtListener citation-lookup client.
 
-Confirms that an LLM-proposed case citation refers to a case that actually
+Confirms that a proposed case citation refers to a case that actually
 exists, before it is shown to a human editor (mvp-tech-spec.md §6.2 step 2).
 
 This check is necessary but NOT sufficient: a citation can be real while the

@@ -1,33 +1,45 @@
 {% extends "base.html" %}
+{% import "_forms.html" as forms %}
 {% block title %}Review summary{% endblock %}
 {% block content %}
-<h1>{{ code_node.citation if code_node else statute.id }}</h1>
-<p class="caveat">Legal-information tool only. This summary is a plain-language restatement, not legal advice. It is invisible to end users until you approve it.</p>
-
+<h1>{{ code_node.citation }}</h1>
+<p class="caveat">Legal-information tool only. This summary is a plain-language restatement, not legal advice.
+  {% if state == "approved" %}It is public now.{% else %}It is invisible to end users until you approve it.{% endif %}</p>
+{{ forms.error_panel(errors) }}
 <div class="side-by-side">
+  {{ forms.statute_panel(statute) }}
   <div class="panel">
-    <h3>Original statute text</h3>
-    <p><small>Status: {{ statute.status }} &middot; effective {{ statute.effective_date }}</small></p>
-    <div>{{ statute.raw_text }}</div>
-  </div>
-  <div class="panel">
-    <h3>LLM-drafted plain-language summary</h3>
+    <h3>Plain-language summary</h3>
     <p>
-      <strong>Flesch-Kincaid grade (live):</strong> {{ live_grade }}
+      {% if state == "approved" %}<span class="pill pill-review-verified">approved</span>
+      {% elif state == "rejected" %}<span class="pill pill-review-rejected">rejected</span>
+      {% else %}<span class="pill pill-review-candidate">needs review</span>{% endif %}
       {% if in_band %}<span class="pill pill-band-ok">in 4-6 band</span>
-      {% else %}<span class="pill pill-band-warn">outside 4-6 band -- consider rewriting</span>{% endif %}
-      <br/><small>Model: {{ summary.model_used }}</small>
+      {% else %}<span class="pill pill-band-warn">outside 4-6 band</span>{% endif %}
+    </p>
+    <p>
+      <strong>Reading grade:</strong> {{ live_grade }}
+      <br/><small>Written by: {{ summary.model_used }}
+      {% if summary.reviewed_by %}<br/>{{ "Last saved" if state == "waiting" else state|capitalize }} by {{ summary.reviewed_by }}{% if summary.reviewed_at %} on {{ summary.reviewed_at.date() }}{% endif %}{% endif %}</small>
     </p>
     <form method="post" action="/review/plain-language/{{ summary.id }}">
-      <textarea name="summary_text">{{ summary.summary_text }}</textarea>
-      <p>
-        <label>Reviewer name: <input type="text" name="reviewed_by" required /></label>
-      </p>
+      <div class="field">
+        <label for="summary_text">Summary</label>
+        <textarea id="summary_text" name="summary_text">{{ text }}</textarea>
+      </div>
       <div class="actions">
+        {% if state == "waiting" %}
         <button type="submit" name="decision" value="save_edit">Save edit (keep in queue)</button>
         <button type="submit" name="decision" value="approve" class="approve">Approve &amp; publish</button>
         <button type="submit" name="decision" value="reject" class="reject">Reject</button>
+        {% elif state == "approved" %}
+        <button type="submit" name="decision" value="save_edit">Save edit and send back for review</button>
+        <button type="submit" name="decision" value="reject" class="reject">Withdraw from the public site</button>
+        {% else %}
+        <button type="submit" name="decision" value="save_edit">Save and send back for review</button>
+        {% endif %}
       </div>
+      {% if state == "approved" %}<p class="caveat">Either button takes this summary off the public site. An edited one returns once it is approved again.</p>{% endif %}
     </form>
   </div>
 </div>

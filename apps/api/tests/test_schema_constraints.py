@@ -1,4 +1,5 @@
 import pytest
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from app.models import CaseStatuteImpact, CodeNode, DemographicImpactAnnotation, Jurisdiction, StatuteVersion
@@ -149,12 +150,31 @@ def test_statute_version_requires_valid_code_node_foreign_key(db_session):
         db_session.flush()
 
 
-def test_statute_version_search_tsv_is_generated_from_raw_text(db_session):
+def _search_row(db_session, node):
+    return db_session.execute(
+        text("SELECT statute_version_id, tsv::text FROM law_search WHERE code_node_id = :id"), {"id": node.id}
+    ).one_or_none()
+
+
+def test_search_index_follows_the_current_version(db_session):
+    """law_search is kept by triggers, so any writer that closes a version or
+    renames a section keeps search right without knowing the table exists."""
     jurisdiction = make_jurisdiction(db_session)
     node = make_code_node(db_session, jurisdiction)
-    version = make_statute_version(db_session, node, raw_text="unreasonable searches and seizures")
-    db_session.refresh(version)
-    assert version.search_tsv is not None
+    old = make_statute_version(db_session, node, raw_text="unreasonable searches and seizures")
+    assert "seizur" in _search_row(db_session, node).tsv
+
+    old.end_date = "2025-01-01"
+    db_session.flush()
+    assert _search_row(db_session, node) is None
+
+    new = make_statute_version(db_session, node, raw_text="quartering of soldiers")
+    row = _search_row(db_session, node)
+    assert row.statute_version_id == new.id and "soldier" in row.tsv and "seizur" not in row.tsv
+
+    node.heading = "Lodging of militia"
+    db_session.flush()
+    assert "militia" in _search_row(db_session, node).tsv
 
 
 def test_statute_can_be_simultaneously_active_and_struck_down(db_session):

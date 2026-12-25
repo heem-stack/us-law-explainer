@@ -1,26 +1,36 @@
 {% extends "base.html" %}
+{% import "_forms.html" as forms %}
 {% block title %}Plain-language review queue{% endblock %}
 {% block content %}
 <h1>Plain-language review queue</h1>
-<p>{{ items|length }} draft(s) awaiting human review. None of these are visible to end users yet.</p>
+{{ forms.views("/review/plain-language", show, [("waiting", "Waiting"), ("approved", "Approved"), ("rejected", "Rejected")]) }}
+{% if show == "waiting" %}
+<p>{{ items|length }}{% if more %}+{% endif %} draft(s) awaiting human review. None of these are visible to end users yet.</p>
+{% elif show == "approved" %}
+<p>These summaries are public. Open one to edit or withdraw it.</p>
+{% else %}
+<p>Rejected summaries are never public. Open one to edit it and send it back for review.</p>
+{% endif %}
+{% if more %}<p class="caveat">Showing the first {{ items|length }}.</p>{% endif %}
 <table>
   <thead>
-    <tr><th>Citation</th><th>Reading grade (live)</th><th>In 4-6 band?</th><th>Model</th><th></th></tr>
+    <tr><th>Citation</th><th>Reading grade (live)</th><th>In 4-6 band?</th><th>Written by</th>{% if show != "waiting" %}<th>Decided by</th>{% endif %}<th></th></tr>
   </thead>
   <tbody>
     {% for row in items %}
     <tr>
-      <td>{{ row.code_node.citation if row.code_node else row.statute.id }}</td>
+      <td>{{ row.code_node.citation }}</td>
       <td>{{ row.live_grade }}</td>
       <td>
         {% if row.in_band %}<span class="pill pill-band-ok">in band</span>
         {% else %}<span class="pill pill-band-warn">outside 4-6</span>{% endif %}
       </td>
       <td>{{ row.summary.model_used }}</td>
-      <td><a href="/review/plain-language/{{ row.summary.id }}">Review &rarr;</a></td>
+      {% if show != "waiting" %}<td>{{ row.summary.reviewed_by }}<br/><small>{{ row.summary.reviewed_at.date() }}</small></td>{% endif %}
+      <td><a href="/review/plain-language/{{ row.summary.id }}">{{ "Review" if show == "waiting" else "Open" }}</a></td>
     </tr>
     {% else %}
-    <tr><td colspan="5">Nothing waiting for review.</td></tr>
+    <tr><td colspan="6">{{ "Nothing waiting for review." if show == "waiting" else "None yet." }}</td></tr>
     {% endfor %}
   </tbody>
 </table>

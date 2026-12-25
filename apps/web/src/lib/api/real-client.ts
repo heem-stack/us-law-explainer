@@ -1,278 +1,232 @@
 import type {
-  CaseImpact,
-  CodeTreeNode,
-  DisparityFinding,
-  Jurisdiction,
+  CourtRuling,
+  CoverageItem,
   LawExplainerApiClient,
-  LegalStatus,
-  StatuteSummary,
-  Topic,
+  LawLink,
+  LawVersion,
+  RelatedLaw,
+  RulingType,
+  StatuteStatus,
 } from "./types";
 
-/**
- * Real fetch-based implementation of LawExplainerApiClient, talking to the
- * deployed apps/api service (docs/mvp-tech-spec.md §8).
- *
- * Known simplifications versus the full type contract, because the live
- * API's current response shapes don't carry this data yet (not a frontend
- * bug -- documented here so it isn't mistaken for one):
- *   - `topics`: the API doesn't tag search results with a topic yet, so
- *     this is always `[]` for now. Topic-filtered search still works
- *     server-side (the user still gets the right results); only the
- *     client-side display of which topic(s) matched is not yet populated.
- *   - Search results' `legalStatus`: /search doesn't return judicial
- *     treatment or statute_version.status, so it's reported as
- *     `{ statuteStatus: "active", caseImpact: null }` for every search
- *     result. The *real*, authoritative legal status (including any
- *     "zombie law" struck-down state) is always fetched correctly on the
- *     statute detail page via `getStatute`, which does return the real
- *     judicial_treatment array -- so no incorrect legal-status claim is
- *     ever shown on the page the user actually reads for that information.
- */
+/** Talks to apps/api. The Api* shapes below are apps/api/app/schemas.py. */
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+const SEARCH_PAGE_SIZE = 20;
+/** The API's ceiling on `offset` for /search. */
+const SEARCH_MAX_OFFSET = 200;
+const CODE_PAGE_SIZE = 100;
 
-function baseUrl(): string {
-  if (!API_BASE_URL) {
-    throw new Error(
-      "NEXT_PUBLIC_API_BASE_URL is not set -- real-client.ts should only be used when it is configured."
-    );
-  }
-  return API_BASE_URL.replace(/\/$/, "");
+/** Null when the API says there is no such thing; throws when it fails. */
+async function fetchOrNull<T>(path: string): Promise<T | null> {
+  const base = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
+  const res = await fetch(`${base}${path}`, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
+  // 422 is an id that isn't an id at all, such as a mistyped address.
+  if (res.status === 404 || res.status === 422) return null;
+  if (!res.ok) throw new Error(`API request failed: ${path} -> ${res.status}`);
+  return res.json() as Promise<T>;
 }
 
 async function fetchJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${baseUrl()}${path}`, { cache: "no-store" });
-  if (!res.ok) {
-    throw new Error(`API request failed: ${path} -> ${res.status}`);
-  }
-  return res.json() as Promise<T>;
+  const body = await fetchOrNull<T>(path);
+  if (body === null) throw new Error(`API refused the request: ${path}`);
+  return body;
 }
 
 interface ApiJurisdiction {
   id: string;
-  level: "federal" | "state";
   name: string;
   abbreviation: string | null;
-  parent_id: string | null;
+  has_laws: boolean;
 }
 
-interface ApiCodeNode {
+interface ApiRuling {
   id: string;
-  jurisdiction_id: string;
-  node_type: string;
-  parent_id: string | null;
-  citation: string;
-  heading: string;
-  sort_order: number | null;
-  source_url: string | null;
-}
-
-interface ApiSearchHit {
-  statute_version_id: string;
-  code_node: ApiCodeNode;
-  citation: string;
-  heading: string;
-  snippet: string;
-  plain_language_summary: string | null;
-  score: number;
-}
-
-interface ApiSearchResponse {
-  query: string;
-  results: ApiSearchHit[];
-}
-
-interface ApiPlainLanguageSummary {
-  id: string;
-  summary_text: string;
-  reading_grade_level: number;
-  model_used: string;
-  reviewed_by: string;
-  reviewed_at: string | null;
-}
-
-interface ApiCaseStatuteImpact {
   case_name: string;
   case_citation: string;
   court: string;
   decision_date: string;
-  impact_type: "struck_down_whole" | "struck_down_in_part" | "upheld" | "narrowed";
+  impact_type: RulingType;
+  applies_to_current_version: boolean;
 }
 
-interface ApiDemographicAnnotation {
-  id: string;
-  dimension: "race" | "ethnicity" | "gender" | "age" | "geography";
-  finding_text: string;
-  source_name: string;
-  source_url: string;
-  source_year: number;
-  population_studied: string;
+interface ApiSearchResponse {
+  results: {
+    code_node: LawLink;
+    jurisdiction: { name: string };
+    status: StatuteStatus;
+    judicial_treatment: ApiRuling[];
+    snippet: string | null;
+    attribution: string | null;
+    plain_language_summary: string | null;
+  }[];
+  has_more: boolean;
 }
 
-interface ApiStatuteVersion {
+interface ApiVersion {
   id: string;
   effective_date: string;
+  effective_date_basis: "source" | "as_of_copy";
   end_date: string | null;
-  status: "active" | "amended" | "repealed" | "superseded";
-  raw_text: string;
-  raw_format: string;
-  ingested_at: string;
 }
 
-interface ApiStatuteDetail {
-  id: string;
-  code_node: ApiCodeNode;
-  current_version: ApiStatuteVersion | null;
-  plain_language_summary: ApiPlainLanguageSummary | null;
-  judicial_treatment: ApiCaseStatuteImpact[];
-  demographic_impact_annotations: ApiDemographicAnnotation[];
+interface ApiLaw {
+  code_node: LawLink & { source_url: string | null };
+  jurisdiction: { id: string; name: string; abbreviation: string | null };
+  ancestors: LawLink[];
+  current_version:
+    | (ApiVersion & {
+        status: StatuteStatus;
+        raw_text: string;
+        end_reason: string | null;
+        source: {
+          name: string;
+          publisher: string;
+          is_official: boolean;
+          url: string;
+          attribution: string | null;
+          retrieved_on: string | null;
+          currency_note: string | null;
+        } | null;
+      })
+    | null;
+  is_current: boolean;
+  plain_language_summary: { summary_text: string; reading_grade_level: number | null } | null;
+  judicial_treatment: ApiRuling[];
+  demographic_impact_annotations: {
+    id: string;
+    finding_text: string;
+    source_name: string;
+    source_url: string;
+    source_year: number;
+    population_studied: string;
+  }[];
+  related_laws: RelatedLaw[];
 }
 
-interface ApiCodeTreeNode {
-  id: string;
-  node_type: string;
-  citation: string;
-  heading: string;
-  sort_order: number | null;
-  children: ApiCodeTreeNode[];
+interface ApiCoverageItem {
+  jurisdiction_code: string;
+  jurisdiction_name: string;
+  corpus: CoverageItem["body"];
+  status: CoverageItem["status"];
+  loaded_sections: number;
+  known_gaps: string | null;
+  official_url: string | null;
+  as_of: string | null;
 }
 
-function toCodeTreeNode(n: ApiCodeTreeNode): CodeTreeNode {
-  return {
-    id: n.id,
-    nodeType: n.node_type,
-    citation: n.citation,
-    heading: n.heading,
-    sortOrder: n.sort_order,
-    children: n.children.map(toCodeTreeNode),
-  };
-}
+const toLink = ({ id, citation, heading }: LawLink): LawLink => ({ id, citation, heading });
 
-function toJurisdictionStub(id: string): Jurisdiction {
-  // /search doesn't embed the full jurisdiction object, only its id -- this
-  // stub is replaced with the real jurisdiction by callers that already
-  // have the full list (see getJurisdictions), or is acceptable as-is for
-  // the result-card display, which only needs the id for linking.
-  return { id, level: "federal", name: "", abbreviation: null };
-}
+const toVersion = (v: ApiVersion): LawVersion => ({
+  id: v.id,
+  startDate: v.effective_date,
+  startDateIsOfficial: v.effective_date_basis === "source",
+  endDate: v.end_date,
+});
 
-function toStatuteSummary(hit: ApiSearchHit): StatuteSummary {
-  return {
-    // /statute/{id} on the backend routes by code_node_id, not
-    // statute_version_id -- this must match that, or every search result
-    // link 404s (found via live-site root-cause check: GET /statute/{id}
-    // returns "Statute not found" for a statute_version_id).
-    id: hit.code_node.id,
-    citation: hit.citation,
-    heading: hit.heading,
-    jurisdiction: toJurisdictionStub(hit.code_node.jurisdiction_id),
-    snippet: hit.snippet,
-    topics: [],
-    legalStatus: { statuteStatus: "active", caseImpact: null },
-  };
-}
-
-function toCaseImpact(impact: ApiCaseStatuteImpact): CaseImpact {
-  return {
-    caseName: impact.case_name,
-    caseCitation: impact.case_citation,
-    court: impact.court,
-    decisionDate: impact.decision_date,
-    impactType: impact.impact_type,
-  };
-}
-
-function toLegalStatus(detail: ApiStatuteDetail): LegalStatus {
-  const caseImpact = detail.judicial_treatment[0] ? toCaseImpact(detail.judicial_treatment[0]) : null;
-  return {
-    statuteStatus: detail.current_version?.status ?? "active",
-    caseImpact,
-  };
-}
-
-function toDisparityFinding(a: ApiDemographicAnnotation): DisparityFinding {
-  return {
-    id: a.id,
-    dimension: a.dimension,
-    findingText: a.finding_text,
-    sourceName: a.source_name,
-    sourceUrl: a.source_url,
-    sourceYear: a.source_year,
-    populationStudied: a.population_studied,
-  };
-}
+const toRuling = (r: ApiRuling): CourtRuling => ({
+  id: r.id,
+  caseName: r.case_name,
+  caseCitation: r.case_citation,
+  court: r.court,
+  decisionDate: r.decision_date,
+  type: r.impact_type,
+  aboutCurrentText: r.applies_to_current_version,
+});
 
 export const realApiClient: LawExplainerApiClient = {
-  async search(query, filters) {
-    // GET /search requires q with min_length=1 (app/routes/search.py) and
-    // 422s on empty/missing q -- a real search always has text to search
-    // for. A jurisdiction/topic click with no text is a *browse*, not a
-    // search (see getJurisdictionCode), so this must never be reached with
-    // an empty query; guarded here too so a caller mistake degrades to an
-    // empty result instead of an uncaught fetch error crashing the page.
-    if (!query.trim()) {
-      return { query, isLocalLawQuery: false, results: [] };
-    }
-    // Note: /search does not yet accept jurisdiction/topic filter params
-    // (see app/routes/search.py) -- these are included for forward
-    // compatibility but are currently ignored server-side.
-    const params = new URLSearchParams({ q: query });
-    if (filters?.jurisdictionId) params.set("jurisdiction", filters.jurisdictionId);
-    if (filters?.topic) params.set("topic", filters.topic);
-    const data = await fetchJson<ApiSearchResponse>(`/search?${params.toString()}`);
+  async search({ query, topic, jurisdictionId, page }) {
+    const offset = (page - 1) * SEARCH_PAGE_SIZE;
+    if (offset > SEARCH_MAX_OFFSET) return { items: [], hasMore: false };
+    const params = new URLSearchParams({ limit: String(SEARCH_PAGE_SIZE), offset: String(offset) });
+    if (query) params.set("q", query);
+    if (topic) params.set("topic", topic);
+    if (jurisdictionId) params.set("jurisdiction", jurisdictionId);
+    const data = await fetchJson<ApiSearchResponse>(`/search?${params}`);
     return {
-      query: data.query,
-      isLocalLawQuery: false,
-      results: data.results.map(toStatuteSummary),
+      items: data.results.map((hit) => ({
+        ...toLink(hit.code_node),
+        jurisdictionName: hit.jurisdiction.name,
+        excerpt: hit.plain_language_summary ?? hit.snippet ?? "",
+        attribution: hit.attribution,
+        status: hit.status,
+        rulings: hit.judicial_treatment.map(toRuling),
+      })),
+      hasMore: data.has_more && offset + SEARCH_PAGE_SIZE <= SEARCH_MAX_OFFSET,
     };
   },
 
   async getJurisdictions() {
     const data = await fetchJson<ApiJurisdiction[]>("/jurisdictions");
-    return data
-      .filter((j) => j.level === "federal" || j.level === "state")
-      .map((j) => ({
-        id: j.id,
-        level: j.level,
-        name: j.name,
-        abbreviation: j.abbreviation,
-      }));
+    return data.map((j) => ({ id: j.id, name: j.name, abbreviation: j.abbreviation, hasLaws: j.has_laws }));
   },
 
-  async getStatute(id) {
-    let detail: ApiStatuteDetail;
-    try {
-      detail = await fetchJson<ApiStatuteDetail>(`/statute/${id}`);
-    } catch {
-      return null;
-    }
-    if (!detail.current_version || !detail.plain_language_summary) {
-      // Per the hard rule in docs/mvp-tech-spec.md §6/§8: never show a
-      // statute whose summary hasn't passed human review. The API itself
-      // already enforces this server-side; this is a defensive client-side
-      // check in case a statute has no version/summary at all yet.
-      return null;
-    }
+  async getCoverage() {
+    const data = await fetchJson<{ items: ApiCoverageItem[] }>("/coverage");
+    return data.items.map((i) => ({
+      code: i.jurisdiction_code,
+      place: i.jurisdiction_name,
+      body: i.corpus,
+      status: i.status,
+      loadedSections: i.loaded_sections,
+      knownGaps: i.known_gaps,
+      officialUrl: i.official_url,
+      asOf: i.as_of,
+    }));
+  },
+
+  async getLaw(id, versionId) {
+    const suffix = versionId ? `?version=${encodeURIComponent(versionId)}` : "";
+    const law = await fetchOrNull<ApiLaw>(`/statute/${encodeURIComponent(id)}${suffix}`);
+    if (!law) return null;
+    const version = law.current_version;
+    const summary = law.plain_language_summary;
     return {
-      id: detail.id,
-      citation: detail.code_node.citation,
-      heading: detail.code_node.heading,
-      jurisdiction: toJurisdictionStub(detail.code_node.jurisdiction_id),
-      snippet: detail.plain_language_summary.summary_text.slice(0, 200),
-      topics: [] as Topic[],
-      legalStatus: toLegalStatus(detail),
-      plainLanguageSummary: detail.plain_language_summary.summary_text,
-      readingGradeLevel: detail.plain_language_summary.reading_grade_level,
-      originalText: detail.current_version.raw_text,
-      sourceUrl: detail.code_node.source_url ?? "",
-      effectiveDate: detail.current_version.effective_date,
-      disparityFindings: detail.demographic_impact_annotations.map(toDisparityFinding),
+      ...toLink(law.code_node),
+      jurisdiction: law.jurisdiction,
+      ancestors: law.ancestors.map(toLink),
+      version: version && {
+        ...toVersion(version),
+        status: version.status,
+        text: version.raw_text,
+        isCurrent: law.is_current,
+        droppedFromSource: version.end_reason === "absent_from_source",
+        source: version.source && {
+          name: version.source.name,
+          publisher: version.source.publisher,
+          isOfficial: version.source.is_official,
+          url: version.source.url,
+          attribution: version.source.attribution,
+          copiedOn: version.source.retrieved_on,
+          currencyNote: version.source.currency_note,
+        },
+      },
+      summary: summary && { text: summary.summary_text, gradeLevel: summary.reading_grade_level },
+      sourceUrl: law.code_node.source_url,
+      rulings: law.judicial_treatment.map(toRuling),
+      disparityFindings: law.demographic_impact_annotations.map((a) => ({
+        id: a.id,
+        findingText: a.finding_text,
+        sourceName: a.source_name,
+        sourceUrl: a.source_url,
+        sourceYear: a.source_year,
+        populationStudied: a.population_studied,
+      })),
+      relatedLaws: law.related_laws.map((r) => ({ ...toLink(r), direction: r.direction })),
     };
   },
 
-  async getJurisdictionCode(jurisdictionId) {
-    const data = await fetchJson<ApiCodeTreeNode[]>(`/jurisdiction/${jurisdictionId}/code`);
-    return data.map(toCodeTreeNode);
+  async getLawVersions(id) {
+    return (await fetchJson<ApiVersion[]>(`/statute/${encodeURIComponent(id)}/history`)).map(toVersion);
+  },
+
+  async listCode(jurisdictionId, parentId, page) {
+    const params = new URLSearchParams({
+      depth: "1",
+      limit: String(CODE_PAGE_SIZE + 1), // the extra one says whether there is another page
+      offset: String((page - 1) * CODE_PAGE_SIZE),
+    });
+    if (parentId) params.set("parent", parentId);
+    const nodes = await fetchJson<LawLink[]>(`/jurisdiction/${jurisdictionId}/code?${params}`);
+    return { items: nodes.slice(0, CODE_PAGE_SIZE).map(toLink), hasMore: nodes.length > CODE_PAGE_SIZE };
   },
 };

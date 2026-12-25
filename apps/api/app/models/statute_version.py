@@ -1,8 +1,8 @@
 import uuid
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import CheckConstraint, Computed, Date, ForeignKey, Text
-from sqlalchemy.dialects.postgresql import TIMESTAMP, TSVECTOR, UUID
+from sqlalchemy import CheckConstraint, Date, ForeignKey, Text
+from sqlalchemy.dialects.postgresql import TIMESTAMP, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -28,11 +28,15 @@ class StatuteVersion(Base):
     raw_format: Mapped[str] = mapped_column(Text, nullable=False)
     source_hash: Mapped[str] = mapped_column(Text, nullable=False)
     ingested_at: Mapped[object] = mapped_column(TIMESTAMP(timezone=True), server_default=func.now())
-    search_tsv: Mapped[object | None] = mapped_column(
-        TSVECTOR, Computed("to_tsvector('english', raw_text)", persisted=True), nullable=True
-    )
+    source_id: Mapped[str | None] = mapped_column(Text, ForeignKey("law_source.id"), nullable=True)
+    # 'source' or 'as_of_copy' (checked in migration 0004). The second means
+    # effective_date is only the day the text was copied, because
+    # the source states no date. Never show it as the day a law took effect.
+    effective_date_basis: Mapped[str] = mapped_column(Text, nullable=False, server_default="as_of_copy")
+    end_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     embedding: Mapped[object | None] = mapped_column(Vector(settings.embedding_dim), nullable=True)
 
     code_node: Mapped["CodeNode"] = relationship(back_populates="statute_versions")
     impacts: Mapped[list["CaseStatuteImpact"]] = relationship(back_populates="statute_version")
+    source: Mapped["LawSource | None"] = relationship()
     summaries: Mapped[list["PlainLanguageSummary"]] = relationship(back_populates="statute_version")

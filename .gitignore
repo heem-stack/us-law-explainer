@@ -16,7 +16,8 @@ build/
 .DS_Store
 .vscode/
 .idea/
-coverage/
+/coverage/
+/apps/*/coverage/
 .pytest_cache/
 *.sqlite3
 *.egg-info/

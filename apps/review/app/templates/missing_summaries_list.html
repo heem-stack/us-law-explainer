@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Laws without a summary{% endblock %}
+{% block content %}
+<h1>Laws without a summary</h1>
+<p>Laws in force that have no summary approved or waiting for review. Pick one to write or draft its summary.</p>
+<form class="search" method="get" action="/review/missing-summaries" role="search">
+  <input type="search" name="q" value="{{ q }}" aria-label="Citation or heading" placeholder="Citation or heading, e.g. 18 U.S.C. § 13" />
+  <button type="submit" class="approve">Search</button>
+  {% if q %}<a class="button" href="/review/missing-summaries">Clear</a>{% endif %}
+</form>
+<table>
+  <thead><tr><th>Citation</th><th>Heading</th><th>Jurisdiction</th><th></th></tr></thead>
+  <tbody>
+    {% for law in laws %}
+    <tr>
+      <td>{{ law.citation }}</td>
+      <td>{{ law.heading or "" }}</td>
+      <td>{{ law.jurisdiction }}</td>
+      <td><a href="/review/missing-summaries/{{ law.id }}">Write a summary</a></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4">No laws {% if q %}matching "{{ q }}" {% endif %}need a summary.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<div class="actions">
+  {% if after %}<a class="button" href="/review/missing-summaries?{{ {'q': q}|urlencode }}">First page</a>{% endif %}
+  {% if next_after %}<a class="button" href="/review/missing-summaries?{{ {'q': q, 'after': next_after}|urlencode }}">Next page</a>{% endif %}
+</div>
+{% endblock %}

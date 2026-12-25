@@ -1,4 +1,4 @@
-"""Local/offline seed data for the review tool's three queues.
+"""Local/offline seed data for the review tool's queues.
 
 Run with `python -m seed.seed_data` from apps/review/. Only intended for a local
 sqlite DATABASE_URL (see .env.example) -- it calls Base.metadata.create_all(),
@@ -45,10 +45,12 @@ def main() -> None:
     db = SessionLocal()
     try:
         # Reset demo rows only (idempotent re-run), never touch anything an editor
-        # may have added by hand through the UI.
+        # may have added by hand through the UI (their link to a demo law is cleared,
+        # because the law itself is recreated with a new id).
         db.query(DemographicImpactAnnotation).filter(
             DemographicImpactAnnotation.added_by == "review-workstream-seed"
         ).delete()
+        db.query(DemographicImpactAnnotation).update({DemographicImpactAnnotation.code_node_id: None})
         db.query(PlainLanguageSummary).delete()
         db.query(CaseStatuteImpact).delete()
         db.query(StatuteVersion).delete()
@@ -87,6 +89,30 @@ def main() -> None:
         db.add(statute)
         db.flush()
 
+        # A law with no summary, so "Laws without a summary" has something to work on.
+        county = CodeNode(
+            jurisdiction_id=us.id,
+            node_type="section",
+            citation="1 U.S.C. § 2",
+            heading="“County” as including “parish”, and so forth",
+            source_url="https://uscode.house.gov/view.xhtml?req=1+U.S.C.+2",
+        )
+        db.add(county)
+        db.flush()
+        db.add(
+            StatuteVersion(
+                code_node_id=county.id,
+                effective_date=date(1947, 7, 30),
+                status="active",
+                raw_text=(
+                    "The word “county” includes a parish, or any other equivalent subdivision "
+                    "of a State or Territory of the United States."
+                ),
+                raw_format="uslm_xml",
+                source_hash="demo-hash-0002",
+            )
+        )
+
         # A draft awaiting human review -- deliberately a bit long/complex so the
         # live Flesch-Kincaid score in the queue shows it sitting outside the 4-6
         # band, demonstrating the "flag for rewrite, don't auto-reject" behavior.
@@ -121,7 +147,7 @@ def main() -> None:
         db.commit()
 
         count = load_seed_file(db, Path(__file__).parent / "disparity_seed.yaml")
-        print(f"Seeded 1 jurisdiction, 1 code_node, 1 statute_version, "
+        print(f"Seeded 1 jurisdiction, 2 code_nodes, 2 statute_versions, "
               f"1 plain_language_summary (unreviewed), 1 case_statute_impact "
               f"(ai_candidate), and {count} demographic_impact_annotation rows.")
     finally:

@@ -156,10 +156,9 @@ def test_search_does_not_issue_a_query_per_result(client, db_session):
 
     assert response.status_code == 200
     assert len(response.json()["results"]) == 8
-    # 3 candidate-ranking queries + a small constant number of batch
-    # fetches -- NOT ~3 queries per result (which would be ~27 for 8
-    # results under the old per-row pattern).
-    assert query_count <= 10, f"expected a small constant query count, got {query_count}"
+    # Up to 5 search steps and 6 batch fetches, whatever the page size. One
+    # query per result would add at least 8 more.
+    assert query_count <= 12, f"expected a small constant query count, got {query_count}"
 
 
 def test_search_excludes_superseded_statute_versions(client, db_session):

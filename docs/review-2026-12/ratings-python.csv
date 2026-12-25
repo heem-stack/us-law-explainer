@@ -1,0 +1,45 @@
+id,answer,how
+R01,true,opened the page
+R02,true,catch block returns null
+R03,true,opened all five
+R04,true,"no link, button or details in the branch markup"
+R05,true,constant in client
+R06,true,constant in client
+R07,true,"opened § 1983, which has no source"
+R08,true,date formatted with no timeZone
+R09,true,index 0 of a newest-first list
+R10,true,no caller of /history
+R11,true,search bar never mentions jurisdiction
+R12,true,form has no action
+R13,true,constant in client
+R14,true,cancel without pause()
+R15,true,literal th suffix
+R16,false,looked in home page
+R17,false,every target=_blank tag
+R18,false,badge and panel share a component
+R19,true,searched zzzqqq
+R20,true,heading absent from the search SQL
+R21,true,searched; compared rank with a nonsense query
+R22,false,seeded draft text looked for
+R23,false,seeded AI candidate looked for
+R24,true,no topic parameter in the route
+R25,false,current-version join missing
+R26,true,keys present in the response model
+R27,true,no route uses CitationEdge
+R28,true,keys of a search hit
+R29,true,no guard in seed.py
+R30,false,requested a malformed id
+R31,true,no auth primitives
+R32,true,parsed the functions
+R33,true,"rejected one, reloaded queue"
+R34,true,submitted a bad form
+R35,false,verified with no lookup key
+R36,true,form markup
+R37,false,submitted with no year
+R38,true,ran it
+R39,true,import vs pyproject
+R40,true,same hash returns before status is read
+R41,false,ran it twice
+R42,true,no scheduler in any tracked file name or workflow
+R43,true,no workflow file
+R44,true,no browser test config or spec

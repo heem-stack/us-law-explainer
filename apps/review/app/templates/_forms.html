@@ -1,0 +1,42 @@
+{# Shared form pieces. #}
+{% macro error_panel(errors) %}
+{% if errors %}
+<div class="panel form-error" role="alert">
+  <ul>{% for message in errors %}<li>{{ message }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro law_field(values, candidates, required, hint) %}
+<div class="field">
+  <label for="citation">Law (citation)</label>
+  <input type="text" id="citation" name="citation" value="{{ values.citation or '' }}" placeholder="e.g. 18 U.S.C. § 1382"{% if required %} required{% endif %} />
+  <small>{{ hint }}</small>
+  {% for candidate in candidates or [] %}
+  <label class="choice"><input type="radio" name="code_node_id" value="{{ candidate.node.id }}"{% if values.code_node_id == candidate.node.id|string %} checked{% endif %} />
+    {{ candidate.jurisdiction }}: {{ candidate.node.citation }}{% if candidate.node.heading %}, {{ candidate.node.heading }}{% endif %}</label>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro text_field(values, name, label, placeholder="", type="text", hint="") %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  <input type="{{ type }}" id="{{ name }}" name="{{ name }}" value="{{ values[name] or '' }}" placeholder="{{ placeholder }}" required />
+  {% if hint %}<small>{{ hint }}</small>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro statute_panel(statute) %}
+<div class="panel">
+  <h3>Statute text</h3>
+  <p><small>Status: {{ statute.status }} &middot; effective {{ statute.effective_date }}</small></p>
+  <div class="statute-text">{{ statute.raw_text }}</div>
+</div>
+{% endmacro %}
+
+{% macro views(base, show, options) %}
+<nav class="views" aria-label="Filter">
+  {% for key, label in options %}<a href="{{ base }}?show={{ key }}"{% if key == show %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+{% endmacro %}

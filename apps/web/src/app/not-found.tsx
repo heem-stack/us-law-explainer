@@ -13,6 +13,13 @@ export default function NotFound() {
       >
         Back to home
       </Link>
+      <p className="mt-6 text-ink-700">
+        Or{" "}
+        <Link href="/search" className="font-medium text-accent-600 underline underline-offset-2">
+          search for a law
+        </Link>
+        .
+      </p>
     </div>
   );
 }

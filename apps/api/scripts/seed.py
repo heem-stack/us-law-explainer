@@ -4,8 +4,8 @@ Not real ingested data -- this exists so the API, search, and enforcement
 rules are independently testable before the federal/state ingestion
 workstreams land real content. It includes made-up laws, a made-up court
 ruling and a made-up disparity finding, all marked as already reviewed, so it
-only runs against a database on this machine. If it ever reached a shared
-database, scripts/remove_seed_data.py takes it out again. Run with:
+only runs against a database on this machine. Migration 0005 took it out of
+the production database, which it reached once. Run with:
 
     python scripts/seed.py
 """

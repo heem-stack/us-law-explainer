@@ -7,8 +7,14 @@ import { apiClient } from "@/lib/api/client";
 import type { CoverageItem } from "@/lib/api/types";
 import { formatDate } from "@/lib/format";
 import { findState } from "@/lib/us-states";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "What we have | US Law Explainer" };
+export const metadata: Metadata = pageMetadata({
+  title: "What laws we have, by state",
+  description:
+    "Which federal, state and D.C. constitutions, laws and regulations you can read on US Law Explainer, how complete each one is, and what is missing.",
+  path: "/coverage",
+});
 
 const BODIES = [
   { body: "constitution", label: "Constitution" },

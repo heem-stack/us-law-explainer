@@ -5,8 +5,14 @@ import { Credit } from "@/components/Credit";
 import { ExternalLink } from "@/components/ExternalLink";
 import { Bullets, LegalPage, Part } from "@/components/LegalPage";
 import { apiClient } from "@/lib/api/client";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Sources and credits | US Law Explainer" };
+export const metadata: Metadata = pageMetadata({
+  title: "Sources and credits",
+  description:
+    "Where the laws on US Law Explainer come from: the official sources, the open collections and their licenses.",
+  path: "/credits",
+});
 
 export default async function CreditsPage() {
   await connection();

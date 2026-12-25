@@ -4,6 +4,7 @@ import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteNotice } from "@/components/SiteNotice";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 // Fonts per docs/design-system.md §4: Public Sans for UI and plain-language text,
 // Source Serif 4 for verbatim statute text and legal citations.
@@ -18,9 +19,8 @@ const sourceSerif = Source_Serif_4({
 });
 
 export const metadata: Metadata = {
-  title: "US Law Explainer",
-  description:
-    "Look up U.S. federal and state law by question or citation. Read the law's own words and see where they came from. General information, not legal advice.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

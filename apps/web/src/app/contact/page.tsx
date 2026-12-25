@@ -2,8 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ExternalLink } from "@/components/ExternalLink";
 import { Bullets, ContactLink, LegalPage, Part } from "@/components/LegalPage";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Contact and corrections | US Law Explainer" };
+export const metadata: Metadata = pageMetadata({
+  title: "Contact and corrections",
+  description:
+    "Report a mistake or a copyright problem on US Law Explainer, or find free and low-cost legal help.",
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (

@@ -1,10 +1,27 @@
+import type { Metadata } from "next";
+import { JsonLd } from "@/components/JsonLd";
 import { JurisdictionPicker } from "@/components/JurisdictionPicker";
 import { SearchBar } from "@/components/SearchBar";
 import { TopicList } from "@/components/TopicList";
+import { pageMetadata, siteJsonLd } from "@/lib/seo";
+import { SITE_NAME } from "@/lib/site";
+
+const TITLE = `${SITE_NAME}: look up federal and state laws`;
+
+export const metadata: Metadata = {
+  ...pageMetadata({
+    title: TITLE,
+    description:
+      "Look up U.S. federal and state law by question or citation. Read the law's own words and see where they came from. Free. General information, not legal advice.",
+    path: "/",
+  }),
+  title: { absolute: TITLE },
+};
 
 export default function HomePage() {
   return (
     <>
+      <JsonLd data={siteJsonLd} />
       <section aria-labelledby="hero-heading" className="on-navy border-t border-white/15 bg-ink-900">
         <div className="wrap pb-12 pt-10 sm:pb-16 sm:pt-14">
           <h1

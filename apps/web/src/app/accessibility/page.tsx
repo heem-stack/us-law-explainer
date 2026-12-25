@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
 import { ExternalLink } from "@/components/ExternalLink";
 import { Bullets, ContactLink, LegalPage, Part } from "@/components/LegalPage";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Accessibility | US Law Explainer" };
+export const metadata: Metadata = pageMetadata({
+  title: "Accessibility",
+  description:
+    "How US Law Explainer works with assistive technology, and how to tell us about a page you have trouble using.",
+  path: "/accessibility",
+});
 
 export default function AccessibilityPage() {
   return (

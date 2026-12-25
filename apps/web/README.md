@@ -54,8 +54,9 @@ npm run e2e
   two million sections are left to be found by links. Crawlers reading them all
   would keep the database awake day and night, which costs money and could reach
   its spending limit.
-- The home page carries a Google Search Console tag (`verification` in
-  `src/app/page.tsx`). Google checks it again from time to time, so keep it.
+- The home page carries tags that prove to Google Search Console and Bing
+  Webmaster Tools that we own the site (`verification` in `src/app/page.tsx`).
+  Both check again from time to time, so keep them.
 - `public/preview.png` is the picture shown when someone shares a link.
 
 ## Structure

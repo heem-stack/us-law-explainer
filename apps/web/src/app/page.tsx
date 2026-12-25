@@ -16,8 +16,12 @@ export const metadata: Metadata = {
     path: "/",
   }),
   title: { absolute: TITLE },
-  // Proves to Google Search Console that we own the site. Removing it ends our access there.
-  verification: { google: "nQ_tyWzRY9N_IpF7hjfBsP00V8j4PdlO0hjSxviMBqc" },
+  // Proves to Google Search Console and Bing Webmaster Tools that we own the site.
+  // Removing a tag ends our access there.
+  verification: {
+    google: "nQ_tyWzRY9N_IpF7hjfBsP00V8j4PdlO0hjSxviMBqc",
+    other: { "msvalidate.01": "A6C994E1D4A03DA08941082F59D89C1D" },
+  },
 };
 
 export default function HomePage() {

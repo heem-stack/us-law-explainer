@@ -55,9 +55,11 @@ test("every page in the sitemaps can be listed, under its own title and address"
   expect((await request.get("/preview.png")).status()).toBe(200);
 });
 
-test("the home page carries the tag that proves to Google we own the site", async ({ request }) => {
+test("the home page carries the tags that prove to Google and Bing we own the site", async ({ request }) => {
   const html = await (await request.get("/")).text();
-  expect(html.slice(0, html.indexOf("</head>"))).toMatch(/<meta name="google-site-verification" content="[\w-]{43}"/);
+  const head = html.slice(0, html.indexOf("</head>"));
+  expect(head).toMatch(/<meta name="google-site-verification" content="[\w-]{43}"/);
+  expect(head).toMatch(/<meta name="msvalidate.01" content="[0-9A-F]{32}"/);
 });
 
 test("an address that isn't a page answers 404", async ({ request }) => {

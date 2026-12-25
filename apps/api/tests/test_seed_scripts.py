@@ -1,9 +1,24 @@
+import importlib.util
+from pathlib import Path
+
 import pytest
 
 from app.models import CodeNode, DemographicImpactAnnotation, PlainLanguageSummary, StatuteVersion
-from scripts.remove_seed_data import remove_seed_data
 from scripts.seed import refuse_shared_database
 from tests.factories import make_code_node, make_impact, make_jurisdiction, make_statute_version, make_summary
+
+
+MIGRATION = Path(__file__).parent.parent / "alembic/versions/0005_remove_seed_laws.py"
+
+
+def remove_seed_data(db):
+    """Runs the migration's own SQL inside the test's transaction."""
+    spec = importlib.util.spec_from_file_location("remove_seed_laws", MIGRATION)
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    db.flush()
+    db.connection().exec_driver_sql(migration.UPGRADE)
+    db.expire_all()
 
 
 def test_seed_refuses_a_shared_database():
@@ -62,7 +77,7 @@ def test_seed_removal_leaves_a_seeded_version_with_real_review_work(db_session):
     version = make_statute_version(db_session, node, source_hash="fakehash-z")
     make_summary(db_session, version, human_reviewed=True, reviewed_by="a real editor")
 
-    log = remove_seed_data(db_session)
+    remove_seed_data(db_session)
 
     assert db_session.query(StatuteVersion).filter_by(id=version.id).count() == 1
-    assert any(line.startswith("KEPT") for line in log)
+    assert db_session.query(PlainLanguageSummary).filter_by(statute_version_id=version.id).count() == 1

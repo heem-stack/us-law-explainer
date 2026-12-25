@@ -37,9 +37,7 @@ alembic upgrade head
 python scripts/seed.py
 ```
 
-The seed data is made up, so the script only runs against a local database. To
-remove it from a database it should never have reached, run
-`python scripts/remove_seed_data.py` to see what would go, then add `--apply`.
+The seed data is made up, so the script only runs against a local database.
 
 Run the API:
 

@@ -117,9 +117,8 @@ No source page could be opened during the research, so nothing below should be p
 
 ## Known limits
 
-- **Made-up data may be live.** The project's own notes say the test data was loaded into production. It includes an
-  invented disparity finding on a real law, 18 U.S.C. § 1001, and invented reviewer names. Production was not checked.
-  `apps/api/scripts/remove_seed_data.py` lists what it would delete and deletes only with `--apply`.
+- **Made-up data was live.** Checked on 2026-12-25: the live API served the test data, including an invented California
+  law and an invented disparity finding on a real law, 18 U.S.C. § 1001. Migration 0005 deletes it.
 - An editor can approve their own summary, and the review tool does not limit login attempts.
 - The API has no rate limit. Add one at the edge.
 - Links to state law sites come from the project's earlier audit and were not opened again.

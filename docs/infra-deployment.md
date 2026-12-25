@@ -58,8 +58,8 @@ Every page carries a notice (`SiteNotice`) that the site does not hold every
 U.S. law, with a link to `/coverage`, which lists what it holds and lacks.
 
 The seed data named above includes made-up laws, reviews and a made-up
-disparity finding. `apps/api/scripts/remove_seed_data.py` takes it out of the
-production database: run it once to see what would go, then with `--apply`.
+disparity finding. Migration 0005 deletes it from the production database, and
+`seed.py` now refuses to run against anything but a local one.
 
 ## Frontend hosting: Cloudflare Workers (not Pages)
 

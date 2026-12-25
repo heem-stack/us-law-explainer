@@ -1,0 +1,49 @@
+"""Splitting a law into the parts that are rewritten one at a time."""
+from app.services.law_parts import label, split
+
+
+def test_each_top_level_subsection_is_a_part():
+    text = "(a) A tenant may leave.\n(b) A landlord must:\n(1) give notice; and\n(2) return the deposit.\n(c) This section applies to homes."
+    assert split(text) == [
+        "(a) A tenant may leave.",
+        "(b) A landlord must:\n(1) give notice; and\n(2) return the deposit.",
+        "(c) This section applies to homes.",
+    ]
+
+
+def test_a_rule_is_never_cut_from_the_conditions_joined_by_and():
+    items = [f"({n}) the person reasonably believes thing number {n} " + "is so " * 60 + ("; and" if n < 4 else ".") for n in range(1, 5)]
+    text = "A person is justified in using force if:\n" + "\n".join(items)
+    assert len(text) > 1400
+    assert split(text) == [text]
+
+
+def test_a_long_either_or_list_repeats_its_opening_words():
+    items = [f"({n}) the vehicle " + "is parked badly " * 20 + ("; or" if n == 8 else "." if n == 9 else ";") for n in range(1, 10)]
+    parts = split("(a) An officer may tow a vehicle if:\n" + "\n".join(items) + "\n(b) The owner pays.")
+    assert len(parts) > 2
+    assert all(p.startswith("(a) An officer may tow a vehicle if:\n(") for p in parts[:-1])
+    assert [i for p in parts[:-1] for i in p.split("\n")[1:]] == items
+
+
+def test_a_long_paragraph_is_cut_only_between_sentences():
+    sentence = "The agency under s. 12 of U.S. Code shall publish the list each year for the public. "
+    parts = split(sentence * 20)
+    assert len(parts) > 1 and all(p.endswith("public.") for p in parts)
+    assert " ".join(parts) == (sentence * 20).strip()
+
+
+def test_headings_and_publishers_notes_are_left_out():
+    text = "90.1 Late fees\nA landlord may charge a late fee. [2016 c.53 §3]\nNote: 90.1 was added to chapter 90."
+    assert split(text, "Late fees") == ["A landlord may charge a late fee."]
+
+
+def test_empty_text_has_no_parts():
+    assert split("") == split(" \n ") == []
+
+
+def test_label():
+    assert label("(a) A tenant") == "(a)"
+    assert label("(a)(1) A tenant") == "(a)(1)"
+    assert label("2. A tenant") == "2."
+    assert label("A tenant") == label("A person (b) may") == ""

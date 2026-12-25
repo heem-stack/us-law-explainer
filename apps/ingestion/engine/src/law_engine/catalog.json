@@ -1,0 +1,387 @@
+{
+ "jurisdictions": [
+  {
+   "code": "US",
+   "name": "United States",
+   "kind": "federal",
+   "statutes_url": "https://uscode.house.gov/",
+   "regulations_url": "https://www.ecfr.gov/",
+   "constitution_url": "https://constitution.congress.gov/"
+  },
+  {
+   "code": "AL",
+   "name": "Alabama",
+   "kind": "state",
+   "statutes_url": "https://alison.legislature.state.al.us/code-of-alabama"
+  },
+  {
+   "code": "AK",
+   "name": "Alaska",
+   "kind": "state",
+   "statutes_url": "https://www.akleg.gov/basis/statutes.asp"
+  },
+  {
+   "code": "AZ",
+   "name": "Arizona",
+   "kind": "state",
+   "statutes_url": "https://www.azleg.gov/arstitle/"
+  },
+  {
+   "code": "AR",
+   "name": "Arkansas",
+   "kind": "state",
+   "statutes_url": "https://arkleg.state.ar.us/"
+  },
+  {
+   "code": "CA",
+   "name": "California",
+   "kind": "state",
+   "statutes_url": "https://downloads.leginfo.legislature.ca.gov/pubinfo_2025.zip"
+  },
+  {
+   "code": "CO",
+   "name": "Colorado",
+   "kind": "state",
+   "statutes_url": "https://olls.info/crs/crs2026-htm.zip"
+  },
+  {
+   "code": "CT",
+   "name": "Connecticut",
+   "kind": "state",
+   "statutes_url": "https://www.cga.ct.gov/current/pub/titles.htm"
+  },
+  {
+   "code": "DE",
+   "name": "Delaware",
+   "kind": "state",
+   "statutes_url": "https://delcode.delaware.gov/"
+  },
+  {
+   "code": "DC",
+   "name": "District of Columbia",
+   "kind": "district",
+   "statutes_url": "https://github.com/DCCouncil/law-xml-codified"
+  },
+  {
+   "code": "FL",
+   "name": "Florida",
+   "kind": "state",
+   "statutes_url": "https://www.leg.state.fl.us/statutes/"
+  },
+  {
+   "code": "GA",
+   "name": "Georgia",
+   "kind": "state",
+   "statutes_url": "https://gov.georgia.gov/",
+   "statutes_gaps": "2026 acts not yet in effect are left out.",
+   "statutes_whole": true
+  },
+  {
+   "code": "HI",
+   "name": "Hawaii",
+   "kind": "state",
+   "statutes_url": "https://data.capitol.hawaii.gov/hrscurrent/",
+   "statutes_gaps": "Title and chapter names are not available from the source.",
+   "statutes_whole": true
+  },
+  {
+   "code": "ID",
+   "name": "Idaho",
+   "kind": "state",
+   "statutes_url": "https://legislature.idaho.gov/statutesrules/idstat/",
+   "statutes_gaps": "248 sections with conflicting, conditional or table versions are held back.",
+   "statutes_whole": false
+  },
+  {
+   "code": "IL",
+   "name": "Illinois",
+   "kind": "state",
+   "statutes_url": "https://www.ilga.gov/ftp/ILCS/"
+  },
+  {
+   "code": "IN",
+   "name": "Indiana",
+   "kind": "state",
+   "statutes_url": "https://iga.in.gov/laws/2026/ic/titles/1",
+   "statutes_gaps": "43 pairs of conflicting double versions are held back.",
+   "statutes_whole": false
+  },
+  {
+   "code": "IA",
+   "name": "Iowa",
+   "kind": "state",
+   "statutes_url": "https://www.legis.iowa.gov/law/iowaCode?year=2026",
+   "statutes_gaps": "2 sections with numbering or table conflicts are held back.",
+   "statutes_whole": false
+  },
+  {
+   "code": "KS",
+   "name": "Kansas",
+   "kind": "state",
+   "statutes_url": "https://www.kslegislature.gov/b2025_26/laws/",
+   "statutes_gaps": "Sections with conflicting versions, and 37 malformed or grouped records, are held back.",
+   "statutes_whole": false
+  },
+  {
+   "code": "KY",
+   "name": "Kentucky",
+   "kind": "state",
+   "statutes_url": "https://apps.legislature.ky.gov/law/statutes/",
+   "statutes_gaps": "Sections with conflicting, conditional, table or image versions are held back.",
+   "statutes_whole": false
+  },
+  {
+   "code": "LA",
+   "name": "Louisiana",
+   "kind": "state",
+   "statutes_url": "https://legis.la.gov/legis/LawSearch.aspx",
+   "statutes_gaps": "10 sections empty at the source and sections with unresolved versions are held back.",
+   "statutes_whole": false
+  },
+  {
+   "code": "ME",
+   "name": "Maine",
+   "kind": "state",
+   "statutes_url": "https://legislature.maine.gov/statutes/",
+   "statutes_gaps": "Sections with conflicting versions are held back.",
+   "statutes_whole": false
+  },
+  {
+   "code": "MD",
+   "name": "Maryland",
+   "kind": "state",
+   "statutes_url": "https://mgaleg.maryland.gov/mgawebsite/Laws/Statutes"
+  },
+  {
+   "code": "MA",
+   "name": "Massachusetts",
+   "kind": "state",
+   "statutes_url": "https://malegislature.gov/Laws/GeneralLaws",
+   "statutes_gaps": "3 sections the state's data service does not return are missing.",
+   "statutes_whole": false
+  },
+  {
+   "code": "MI",
+   "name": "Michigan",
+   "kind": "state",
+   "statutes_url": "https://legislature.mi.gov/documents/mcl/"
+  },
+  {
+   "code": "MN",
+   "name": "Minnesota",
+   "kind": "state",
+   "statutes_url": "https://www.revisor.mn.gov/statutes/"
+  },
+  {
+   "code": "MS",
+   "name": "Mississippi",
+   "kind": "state",
+   "statutes_url": "https://billstatus.ls.state.ms.us/"
+  },
+  {
+   "code": "MO",
+   "name": "Missouri",
+   "kind": "state",
+   "statutes_url": "https://revisor.mo.gov/main/Home.aspx"
+  },
+  {
+   "code": "MT",
+   "name": "Montana",
+   "kind": "state",
+   "statutes_url": "https://mca.legmt.gov/bills/mca/index.html"
+  },
+  {
+   "code": "NE",
+   "name": "Nebraska",
+   "kind": "state",
+   "statutes_url": "https://nebraskalegislature.gov/laws/laws.php",
+   "statutes_gaps": "Versions that take effect in the future are held back.",
+   "statutes_whole": false
+  },
+  {
+   "code": "NV",
+   "name": "Nevada",
+   "kind": "state",
+   "statutes_url": "https://www.leg.state.nv.us/nrs/"
+  },
+  {
+   "code": "NH",
+   "name": "New Hampshire",
+   "kind": "state",
+   "statutes_url": "https://gc.nh.gov/rsa/html/",
+   "statutes_gaps": "Sections with unresolved versions are held back.",
+   "statutes_whole": false
+  },
+  {
+   "code": "NJ",
+   "name": "New Jersey",
+   "kind": "state",
+   "statutes_url": "https://pub.njleg.gov/statutes/"
+  },
+  {
+   "code": "NM",
+   "name": "New Mexico",
+   "kind": "state",
+   "statutes_url": "https://nmonesource.com/nmos/nmsa/en/nav_date.do",
+   "statutes_gaps": "Sections with conflicting versions are held back.",
+   "statutes_whole": false
+  },
+  {
+   "code": "NY",
+   "name": "New York",
+   "kind": "state",
+   "statutes_url": "https://legislation.nysenate.gov/api/3/laws"
+  },
+  {
+   "code": "NC",
+   "name": "North Carolina",
+   "kind": "state",
+   "statutes_url": "https://www.ncleg.gov/Laws/GeneralStatutesTOC"
+  },
+  {
+   "code": "ND",
+   "name": "North Dakota",
+   "kind": "state",
+   "statutes_url": "https://ndlegis.gov/general-information/north-dakota-century-code"
+  },
+  {
+   "code": "OH",
+   "name": "Ohio",
+   "kind": "state",
+   "statutes_url": "https://codes.ohio.gov/ohio-revised-code",
+   "statutes_gaps": "6 sections needing veto or image review are held back.",
+   "statutes_whole": false
+  },
+  {
+   "code": "OK",
+   "name": "Oklahoma",
+   "kind": "state",
+   "statutes_url": "https://www.oklegislature.gov/osStatuesTitle.aspx",
+   "statutes_gaps": "Sections printed in more than one version are held back.",
+   "statutes_whole": false
+  },
+  {
+   "code": "OR",
+   "name": "Oregon",
+   "kind": "state",
+   "statutes_url": "https://www.oregonlegislature.gov/bills_laws/Pages/ORS.aspx",
+   "statutes_gaps": "2025 special-session and 2026 regular-session changes are not included, and 673 records with parallel versions are held back.",
+   "statutes_whole": false
+  },
+  {
+   "code": "PA",
+   "name": "Pennsylvania",
+   "kind": "state",
+   "statutes_url": "https://www.palegis.us/statutes/consolidated",
+   "statutes_gaps": "Pennsylvania's unconsolidated statutes, a large part of its law, are not included.",
+   "statutes_whole": false
+  },
+  {
+   "code": "RI",
+   "name": "Rhode Island",
+   "kind": "state",
+   "statutes_url": "https://webserver.rilegislature.gov/Statutes/",
+   "statutes_gaps": "Sections with conflicting versions are held back.",
+   "statutes_whole": false
+  },
+  {
+   "code": "SC",
+   "name": "South Carolina",
+   "kind": "state",
+   "statutes_url": "https://www.scstatehouse.gov/code/statmast.php"
+  },
+  {
+   "code": "SD",
+   "name": "South Dakota",
+   "kind": "state",
+   "statutes_url": "https://sdlegislature.gov/Statutes",
+   "statutes_gaps": "61 sections with no usable text and sections with conflicting versions are held back. South Dakota's section headings are not included.",
+   "statutes_whole": false
+  },
+  {
+   "code": "TN",
+   "name": "Tennessee",
+   "kind": "state",
+   "statutes_url": "https://sos.tn.gov/"
+  },
+  {
+   "code": "TX",
+   "name": "Texas",
+   "kind": "state",
+   "statutes_url": "https://statutes.capitol.texas.gov/Download.aspx"
+  },
+  {
+   "code": "UT",
+   "name": "Utah",
+   "kind": "state",
+   "statutes_url": "https://le.utah.gov/xcode/code.html",
+   "statutes_gaps": "Sections with parallel or contingent versions, images or unreadable symbols are held back.",
+   "statutes_whole": false
+  },
+  {
+   "code": "VT",
+   "name": "Vermont",
+   "kind": "state",
+   "statutes_url": "https://legislature.vermont.gov/statutes/",
+   "statutes_gaps": "Appendix titles (executive orders and municipal charters) are not included.",
+   "statutes_whole": false
+  },
+  {
+   "code": "VA",
+   "name": "Virginia",
+   "kind": "state",
+   "statutes_url": "https://law.lis.virginia.gov/law-library"
+  },
+  {
+   "code": "WA",
+   "name": "Washington",
+   "kind": "state",
+   "statutes_url": "https://lawfilesext.leg.wa.gov/law/RCW/"
+  },
+  {
+   "code": "WV",
+   "name": "West Virginia",
+   "kind": "state",
+   "statutes_url": "https://code.wvlegislature.gov/"
+  },
+  {
+   "code": "WI",
+   "name": "Wisconsin",
+   "kind": "state",
+   "statutes_url": "https://docs.legis.wisconsin.gov/statutes/statutes"
+  },
+  {
+   "code": "WY",
+   "name": "Wyoming",
+   "kind": "state",
+   "statutes_url": "https://wyoleg.gov/stateStatutes/StatutesDownload",
+   "statutes_gaps": "Complex tables, conflicting extractions and unverified conditional provisions are held back.",
+   "statutes_whole": false
+  },
+  {
+   "code": "AS",
+   "name": "American Samoa",
+   "kind": "territory"
+  },
+  {
+   "code": "GU",
+   "name": "Guam",
+   "kind": "territory"
+  },
+  {
+   "code": "MP",
+   "name": "Northern Mariana Islands",
+   "kind": "territory"
+  },
+  {
+   "code": "PR",
+   "name": "Puerto Rico",
+   "kind": "territory"
+  },
+  {
+   "code": "VI",
+   "name": "U.S. Virgin Islands",
+   "kind": "territory"
+  }
+ ]
+}

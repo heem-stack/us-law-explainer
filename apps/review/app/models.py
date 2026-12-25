@@ -73,7 +73,7 @@ class StatuteVersion(Base):
     raw_format: Mapped[str] = mapped_column(Text, nullable=False)
     source_hash: Mapped[str] = mapped_column(Text, nullable=False)
     ingested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    # search_tsv and embedding are owned by apps/api's ingestion/search services; this
+    # embedding, source_id and the effective-date columns are owned by apps/api's ingestion/search services; this
     # app never reads or writes them, so they are intentionally omitted from this mirror.
 
     __table_args__ = (

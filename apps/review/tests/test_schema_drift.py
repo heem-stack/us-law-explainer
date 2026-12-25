@@ -33,11 +33,12 @@ from app.models import (
 
 API_MODELS_DIR = Path(__file__).resolve().parent.parent.parent / "api" / "app" / "models"
 
-# search_tsv and embedding are intentionally omitted from app/models.py (owned by
+# These columns are intentionally omitted from app/models.py (owned by
 # apps/api's ingestion/search services; this app never reads or writes them) --
 # see the module docstring in app/models.py.
 OMITTED_COLUMNS = {
-    "statute_version": {"search_tsv", "embedding"},
+    "code_node": {"source_identifier", "section_number", "breadcrumb"},
+    "statute_version": {"embedding", "source_id", "effective_date_basis", "end_reason"},
 }
 
 TABLE_SOURCE_FILES = {

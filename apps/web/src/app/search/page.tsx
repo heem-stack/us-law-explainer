@@ -1,23 +1,25 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
-import { Suspense } from "react";
-import Loading from "@/app/loading";
+import { cache, Suspense } from "react";
+import Loading from "@/components/Loading";
 import { ExternalLink } from "@/components/ExternalLink";
 import { LawList, SearchHitList } from "@/components/LawList";
 import { LocalLawStub } from "@/components/LocalLawStub";
 import { Pager } from "@/components/Pager";
 import { SearchBar } from "@/components/SearchBar";
-import { TopicList } from "@/components/TopicList";
+import { TOPIC_DESCRIPTIONS, TopicList } from "@/components/TopicList";
 import { apiClient } from "@/lib/api/client";
 import { TOPICS, type Jurisdiction, type Topic } from "@/lib/api/types";
 import { looksLocal } from "@/lib/local-law";
-import { pageParam, param, type SearchParams } from "@/lib/params";
+import { href, pageParam, param, type SearchParams } from "@/lib/params";
+import { pageMetadata } from "@/lib/seo";
 import { findState, STATES } from "@/lib/us-states";
 
-export const metadata: Metadata = { title: "Search | US Law Explainer" };
-
 const MAX_QUERY_CHARS = 300;
+
+// One request for both the page and what it tells search engines.
+const getJurisdictions = cache(() => apiClient.getJurisdictions());
 
 /** A place someone can search in: "us", or a state. */
 interface Place {
@@ -33,13 +35,49 @@ function findPlace(code: string): Place | undefined {
   return state && { code, name: state.name, codeUrl: state.codeUrl };
 }
 
-export default async function SearchPage({ searchParams }: { searchParams: SearchParams }) {
+async function readParams(searchParams: SearchParams) {
   const params = await searchParams;
-  const query = param(params.q).slice(0, MAX_QUERY_CHARS);
-  const topic = TOPICS.find((t) => t === param(params.topic).toLowerCase());
   const placeCode = param(params.jurisdiction).toLowerCase();
-  const place = findPlace(placeCode);
-  const page = pageParam(params.page);
+  return {
+    query: param(params.q).slice(0, MAX_QUERY_CHARS),
+    topic: TOPICS.find((t) => t === param(params.topic).toLowerCase()),
+    placeCode,
+    place: findPlace(placeCode),
+    page: pageParam(params.page),
+  };
+}
+
+/** Search engines may list each place's and each topic's page. They may not
+ * list what people typed, or the many ways to combine a topic and a place. */
+export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
+  const { query, topic, placeCode, place, page } = await readParams(searchParams);
+  const suffix = page > 1 ? `, page ${page}` : "";
+  if (topic && !query && !placeCode) {
+    return pageMetadata({
+      title: `Laws about ${topic}${suffix}`,
+      description: `Federal and state laws about ${topic}. ${TOPIC_DESCRIPTIONS[topic]} Read each law's own words and see where they came from.`,
+      path: href("/search", { topic, page: page > 1 ? page : undefined }),
+    });
+  }
+  if (place && !query && !topic) {
+    const federal = place.code === "us";
+    return pageMetadata({
+      title: (federal ? "Federal law: Constitution, U.S. Code and regulations" : `${place.name} laws: browse the code and read each section`) + suffix,
+      description: `Browse ${place.name} law from its largest parts down to each section. Read the law's own words and see where they came from. Free.`,
+      path: href("/search", { jurisdiction: place.code, page: page > 1 ? page : undefined }),
+      index: lawsOf(place, await getJurisdictions()) !== undefined,
+    });
+  }
+  return pageMetadata({
+    title: query ? `Results for “${query}”` : topic ? `Laws about ${topic} in ${place?.name ?? placeCode} law` : "Search the law",
+    description: "Search U.S. federal and state law by question or citation.",
+    path: "/search",
+    index: false,
+  });
+}
+
+export default async function SearchPage({ searchParams }: { searchParams: SearchParams }) {
+  const { query, topic, placeCode, place, page } = await readParams(searchParams);
 
   let content: React.ReactNode;
   if (placeCode && !place) {
@@ -96,7 +134,7 @@ async function Results({
   place?: Place;
   page: number;
 }) {
-  const jurisdictions = await apiClient.getJurisdictions();
+  const jurisdictions = await getJurisdictions();
   const jurisdiction = place && lawsOf(place, jurisdictions);
   // Searching everywhere instead would pass other places' laws off as this one's.
   const results =
@@ -191,7 +229,7 @@ function PlaceFilter({
 }
 
 async function Browse({ place, page }: { place: Place; page: number }) {
-  const jurisdiction = lawsOf(place, await apiClient.getJurisdictions());
+  const jurisdiction = lawsOf(place, await getJurisdictions());
   const contents = jurisdiction && (await apiClient.listCode(jurisdiction.id, null, page));
   return (
     <>

@@ -7,6 +7,7 @@ import { CourtRulings } from "@/components/CourtRulings";
 import { Credit } from "@/components/Credit";
 import { DisparityPanel } from "@/components/DisparityPanel";
 import { ExternalLink } from "@/components/ExternalLink";
+import { JsonLd } from "@/components/JsonLd";
 import { LawList } from "@/components/LawList";
 import { LegalStatusBadge } from "@/components/LegalStatusBadge";
 import { Pager } from "@/components/Pager";
@@ -15,7 +16,8 @@ import { StatuteTextPanel } from "@/components/StatuteTextPanel";
 import { apiClient } from "@/lib/api/client";
 import type { CurrentText, Law, LawVersion, RelatedLaw } from "@/lib/api/types";
 import { describeStart, formatDate, shortCitation } from "@/lib/format";
-import { pageParam, param, type SearchParams } from "@/lib/params";
+import { href, pageParam, param, type SearchParams } from "@/lib/params";
+import { lawDescription, lawJsonLd, lawTitle, pageMetadata } from "@/lib/seo";
 
 const FOLD_ABOVE_CHARS = 400;
 
@@ -34,8 +36,15 @@ async function load({ params, searchParams }: Props) {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { law } = await load(props);
-  return { title: law ? `${law.citation} | US Law Explainer` : "Not found | US Law Explainer" };
+  const { law, page } = await load(props);
+  if (!law) notFound();
+  return pageMetadata({
+    title: lawTitle(law) + (page > 1 ? `, page ${page}` : ""),
+    description: lawDescription(law),
+    path: href(`/statute/${law.id}`, { page: page > 1 ? page : undefined }),
+    // Someone searching for a law should land on its current words.
+    index: law.version?.isCurrent ?? true,
+  });
 }
 
 export default async function LawPage(props: Props) {
@@ -54,6 +63,7 @@ export default async function LawPage(props: Props) {
 
   return (
     <div className="wrap pt-6 sm:pt-8">
+      {(!version || version.isCurrent) && <JsonLd data={lawJsonLd(law)} />}
       <Breadcrumb law={law} />
 
       {version && !version.isCurrent && (

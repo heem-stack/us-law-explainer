@@ -3,8 +3,14 @@ import Link from "next/link";
 import { ExternalLink } from "@/components/ExternalLink";
 import { Bullets, ContactLink, LegalPage, Part } from "@/components/LegalPage";
 import { GOVERNING_STATE, OWNER } from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Terms of use | US Law Explainer" };
+export const metadata: Metadata = pageMetadata({
+  title: "Terms of use",
+  description:
+    "The terms for using US Law Explainer: general information about the law, not legal advice, from an independent site that is not run by any government.",
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (

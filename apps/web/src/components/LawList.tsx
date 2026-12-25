@@ -3,6 +3,7 @@ import type { LawLink, SearchHit } from "@/lib/api/types";
 import { shortCitation } from "@/lib/format";
 import { statusLabel } from "@/lib/legal-status";
 import { Credit } from "./Credit";
+import { LinkPending } from "./LinkPending";
 
 /** The whole row is the link, so it is easy to hit on a phone. */
 const ROW = "group block py-4 hover:bg-surface-1 sm:-mx-3 sm:px-3";
@@ -20,8 +21,14 @@ export function LawList({ laws }: { laws: LawLink[] }) {
           >
             <span className={`block break-words font-serif text-[16px] ${law.heading ? "text-ink-700" : TITLE}`}>
               {shortCitation(law.citation)}
+              {!law.heading && <LinkPending />}
             </span>
-            {law.heading && <span className={`${TITLE} text-[17px]`}>{law.heading}</span>}
+            {law.heading && (
+              <span>
+                <span className={`${TITLE} text-[17px]`}>{law.heading}</span>
+                <LinkPending />
+              </span>
+            )}
           </Link>
         </li>
       ))}
@@ -38,6 +45,7 @@ export function SearchHitList({ hits }: { hits: SearchHit[] }) {
           <li key={hit.id}>
             <Link href={`/statute/${hit.id}`} className={`${ROW} py-5`}>
               <h2 className={`${TITLE} text-[20px] font-semibold leading-[28px]`}>{hit.heading ?? hit.citation}</h2>
+              <LinkPending />
               <span className="mt-1 block text-[15px] text-ink-500">
                 <span className="font-serif text-[16px] text-ink-900">{hit.citation}</span> · {hit.jurisdictionName} ·{" "}
                 {statusLabel(hit.status, hit.rulings)}

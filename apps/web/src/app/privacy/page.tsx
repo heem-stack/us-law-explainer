@@ -2,8 +2,14 @@ import type { Metadata } from "next";
 import { ExternalLink } from "@/components/ExternalLink";
 import { Bullets, ContactLink, LegalPage, Part } from "@/components/LegalPage";
 import { OWNER } from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Privacy notice | US Law Explainer" };
+export const metadata: Metadata = pageMetadata({
+  title: "Privacy notice",
+  description:
+    "What US Law Explainer collects when you read or search the site, who handles it, and the choices you have.",
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (

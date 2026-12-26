@@ -1,3 +1,6 @@
+import pytest
+
+from app.services.query import parse
 
 
 @pytest.mark.parametrize("raw, place", [

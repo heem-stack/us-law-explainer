@@ -159,7 +159,7 @@ def test_search_does_not_issue_a_query_per_result(client, db_session):
     assert response.status_code == 200
     assert len(response.json()["results"]) == 8
     assert query_count == for_one, f"{for_one} queries for one result, {query_count} for eight"
-    assert query_count <= 9  # each one is a network trip
+    assert query_count <= 7  # each one is a network trip
 
 
 def test_search_excludes_superseded_statute_versions(client, db_session):

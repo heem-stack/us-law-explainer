@@ -58,7 +58,7 @@ def test_meaning_answers_alone_only_for_a_real_question(db_session, place):
 
 @pytest.mark.parametrize("query", ['"apartment landlord"', "apartment -fishing", "apartment OR boilers", "Test Code § 2"])
 def test_a_search_for_exact_words_is_left_to_the_words(db_session, place, monkeypatch, query):
-    monkeypatch.setattr(meaning, "nearest", lambda *a: pytest.fail("searched by meaning"))
+    monkeypatch.setattr(meaning, "closest_first", lambda *a: pytest.fail("searched by meaning"))
     assert _found(db_session, query, place)
 
 

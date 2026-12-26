@@ -5,12 +5,19 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config import settings
 from app.db import engine, get_db
 from app.main import app
+from app.services import search
 
 # Tests run against the migrated schema in `settings.database_url` (see
 # apps/api/README.md for how to stand up a local Postgres+pgvector and run
 # `alembic upgrade head` before running pytest). Each test runs inside an
 # outer transaction that is rolled back afterward, so tests never pollute
 # each other or require re-seeding.
+
+
+@pytest.fixture(autouse=True)
+def forget_places(monkeypatch):
+    """Each test makes its own places, so none may see another's."""
+    monkeypatch.setattr(search, "PLACES_LAST", -1)
 
 
 @pytest.fixture()

@@ -35,7 +35,7 @@ def search(
 
     names = places_by_name(db)
     # One extra row says whether there is another page.
-    hits = hybrid_search(db, query, limit=limit + 1, jurisdiction_id=jurisdiction_id, offset=offset, names=names)
+    hits = hybrid_search(db, query, limit=limit + 1, jurisdiction_id=jurisdiction_id, offset=offset)
     page = hits[:limit]
 
     version_ids = {r["statute_version_id"] for r in page}

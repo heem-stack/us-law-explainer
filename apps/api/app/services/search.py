@@ -3,8 +3,8 @@
 A citation or section number is looked up exactly and answers alone. Anything
 else runs several steps and merges their rankings: every word in the heading,
 in the heading or chapter names, all but one in the heading with the rest in
-the text, reviewed summaries, and words anywhere. Well-known federal laws come
-first when no state is chosen. Every step is an index lookup on `law_search`
+the text, reviewed summaries, and words anywhere. The main laws on the topics a
+question is about (`main_laws.py`) come first. Every step is an index lookup on `law_search`
 or `code_node`; none scans a table. `scripts/check_search.py` measures it.
 
 The sections closest in meaning (`meaning.py`) then get an equal vote, so laws
@@ -76,14 +76,14 @@ class _Search:
         self.steps: list[tuple[float, str]] = []
         self.spare: dict[int, int] = {}  # step -> skip it when the ones before found this many
         self.params: dict = {}
-        self.lead_step: int | None = None
+        self.lead_steps: set[int] = set()
         self.near_step: int | None = None
         self.near: list[tuple[uuid.UUID, list[str | None]]] = []  # closest in meaning, with their words
         self.first: list[uuid.UUID] = []  # well-known laws for the idea, which lead whatever else is found
 
-    def add(self, weight: float, sql: str, **params) -> None:
+    def add(self, weight: float, sql: str, anywhere: bool = False, **params) -> None:
         """Plans a step. `run` sends it."""
-        where = "AND ls.jurisdiction_id = :jid" if self.jurisdiction_id else ""
+        where = "AND ls.jurisdiction_id = :jid" if self.jurisdiction_id and not anywhere else ""
         step = len(self.steps)
         sql = re.sub(r"(?<!:):(?!jid\b)([a-z]+)", rf":\1_{step}", sql.format(jurisdiction=where))
         self.steps.append((weight, sql))
@@ -116,9 +116,9 @@ class _Search:
                 continue
             self.place[vid] = jid
             self.score[vid] += self.steps[step][0] / (RANK_CONSTANT + place - 1)
-            if step == self.lead_step:
+            if step in self.lead_steps:
                 self.first.append(vid)
-        self.steps, self.spare, self.params, self.lead_step, self.near_step = [], {}, {}, None, None
+        self.steps, self.spare, self.params, self.lead_steps, self.near_step = [], {}, {}, set(), None
 
     def ordered(self) -> list[uuid.UUID]:
         best = sorted(self.score, key=lambda v: (-self.score[v], str(v)))
@@ -126,17 +126,22 @@ class _Search:
             best = _spread({v: self.place[v] for v in best})
         return best[:MAX_RESULTS]
 
-    def lead_with(self, citations: list[str]) -> None:
-        self.lead_step = len(self.steps)
-        self.citations(citations, weight=100)
+    def lead_with(self, citations: list[str], anywhere: bool) -> None:
+        self.lead_steps.add(len(self.steps))
+        self.citations(citations, weight=100, anywhere=anywhere)
 
-    def citations(self, candidates: list[str], weight: float = 1.0) -> None:
+    def lead_with_section(self, number: str, code: list[str]) -> None:
+        self.lead_steps.add(len(self.steps))
+        self.section_number(number, code, weight=1000)
+
+    def citations(self, candidates: list[str], weight: float = 1.0, anywhere: bool = False) -> None:
         self.add(
             weight,
             """SELECT ls.statute_version_id, ls.jurisdiction_id
                FROM code_node cn JOIN law_search ls ON ls.code_node_id = cn.id
                WHERE lower(cn.citation) COLLATE "C" = ANY(:candidates) {jurisdiction}
                ORDER BY array_position(:candidates, lower(cn.citation)), cn.sort_order LIMIT 20""",
+            anywhere=anywhere,
             candidates=candidates,
         )
 
@@ -151,12 +156,12 @@ class _Search:
             prefix=prefix,
         )
 
-    def section_number(self, number: str, section_words: list[str]) -> None:
+    def section_number(self, number: str, section_words: list[str], weight: float = 1.0) -> None:
         # Every other word must fit the citation or chapter ("penal code"), so
         # the 18 in "can an 18 year old buy beer" is not read as a section.
         fits = " & ".join(f"'{w}':*B" for w in section_words if w.isalnum())
         self.add(
-            1.0,
+            weight,
             """SELECT ls.statute_version_id, ls.jurisdiction_id
                FROM code_node cn JOIN law_search ls ON ls.code_node_id = cn.id
                WHERE lower(cn.section_number) = :number
@@ -236,7 +241,7 @@ def _either(alternatives: list[list[Group]], excluded: str, weights: str = "") -
     return f"({query}){excluded}"
 
 
-def _run(search: _Search, plan: Plan, place: str | None) -> list[uuid.UUID]:
+def _run(search: _Search, plan: Plan, place: str | None, chosen: bool) -> list[uuid.UUID]:
     # Every section's citation has a number, a full stop or a § in it, so plain
     # words need no trip to look one up.
     if citations := [c for c in plan.citations if re.search(r"[\d.§]", c)]:
@@ -281,11 +286,15 @@ def _run(search: _Search, plan: Plan, place: str | None) -> list[uuid.UUID]:
     for some, unless_found in ((most, ENOUGH if plan.question else MAX_RESULTS), (looser if looser != most else [], 1)):
         if some:
             search.words(0.001, _either(some, excluded), everything, unless_found)
+    if plan.named_section and place:
+        search.lead_with_section(*plan.named_section)
     if not plan.excluded:
         if place is None:
             search.federal_headings(_either(plan.alternatives, ""))
         if known := landmarks(plan.said, place):
-            search.lead_with(known)
+            # Federal law can be the answer to a question that names a state,
+            # but not when the reader chose to see only that state.
+            search.lead_with(known, anywhere=not chosen)
     vector = meaning.question_vector(plan.question, bare(plan.question), in_law(plan.question)) if plan.question else None
     if vector is not None and vector.any():
         search.closest(vector)
@@ -298,7 +307,7 @@ def _run(search: _Search, plan: Plan, place: str | None) -> list[uuid.UUID]:
         if len(meaning.real_words(said)) < WORDS_FOR_MEANING_ALONE:
             return []
     merged = _with_meaning(by_words, meaning.closest_first(vector, search.near))
-    return search.first + [version_id for version_id in merged if version_id not in search.first]
+    return list(dict.fromkeys(search.first + merged))
 
 
 def _with_meaning(by_words: list[uuid.UUID], by_meaning: list[uuid.UUID]) -> list[uuid.UUID]:
@@ -327,12 +336,13 @@ def hybrid_search(
     """jurisdiction_id restricts every step inside SQL. Without one, a place
     the query itself names ("... in Texas") does the same job."""
     names = places_by_name(db)
+    chosen = jurisdiction_id is not None
     plan = parse(query, list(names))
     if jurisdiction_id is None and plan.jurisdiction:
         jurisdiction_id = names[plan.jurisdiction]
     place = next((name for name, jid in names.items() if jid == jurisdiction_id), None)
     # The whole ranking is made before the page is cut, so pages never overlap.
-    page = _run(_Search(db, jurisdiction_id), plan, place)[offset : offset + limit]
+    page = _run(_Search(db, jurisdiction_id), plan, place, chosen)[offset : offset + limit]
     if not page:
         return []
 

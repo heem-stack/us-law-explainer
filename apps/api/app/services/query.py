@@ -10,8 +10,8 @@ and "unlawful detainer", not "kick me out"; `PLAIN_TO_LEGAL` bridges that."""
 import re
 from dataclasses import dataclass, field
 
+from app.services.main_laws import laws_for
 from app.services.state_citations import read_state_citation
-from app.services.state_laws import STATE_LAWS
 
 Phrase = tuple[str, ...]
 
@@ -29,6 +29,7 @@ class Plan:
     sure_citation: str | None = None  # an unmistakable citation, such as 18 u.s.c. § 1001 or RCW 9A.32.030
     section_number: str | None = None
     section_words: list[str] = field(default_factory=list)  # words that must fit the section's citation
+    named_section: tuple[str, list[str]] | None = None  # the same two, from the middle of a story
     alternatives: list[list[Group]] = field(default_factory=list)  # OR of ANDs
     excluded: list[Phrase] = field(default_factory=list)
     question: str = ""  # the query without the place, to search by meaning; empty when they asked for exact words
@@ -313,24 +314,6 @@ LANDMARKS: dict[str, list[str]] = {
     "wheelchair ramp": ["42 U.S.C. § 12182", "28 C.F.R. § 36.304"], "bankruptcy": ["11 U.S.C. § 109", "11 U.S.C. § 362"],
 }
 
-# California heads most sections with the name of their chapter ("Hiring of Real
-# Property"), so the heading steps cannot find the ones people ask for most.
-STATE_LANDMARKS: dict[str, dict[str, list[str]]] = {
-    "California": {
-        "security deposit": ["Cal. Civ. Code § 1950.5"],
-        "i have to sue": ["Cal. Civ. Proc. Code § 335.1"],
-        "rent increase": ["Cal. Civ. Code § 1947.12"], "raise the rent": ["Cal. Civ. Code § 1947.12"],
-        "raise my rent": ["Cal. Civ. Code § 1947.12"],
-        "eviction": ["Cal. Civ. Proc. Code § 1161", "Cal. Civ. Code § 1946.2"],
-        "evict": ["Cal. Civ. Proc. Code § 1161", "Cal. Civ. Code § 1946.2"],
-    },
-}
-# What people ask most, for every state.
-for _phrases, _laws in STATE_LAWS:
-    for _state, _citations in _laws.items():
-        for _phrase in _phrases:
-            STATE_LANDMARKS.setdefault(_state, {}).setdefault(_phrase, _citations)
-
 # Words that carry no search meaning in a question about the law, on top of
 # Postgres's own English stop words.
 _NOISE = frozenset(
@@ -361,6 +344,8 @@ _ALIASES = {
     "n.h.": "New Hampshire", "n.m.": "New Mexico", "r.i.": "Rhode Island", "w. va.": "West Virginia",
     "calif": "California", "cali": "California",
     "tex": "Texas", "fla": "Florida", "u.s.": "United States", "federal": "United States",
+    "californian": "California", "texan": "Texas", "floridian": "Florida", "marylander": "Maryland",
+    "new yorker": "New York", "ohioan": "Ohio", "michigander": "Michigan", "virginian": "Virginia",
 }
 _POSTAL = {
     "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California", "CO": "Colorado",
@@ -380,6 +365,10 @@ _LOWERCASE_POSTAL = re.compile(r"\bin ([a-z]{2})(?=[.?! ]*$)|\b([a-z]{2})\b")
 _USC = re.compile(r"\b(\d{1,2})\s*u\.?\s?s\.?\s?c(?:ode|\.)?(?:\s?a\.?)?\s*(?:§+|sections?|sec\.?)?\s*(\d+[a-z]{0,3}(?:-\d+[a-z]*)*)", re.I)
 _CFR = re.compile(r"\b(\d{1,2})\s*c\.?\s?f\.?\s?r\.?\s*(?:§+|part|sections?|sec\.?)?\s*(\d+(?:\.\d+[a-z]*(?:-\d+)*)?)", re.I)
 _SECTION = re.compile(r"(?:§+|\bsections?|\bsec\.)\s*([0-9][\w.:/,-]*)|(?<![\w.])([0-9]+[\w]*(?:[.:/-][\w]+)*)", re.I)
+# "charged under penal code 459": a section named in the middle of a story.
+_NAMED = re.compile(
+    r"((?:[a-z']+\s+){0,3})\b(code|statutes?|§+|sections?|sec\.)\s*(?:§+|sections?|sec\.|number|no\.)?\s*"
+    r"([0-9]+[a-z]{0,2}(?:[.:-][0-9]+[a-z]{0,2})*)", re.I)  # words before, kind, number
 _ORDINALS = {word: n for n, word in enumerate(
     ("first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth "
      "sixteenth seventeenth eighteenth nineteenth twentieth twenty-first twenty-second twenty-third twenty-fourth "
@@ -518,6 +507,13 @@ def parse(raw: str, jurisdiction_names: list[str]) -> Plan:
         plan.section_words = [w for w in words(rest[: m.start()] + " " + rest[m.end():])
                               if w not in _CITATION_NOISE]
 
+    if m := _NAMED.search(rest):
+        code = [w for w in words(m[1])[-1:] if m[2].lower() == "code" and w not in _CITATION_NOISE]
+        # A bare "section 8" could be any law, or none: it takes the name of
+        # the code, or a number only one law in the state would have.
+        if code or re.search(r"[.:-]", m[3]):
+            plan.named_section = (m[3].lower(), code)
+
     text = re.sub(r"(?:^|\s)-(\"[^\"]+\"|\w+)", lambda m: (plan.excluded.append(tuple(words(m[1]))), " ")[1], rest)
     for part in re.split(r"\s+OR\s+|\s*\|\s*", text):
         if groups := _groups(part):
@@ -529,13 +525,13 @@ def parse(raw: str, jurisdiction_names: list[str]) -> Plan:
 
 
 def landmarks(said: str, place: str | None) -> list[str]:
-    """Citations of the well-known laws for what was said, lowercase: a
-    state's own when a place is chosen, federal ones when none is."""
-    known = STATE_LANDMARKS.get(place, {}) if place else LANDMARKS
-    for name in sorted(known, key=len, reverse=True):
-        if f" {name} " in said:
-            return [c.lower() for c in known[name]]
-    return []
+    """Citations of the well-known laws for what was said, lowercase: the
+    main laws of the state when a place is chosen, federal ones when none is."""
+    if place not in (None, "United States"):
+        return [c.lower() for c in laws_for(said, place)]
+    name = max((n for n in LANDMARKS if f" {n} " in said), key=len, default=None)
+    laws = (LANDMARKS[name] if name else []) + laws_for(said, None)
+    return [c.lower() for c in dict.fromkeys(laws)]
 
 
 def in_law(question: str) -> list[str]:

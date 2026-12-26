@@ -1,5 +1,6 @@
 import pytest
 
+from app.services.main_laws import IDEAS, STATE_LAWS, laws_for
 from app.services.query import landmarks, parse
 
 
@@ -22,7 +23,7 @@ def test_filler_is_not_searched_for():
 @pytest.mark.parametrize("raw, first", [
     ("security deposit Texas", "tex. prop. code § 92.103"),
     ("my landlord changed the locks [UT]", "utah code § 78b-6-814"),
-    ("eviction California", "cal. civ. proc. code § 1161"),  # its own list wins over the shared one
+    ("eviction California", "cal. civ. proc. code § 1161"),
 ])
 def test_the_main_law_of_the_state_goes_first(raw, first):
     plan = parse(raw, ["California", "Texas", "Utah"])
@@ -33,3 +34,32 @@ def test_the_main_law_of_the_state_goes_first(raw, first):
 def test_a_court_rule_inside_a_section(raw):
     plan = parse(raw, ["North Carolina", "Texas"])
     assert (plan.jurisdiction, plan.section_number) == ("North Carolina", "8c-1, rule 1005")
+
+
+def test_every_topic_is_known_by_its_name():
+    assert IDEAS.keys() == STATE_LAWS.keys()
+    missed = [(topic, state) for topic, by_state in STATE_LAWS.items() for state, laws in by_state.items()
+              if laws[0] not in laws_for(f" {parse(topic, []).said.strip()} ", state)]
+    assert missed == []
+
+
+@pytest.mark.parametrize("raw, law", [
+    ("[Michigan] My boss keeps cutting my hours and now won't give me my last paycheck", "mich. comp. laws § 408.475"),
+    ("Georgia: no heat in our apartment for two weeks and the landlord ignores us", "o.c.g.a. § 44-7-13"),
+    ("What can I do about my copyright being used in Texas", "17 u.s.c. § 501"),  # only federal law covers it
+    ("my dog likes the park in Texas", None),
+])
+def test_a_story_is_recognised_by_its_ideas(raw, law):
+    plan = parse(raw, ["Georgia", "Michigan", "Texas"])
+    found = landmarks(plan.said, plan.jurisdiction)
+    assert law in found if law else not found
+
+
+@pytest.mark.parametrize("raw, named", [
+    ("Cited for California Penal Code 594.2(A) Possession of Graffiti Tools", ("594.2", ["penal"])),
+    ("charged under Florida statute 843.02, what is it", ("843.02", [])),
+    ("Florida section 8 landlord won't fix the heat", None),  # a housing programme, not a law
+    ("is there a Florida law against 16 year olds driving", None),
+])
+def test_a_section_named_in_a_story(raw, named):
+    assert parse(raw, ["California", "Florida"]).named_section == named

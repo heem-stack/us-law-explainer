@@ -1,642 +1,418 @@
 {
  "practice": [
-  {
-   "id": "n4pp15",
-   "expect": "Lab\\. Code § (207\\.0(47|48|08|21|44|45)|21[24]\\.\\d+)"
-  },
-  {
-   "id": "cnmwxj",
-   "expect": "§ 95-25\\.(3|6|8)|13 N\\.?C"
-  },
-  {
-   "id": "4ks57o",
-   "expect": "§ 767\\.24|§ 750\\.349"
-  },
-  {
-   "id": "kxwmc8",
-   "expect": "23:63[12]"
-  },
-  {
-   "id": "jqn2xm",
-   "expect": "§ 113-(291\\.1|294)|§ 14-159"
-  },
-  {
-   "id": "lpxwo5",
-   "expect": "42 U\\.S\\.C\\. § 1218|§ 24-34-(601|801|802)|§ 9-5-1"
-  },
-  {
-   "id": "673xk0",
-   "expect": "Crim\\. Proc\\. Code art\\. (42\\.037|42A\\.\\d+)|Gov't Code § 76\\.\\d+"
-  },
-  {
-   "id": "4ah0wx",
-   "expect": "41, § 1\\d\\d"
-  },
-  {
-   "id": "fe0eyi",
-   "expect": "§ 49\\.46\\.(020|160|010)"
-  },
-  {
-   "id": "fqzpev",
-   "expect": "§ 16-3-2[0-4]"
-  },
-  {
-   "id": "95dwv0",
-   "expect": "Prob\\. Code § (8200|160(61|60)|1606)"
-  },
-  {
-   "id": "fmqvzq",
-   "expect": "§ 257\\.(216|243|217|255)"
-  },
-  {
-   "id": "fmkafa",
-   "expect": "Lab\\. Code § 280[24]"
-  },
-  {
-   "id": "adnuuw",
-   "expect": "§ (105\\.1\\d\\d|90\\.(39\\d|427|394))"
-  },
-  {
-   "id": "3zrnh6",
-   "expect": "§ 20-(24|28|141|24\\.\\d)"
-  },
-  {
-   "id": "6qd7c2",
-   "expect": "§ 3105\\.(6\\d|01|1\\d|10)"
-  },
-  {
-   "id": "95qtew",
-   "expect": "Ins\\. Code § 1158|Veh\\. Code § 1602|Ins\\. Code § 11580"
-  },
-  {
-   "id": "3unid8",
-   "expect": "§ 38-12-\\d+"
-  },
-  {
-   "id": "a0aq0e",
-   "expect": "§ (498\\.\\d+|496\\.\\d+)"
-  },
-  {
-   "id": "cb5o4t",
-   "expect": "Dom\\. Rel\\. Law § (170|230|2[13]\\d)"
-  },
-  {
-   "id": "hz0xfs",
-   "expect": "Transp\\. Code § 50[1-4]\\.\\d+|Occ\\. Code § 2301|Fin\\. Code § 348"
-  },
-  {
-   "id": "8eftwm",
-   "expect": "Penal Code § 502$"
-  },
-  {
-   "id": "5buv7i",
-   "expect": "§ 4511\\.09\\d+"
-  },
-  {
-   "id": "6oqnvk",
-   "expect": "§ (1923\\.0\\d|5321\\.\\d+)"
-  },
-  {
-   "id": "a4qpgx",
-   "expect": "§ (252[A-K]?\\.\\d+|598\\.21B?|600B\\.\\d+)"
-  },
-  {
-   "id": "jufhzc",
-   "expect": "§ 504B\\.178"
-  },
-  {
-   "id": "m28vbj",
-   "expect": "§ 380\\.1561"
-  },
-  {
-   "id": "bxy5va",
-   "expect": "§ 346\\.(57|60|65)|§ 345\\.\\d+"
-  },
-  {
-   "id": "cn5dpr",
-   "expect": "§ 55\\.1-12\\d\\d"
-  },
-  {
-   "id": "c3ausu",
-   "expect": "Fam\\. Code § 6\\.\\d+"
-  },
-  {
-   "id": "ijrqg9",
-   "expect": "189\\.0\\d\\d|189\\.285"
-  },
-  {
-   "id": "jwr4r2",
-   "expect": "Veh\\. Code § 21453"
-  },
-  {
-   "id": "lfwbgd",
-   "expect": "§ 33-13\\d\\d"
-  },
-  {
-   "id": "k5q9cr",
-   "expect": "Gov't Code § 129(45|40)"
-  },
-  {
-   "id": "3ty8ro",
-   "expect": "84-2-31[4-6]|50-639|84-2-3\\d\\d"
-  },
-  {
-   "id": "aepc58",
-   "expect": "410 ILCS 705/10-(5|30|35|50|40)|735 ILCS 5/9-\\d+|410 ILCS 705"
-  },
-  {
-   "id": "n1s0xl",
-   "expect": "§ 97-37-(17|14|13)"
-  },
-  {
-   "id": "48neir",
-   "expect": "775 ILCS 5/2-10[12]|820 ILCS 260"
-  },
-  {
-   "id": "ifdk9d",
-   "expect": "§ 55\\.1-12(29|\\d\\d)"
-  },
-  {
-   "id": "nddehx",
-   "expect": "Lab\\. Code § 51[0-5]"
-  },
-  {
-   "id": "6qbqa5",
-   "expect": "§ 18\\.2-386\\.2"
-  },
-  {
-   "id": "9fk3rh",
-   "expect": "775 ILCS 5/2-103|820 ILCS 75|20 ILCS 2630/12"
-  },
-  {
-   "id": "aanh7n",
-   "expect": "§ (61\\.13|39\\.806)"
-  },
-  {
-   "id": "35cv7h",
-   "expect": "Fam\\. Code § 261\\.\\d+"
-  },
-  {
-   "id": "lci1xw",
-   "expect": "Fam\\. Code § (8[1-5]\\.\\d+|71\\.004)"
-  },
-  {
-   "id": "k2zsf5",
-   "expect": "§ 5721\\.\\d+|§ 5723\\.\\d+"
-  },
-  {
-   "id": "jyf7k2",
-   "expect": "Fam\\. Code § 2\\.\\d+"
-  },
-  {
-   "id": "hiz5iw",
-   "expect": "23:967|51:2256|23:3[0-3]\\d"
-  },
-  {
-   "id": "3cp387",
-   "expect": "17 U\\.S\\.C\\. § (40\\d|10\\d|41\\d)"
-  },
-  {
-   "id": "cjlu1j",
-   "expect": "§ 93-(5-2[34]|21-\\d+)"
-  },
-  {
-   "id": "jj9rj9",
-   "expect": "§ 57-(22|36)-\\d+"
-  },
-  {
-   "id": "5q2wg6",
-   "expect": "§ 35-9A-\\d+"
-  },
-  {
-   "id": "lx8dad",
-   "expect": "41, § 1\\d\\d"
-  },
-  {
-   "id": "ffqqw4",
-   "expect": "§ 46\\.2-(844|859)"
-  },
-  {
-   "id": "iejnf3",
-   "expect": "58-25(50|\\d\\d)"
-  },
-  {
-   "id": "fdko88",
-   "expect": "§ 25-320$"
-  },
-  {
-   "id": "l04kc5",
-   "expect": "Real Prop\\. § 8-20[3-9]"
-  },
-  {
-   "id": "jba2ig",
-   "expect": "§ 38-12-\\d+|§ 13-40-\\d+"
-  },
-  {
-   "id": "f1inaj",
-   "expect": "29 C\\.F\\.R\\. § 785|29 U\\.S\\.C\\. § 20[67]"
-  },
-  {
-   "id": "iaahl0",
-   "expect": "§ (236\\.\\d+|598\\.\\d+)"
-  },
-  {
-   "id": "ai4wpa",
-   "expect": "Civ\\. Code § (827|1947\\.12)"
-  },
-  {
-   "id": "hbt9f4",
-   "expect": "§ (20-124\\.\\d|20-108|16\\.1-2\\d\\d)"
-  },
-  {
-   "id": "8z8bvk",
-   "expect": "§ (2A:42-\\d+|46:8-\\d+|55:13A-\\d+|2A:18-\\d+)"
-  },
-  {
-   "id": "apay22",
-   "expect": "Real Prop\\. Acts\\.? Law § 71[13]|RPAPL"
-  },
-  {
-   "id": "iaxf7p",
-   "expect": "Civ\\. Code § 1946(\\.1)?$"
-  },
-  {
-   "id": "hbmrun",
-   "expect": "§ 32-531\\.\\d+|§ 32-\\d+"
-  },
-  {
-   "id": "n7s1r0",
-   "expect": "Veh\\. Code § (21455\\.\\d|40520|5602|5900|21453)"
-  }
+  {"id": "n4pp15", "expect": "Lab\\. Code § (207\\.0(47|48|08|21|44|45)|21[24]\\.\\d+)"},
+  {"id": "cnmwxj", "expect": "§ 95-25\\.(3|6|8)|13 N\\.?C"},
+  {"id": "4ks57o", "expect": "§ 767\\.24|§ 750\\.349"},
+  {"id": "kxwmc8", "expect": "23:63[12]"},
+  {"id": "jqn2xm", "expect": "§ 113-(291\\.1|294)|§ 14-159"},
+  {"id": "lpxwo5", "expect": "42 U\\.S\\.C\\. § 1218|§ 24-34-(601|801|802)|§ 9-5-1"},
+  {"id": "673xk0", "expect": "Crim\\. Proc\\. Code art\\. (42\\.037|42A\\.\\d+)|Gov't Code § 76\\.\\d+"},
+  {"id": "4ah0wx", "expect": "41, § 1\\d\\d"},
+  {"id": "fe0eyi", "expect": "§ 49\\.46\\.(020|160|010)"},
+  {"id": "fqzpev", "expect": "§ 16-3-2[0-4]"},
+  {"id": "95dwv0", "expect": "Prob\\. Code § (8200|160(61|60)|1606)"},
+  {"id": "fmqvzq", "expect": "§ 257\\.(216|243|217|255)"},
+  {"id": "fmkafa", "expect": "Lab\\. Code § 280[24]"},
+  {"id": "adnuuw", "expect": "§ (105\\.1\\d\\d|90\\.(39\\d|427|394))"},
+  {"id": "3zrnh6", "expect": "§ 20-(24|28|141|24\\.\\d)"},
+  {"id": "6qd7c2", "expect": "§ 3105\\.(6\\d|01|1\\d|10)"},
+  {"id": "95qtew", "expect": "Ins\\. Code § 1158|Veh\\. Code § 1602|Ins\\. Code § 11580"},
+  {"id": "3unid8", "expect": "§ 38-12-\\d+"},
+  {"id": "a0aq0e", "expect": "§ (498\\.\\d+|496\\.\\d+)"},
+  {"id": "cb5o4t", "expect": "Dom\\. Rel\\. Law § (170|230|2[13]\\d)"},
+  {"id": "hz0xfs", "expect": "Transp\\. Code § 50[1-4]\\.\\d+|Occ\\. Code § 2301|Fin\\. Code § 348"},
+  {"id": "8eftwm", "expect": "Penal Code § 502$"},
+  {"id": "5buv7i", "expect": "§ 4511\\.09\\d+"},
+  {"id": "6oqnvk", "expect": "§ (1923\\.0\\d|5321\\.\\d+)"},
+  {"id": "a4qpgx", "expect": "§ (252[A-K]?\\.\\d+|598\\.21B?|600B\\.\\d+)"},
+  {"id": "jufhzc", "expect": "§ 504B\\.178"},
+  {"id": "m28vbj", "expect": "§ 380\\.1561"},
+  {"id": "bxy5va", "expect": "§ 346\\.(57|60|65)|§ 345\\.\\d+"},
+  {"id": "cn5dpr", "expect": "§ 55\\.1-12\\d\\d"},
+  {"id": "c3ausu", "expect": "Fam\\. Code § 6\\.\\d+"},
+  {"id": "ijrqg9", "expect": "189\\.0\\d\\d|189\\.285"},
+  {"id": "jwr4r2", "expect": "Veh\\. Code § 21453"},
+  {"id": "lfwbgd", "expect": "§ 33-13\\d\\d"},
+  {"id": "k5q9cr", "expect": "Gov't Code § 129(45|40)"},
+  {"id": "3ty8ro", "expect": "84-2-31[4-6]|50-639|84-2-3\\d\\d"},
+  {"id": "aepc58", "expect": "410 ILCS 705/10-(5|30|35|50|40)|735 ILCS 5/9-\\d+|410 ILCS 705"},
+  {"id": "n1s0xl", "expect": "§ 97-37-(17|14|13)"},
+  {"id": "48neir", "expect": "775 ILCS 5/2-10[12]|820 ILCS 260"},
+  {"id": "ifdk9d", "expect": "§ 55\\.1-12(29|\\d\\d)"},
+  {"id": "nddehx", "expect": "Lab\\. Code § 51[0-5]"},
+  {"id": "6qbqa5", "expect": "§ 18\\.2-386\\.2"},
+  {"id": "9fk3rh", "expect": "775 ILCS 5/2-103|820 ILCS 75|20 ILCS 2630/12"},
+  {"id": "aanh7n", "expect": "§ (61\\.13|39\\.806)"},
+  {"id": "35cv7h", "expect": "Fam\\. Code § 261\\.\\d+"},
+  {"id": "lci1xw", "expect": "Fam\\. Code § (8[1-5]\\.\\d+|71\\.004)"},
+  {"id": "k2zsf5", "expect": "§ 5721\\.\\d+|§ 5723\\.\\d+"},
+  {"id": "jyf7k2", "expect": "Fam\\. Code § 2\\.\\d+"},
+  {"id": "hiz5iw", "expect": "23:967|51:2256|23:3[0-3]\\d"},
+  {"id": "3cp387", "expect": "17 U\\.S\\.C\\. § (40\\d|10\\d|41\\d)"},
+  {"id": "cjlu1j", "expect": "§ 93-(5-2[34]|21-\\d+)"},
+  {"id": "jj9rj9", "expect": "§ 57-(22|36)-\\d+"},
+  {"id": "5q2wg6", "expect": "§ 35-9A-\\d+"},
+  {"id": "lx8dad", "expect": "41, § 1\\d\\d"},
+  {"id": "ffqqw4", "expect": "§ 46\\.2-(844|859)"},
+  {"id": "iejnf3", "expect": "58-25(50|\\d\\d)"},
+  {"id": "fdko88", "expect": "§ 25-320$"},
+  {"id": "l04kc5", "expect": "Real Prop\\. § 8-20[3-9]"},
+  {"id": "jba2ig", "expect": "§ 38-12-\\d+|§ 13-40-\\d+"},
+  {"id": "f1inaj", "expect": "29 C\\.F\\.R\\. § 785|29 U\\.S\\.C\\. § 20[67]"},
+  {"id": "iaahl0", "expect": "§ (236\\.\\d+|598\\.\\d+)"},
+  {"id": "ai4wpa", "expect": "Civ\\. Code § (827|1947\\.12)"},
+  {"id": "hbt9f4", "expect": "§ (20-124\\.\\d|20-108|16\\.1-2\\d\\d)"},
+  {"id": "8z8bvk", "expect": "§ (2A:42-\\d+|46:8-\\d+|55:13A-\\d+|2A:18-\\d+)"},
+  {"id": "apay22", "expect": "Real Prop\\. Acts\\.? Law § 71[13]|RPAPL"},
+  {"id": "iaxf7p", "expect": "Civ\\. Code § 1946(\\.1)?$"},
+  {"id": "hbmrun", "expect": "§ 32-531\\.\\d+|§ 32-\\d+"},
+  {"id": "n7s1r0", "expect": "Veh\\. Code § (21455\\.\\d|40520|5602|5900|21453)"}
  ],
  "held_back": [
-  {
-   "id": "auyxjg",
-   "expect": "18 Pa\\. C\\.S\\. § 610[1-9]"
-  },
-  {
-   "id": "gzg8i5",
-   "expect": "§ 59\\.18\\.(060|090|100|110|115)|§ 19\\.27\\.530"
-  },
-  {
-   "id": "j72mxl",
-   "expect": "§ 5321\\.0[47]"
-  },
-  {
-   "id": "bmfb8t",
-   "expect": "§ (109\\.\\d+|125\\.\\d+)"
-  },
-  {
-   "id": "mlo1ye",
-   "expect": "Bus\\. & Com\\. Code § (26\\.\\d+|2\\.201)"
-  },
-  {
-   "id": "c750e8",
-   "expect": "ch\\. 90, § (24|26|34A)"
-  },
-  {
-   "id": "k9va6l",
-   "expect": "§ 40-35-3\\d\\d"
-  },
-  {
-   "id": "bu3m0c",
-   "expect": "750 ILCS 5/513"
-  },
-  {
-   "id": "c8wx88",
-   "expect": "§ 562A\\.\\d+"
-  },
-  {
-   "id": "e2rkzd",
-   "expect": "Crim\\. Proc\\. Code art\\. 42A\\.\\d+"
-  },
-  {
-   "id": "fm4n57",
-   "expect": "Lab\\. Code § (227\\.3|24\\d)"
-  },
-  {
-   "id": "al1y1o",
-   "expect": "Civ\\. Code § (4\\d\\d\\d|5\\d\\d\\d)|Health & Safety Code § (1136\\d|11362\\.\\d+)"
-  },
-  {
-   "id": "lj3257",
-   "expect": "§ 32-3[01]-\\d"
-  },
-  {
-   "id": "i8ib1l",
-   "expect": "§ 16-41-27-\\d+|§ 32-31-\\d"
-  },
-  {
-   "id": "6f1onl",
-   "expect": "§ (732\\.\\d+|733\\.\\d+|736\\.\\d+)"
-  },
-  {
-   "id": "ced8c0",
-   "expect": "Lab\\. Code § 227\\.3"
-  },
-  {
-   "id": "6otkls",
-   "expect": "§ 76-14\\d\\d"
-  },
-  {
-   "id": "ixvcs9",
-   "expect": "§ 5321\\.0[479]"
-  },
-  {
-   "id": "eq3kiz",
-   "expect": "§ 22-(5-4\\.1|27-\\d)"
-  },
-  {
-   "id": "5kk6vr",
-   "expect": "§ 29-1-\\d+"
-  },
-  {
-   "id": "kog4lv",
-   "expect": "ch\\. 90, § 7[AV]"
-  },
-  {
-   "id": "g0u9ws",
-   "expect": "Gov't Code § 12954|Health & Safety Code § 1136\\d"
-  },
-  {
-   "id": "8dgdg1",
-   "expect": "§ 257\\.709"
-  },
-  {
-   "id": "hnrp4r",
-   "expect": "23:1(601|629|6\\d\\d)"
-  },
-  {
-   "id": "cmyoxt",
-   "expect": "Crim\\. Proc\\. Code art\\. (45A?\\.\\d+|15\\.\\d+)|Transp\\. Code § (706\\.\\d+|543\\.\\d+)|Penal Code § 38\\.10"
-  },
-  {
-   "id": "68pwrr",
-   "expect": "Veh\\. Code § (21806|2800)"
-  },
-  {
-   "id": "hyimzi",
-   "expect": "Uniform City|N\\.Y\\.? City Civ\\. Ct\\. Act|City Civ|Civ\\. Ct\\."
-  },
-  {
-   "id": "dm8c90",
-   "expect": "tit\\. 21, § 21\\d\\d"
-  },
-  {
-   "id": "icfgie",
-   "expect": "§ 504B\\.\\d+"
-  },
-  {
-   "id": "izquj3",
-   "expect": "§ (652\\.\\d+|653\\.\\d+|40\\.1-29)"
-  },
-  {
-   "id": "frclvo",
-   "expect": "Civ\\. Proc\\. Code § 1161"
-  },
-  {
-   "id": "3ghncb",
-   "expect": "§ 137\\.10\\d"
-  },
-  {
-   "id": "ccrwcn",
-   "expect": "§ 9A\\.52\\.0[789]\\d"
-  },
-  {
-   "id": "38zc9h",
-   "expect": "Gen\\. Oblig\\. Law § 7-1\\d\\d"
-  },
-  {
-   "id": "44pp97",
-   "expect": "Gov't Code § 12945"
-  },
-  {
-   "id": "jkfao6",
-   "expect": "Lab\\. Code § (61\\.\\d+|62\\.\\d+)"
-  },
-  {
-   "id": "ag3jbi",
-   "expect": "§ 90\\.\\d+"
-  },
-  {
-   "id": "bopdn6",
-   "expect": "§ 42-\\d+"
-  },
-  {
-   "id": "3zyvb4",
-   "expect": "§ 56-5-29(20|22)|§ 56-5-\\d+"
-  },
-  {
-   "id": "3gil23",
-   "expect": "41, § 115"
-  },
-  {
-   "id": "ah0fo1",
-   "expect": "§ (6-3\\d\\d|55-\\d+)"
-  },
-  {
-   "id": "6bq6dg",
-   "expect": "§ 1706\\.\\d+"
-  },
-  {
-   "id": "itmlx3",
-   "expect": "Veh\\. & Traf\\. Law § 123\\d"
-  },
-  {
-   "id": "l412q8",
-   "expect": "§ 32-31-\\d"
-  },
-  {
-   "id": "ajdqtn",
-   "expect": "§ 968\\.31"
-  },
-  {
-   "id": "hkrscx",
-   "expect": "Civ\\. Proc\\. Code § 1161"
-  },
-  {
-   "id": "j6msib",
-   "expect": "Penal Code § 422\\.\\d+"
-  },
-  {
-   "id": "3d3bvw",
-   "expect": "Fam\\. Code § 161\\.\\d+|§ 260C\\.301"
-  },
-  {
-   "id": "mk1iz5",
-   "expect": "Dom\\. Rel\\. Law § (170|2\\d\\d)"
-  },
-  {
-   "id": "hn2ab1",
-   "expect": "Lab\\. Code § (227\\.3|20[1-3])"
-  },
-  {
-   "id": "fh7mb0",
-   "expect": "29-A, § (24\\d\\d|2551-A|207\\d)"
-  },
-  {
-   "id": "4b1ueu",
-   "expect": "§ (66-3-\\d+|47-14-\\d+|30-\\d+)"
-  },
-  {
-   "id": "nmjvd0",
-   "expect": "§ 8-(4-1\\d\\d|6-1\\d\\d)"
-  },
-  {
-   "id": "kfcto3",
-   "expect": "Penal Code § (1203\\.\\d+|290\\.?\\d*)"
-  },
-  {
-   "id": "iqy8o8",
-   "expect": "§ 9:17-4\\d"
-  },
-  {
-   "id": "ih1eqs",
-   "expect": "§ 5321\\.04"
-  },
-  {
-   "id": "cblctr",
-   "expect": "§ 322\\.34"
-  },
-  {
-   "id": "h9cdzs",
-   "expect": "Occ\\. Code § 2308\\.\\d+|Transp\\. Code § 68\\d\\.\\d+"
-  },
-  {
-   "id": "hmwour",
-   "expect": "ch\\. 186, § 1[45]F?"
-  },
-  {
-   "id": "mi8txk",
-   "expect": "§ 36-6-\\d+"
-  },
-  {
-   "id": "nlq0vy",
-   "expect": "§ 57-22-\\d|§ 78B-6-8\\d\\d"
-  },
-  {
-   "id": "fm4ut9",
-   "expect": "Prob\\. Code § 611\\d"
-  },
-  {
-   "id": "dwsuid",
-   "expect": "§ (415|420-[A-Z]):\\d+"
-  },
-  {
-   "id": "38rwd1",
-   "expect": "Civ\\. Code § 1995\\.\\d+"
-  },
-  {
-   "id": "n3o2ok",
-   "expect": "Lab\\. Code § 35[0-6]"
-  },
-  {
-   "id": "40mr7a",
-   "expect": "Civ\\. Code § (1946|1951\\.[23])"
-  },
-  {
-   "id": "8ywt19",
-   "expect": "tit\\. 25, § 53\\d\\d"
-  },
-  {
-   "id": "cmy3yx",
-   "expect": "Penal Code § (2\\d\\d\\d\\d|3\\d\\d\\d\\d)$"
-  },
-  {
-   "id": "35jk73",
-   "expect": "§ 441\\.\\d+"
-  },
-  {
-   "id": "658ywz",
-   "expect": "Prop\\. Code § 24\\.\\d+"
-  },
-  {
-   "id": "7ido0n",
-   "expect": "Veh\\. & Traf\\. Law § (250|50\\d)"
-  },
-  {
-   "id": "3b16rl",
-   "expect": "§ 83\\.49"
-  },
-  {
-   "id": "9yynd2",
-   "expect": "§ 41-35-\\d+"
-  },
-  {
-   "id": "784f3q",
-   "expect": "§ 557\\.\\d+|§ 700\\.\\d+"
-  },
-  {
-   "id": "3ttruh",
-   "expect": "Fam\\. Code § (7[67]\\d|2581)"
-  },
-  {
-   "id": "m59ypo",
-   "expect": "Lab\\. Code § 2810\\.5|Lab\\. Code § 2922"
-  },
-  {
-   "id": "jw0xok",
-   "expect": "ch\\. 265, § 23"
-  },
-  {
-   "id": "ewtd9a",
-   "expect": "§ 34-(28|40)-\\d+"
-  },
-  {
-   "id": "9i531w",
-   "expect": "§ 5321\\.05"
-  },
-  {
-   "id": "bj9pdu",
-   "expect": "§ 118[AC]\\.\\d+"
-  },
-  {
-   "id": "ix6z2q",
-   "expect": "337\\.050|436\\.165"
-  },
-  {
-   "id": "k0m514",
-   "expect": "58-25(53|59|\\d\\d)"
-  },
-  {
-   "id": "6jy4b8",
-   "expect": "Corr\\. Servs\\. § (7-\\d+|6-\\d+)"
-  },
-  {
-   "id": "fh8fwt",
-   "expect": "Civ\\. Code § (1940\\.2|1942\\.5|1499)"
-  },
-  {
-   "id": "hz7pf9",
-   "expect": "Prop\\. Code § 91\\.005"
-  },
-  {
-   "id": "jphe2c",
-   "expect": "§ 72-17\\d\\d"
-  },
-  {
-   "id": "cjuj70",
-   "expect": "§ 561:1"
-  },
-  {
-   "id": "ced79q",
-   "expect": "§ 34-(28|40)-\\d+"
-  },
-  {
-   "id": "hyiqnn",
-   "expect": "§ 43-8-4\\d"
-  },
-  {
-   "id": "fdc2oj",
-   "expect": "Lab\\. Code § 105[0-4]"
-  },
-  {
-   "id": "g55dlv",
-   "expect": "Dom\\. Rel\\. Law § (170|2\\d\\d)"
-  },
-  {
-   "id": "j0raih",
-   "expect": "§ 32-31-5-\\d"
-  }
+  {"id": "auyxjg", "expect": "18 Pa\\. C\\.S\\. § 610[1-9]"},
+  {"id": "gzg8i5", "expect": "§ 59\\.18\\.(060|090|100|110|115)|§ 19\\.27\\.530"},
+  {"id": "j72mxl", "expect": "§ 5321\\.0[47]"},
+  {"id": "bmfb8t", "expect": "§ (109\\.\\d+|125\\.\\d+)"},
+  {"id": "mlo1ye", "expect": "Bus\\. & Com\\. Code § (26\\.\\d+|2\\.201)"},
+  {"id": "c750e8", "expect": "ch\\. 90, § (24|26|34A)"},
+  {"id": "k9va6l", "expect": "§ 40-35-3\\d\\d"},
+  {"id": "bu3m0c", "expect": "750 ILCS 5/513"},
+  {"id": "c8wx88", "expect": "§ 562A\\.\\d+"},
+  {"id": "e2rkzd", "expect": "Crim\\. Proc\\. Code art\\. 42A\\.\\d+"},
+  {"id": "fm4n57", "expect": "Lab\\. Code § (227\\.3|24\\d)"},
+  {"id": "al1y1o", "expect": "Civ\\. Code § (4\\d\\d\\d|5\\d\\d\\d)|Health & Safety Code § (1136\\d|11362\\.\\d+)"},
+  {"id": "lj3257", "expect": "§ 32-3[01]-\\d"},
+  {"id": "i8ib1l", "expect": "§ 16-41-27-\\d+|§ 32-31-\\d"},
+  {"id": "6f1onl", "expect": "§ (732\\.\\d+|733\\.\\d+|736\\.\\d+)"},
+  {"id": "ced8c0", "expect": "Lab\\. Code § 227\\.3"},
+  {"id": "6otkls", "expect": "§ 76-14\\d\\d"},
+  {"id": "ixvcs9", "expect": "§ 5321\\.0[479]"},
+  {"id": "eq3kiz", "expect": "§ 22-(5-4\\.1|27-\\d)"},
+  {"id": "5kk6vr", "expect": "§ 29-1-\\d+"},
+  {"id": "kog4lv", "expect": "ch\\. 90, § 7[AV]"},
+  {"id": "g0u9ws", "expect": "Gov't Code § 12954|Health & Safety Code § 1136\\d"},
+  {"id": "8dgdg1", "expect": "§ 257\\.709"},
+  {"id": "hnrp4r", "expect": "23:1(601|629|6\\d\\d)"},
+  {"id": "cmyoxt", "expect": "Crim\\. Proc\\. Code art\\. (45A?\\.\\d+|15\\.\\d+)|Transp\\. Code § (706\\.\\d+|543\\.\\d+)|Penal Code § 38\\.10"},
+  {"id": "68pwrr", "expect": "Veh\\. Code § (21806|2800)"},
+  {"id": "hyimzi", "expect": "Uniform City|N\\.Y\\.? City Civ\\. Ct\\. Act|City Civ|Civ\\. Ct\\."},
+  {"id": "dm8c90", "expect": "tit\\. 21, § 21\\d\\d"},
+  {"id": "icfgie", "expect": "§ 504B\\.\\d+"},
+  {"id": "izquj3", "expect": "§ (652\\.\\d+|653\\.\\d+|40\\.1-29)"},
+  {"id": "frclvo", "expect": "Civ\\. Proc\\. Code § 1161"},
+  {"id": "3ghncb", "expect": "§ 137\\.10\\d"},
+  {"id": "ccrwcn", "expect": "§ 9A\\.52\\.0[789]\\d"},
+  {"id": "38zc9h", "expect": "Gen\\. Oblig\\. Law § 7-1\\d\\d"},
+  {"id": "44pp97", "expect": "Gov't Code § 12945"},
+  {"id": "jkfao6", "expect": "Lab\\. Code § (61\\.\\d+|62\\.\\d+)"},
+  {"id": "ag3jbi", "expect": "§ 90\\.\\d+"},
+  {"id": "bopdn6", "expect": "§ 42-\\d+"},
+  {"id": "3zyvb4", "expect": "§ 56-5-29(20|22)|§ 56-5-\\d+"},
+  {"id": "3gil23", "expect": "41, § 115"},
+  {"id": "ah0fo1", "expect": "§ (6-3\\d\\d|55-\\d+)"},
+  {"id": "6bq6dg", "expect": "§ 1706\\.\\d+"},
+  {"id": "itmlx3", "expect": "Veh\\. & Traf\\. Law § 123\\d"},
+  {"id": "l412q8", "expect": "§ 32-31-\\d"},
+  {"id": "ajdqtn", "expect": "§ 968\\.31"},
+  {"id": "hkrscx", "expect": "Civ\\. Proc\\. Code § 1161"},
+  {"id": "j6msib", "expect": "Penal Code § 422\\.\\d+"},
+  {"id": "3d3bvw", "expect": "Fam\\. Code § 161\\.\\d+|§ 260C\\.301"},
+  {"id": "mk1iz5", "expect": "Dom\\. Rel\\. Law § (170|2\\d\\d)"},
+  {"id": "hn2ab1", "expect": "Lab\\. Code § (227\\.3|20[1-3])"},
+  {"id": "fh7mb0", "expect": "29-A, § (24\\d\\d|2551-A|207\\d)"},
+  {"id": "4b1ueu", "expect": "§ (66-3-\\d+|47-14-\\d+|30-\\d+)"},
+  {"id": "nmjvd0", "expect": "§ 8-(4-1\\d\\d|6-1\\d\\d)"},
+  {"id": "kfcto3", "expect": "Penal Code § (1203\\.\\d+|290\\.?\\d*)"},
+  {"id": "iqy8o8", "expect": "§ 9:17-4\\d"},
+  {"id": "ih1eqs", "expect": "§ 5321\\.04"},
+  {"id": "cblctr", "expect": "§ 322\\.34"},
+  {"id": "h9cdzs", "expect": "Occ\\. Code § 2308\\.\\d+|Transp\\. Code § 68\\d\\.\\d+"},
+  {"id": "hmwour", "expect": "ch\\. 186, § 1[45]F?"},
+  {"id": "mi8txk", "expect": "§ 36-6-\\d+"},
+  {"id": "nlq0vy", "expect": "§ 57-22-\\d|§ 78B-6-8\\d\\d"},
+  {"id": "fm4ut9", "expect": "Prob\\. Code § 611\\d"},
+  {"id": "dwsuid", "expect": "§ (415|420-[A-Z]):\\d+"},
+  {"id": "38rwd1", "expect": "Civ\\. Code § 1995\\.\\d+"},
+  {"id": "n3o2ok", "expect": "Lab\\. Code § 35[0-6]"},
+  {"id": "40mr7a", "expect": "Civ\\. Code § (1946|1951\\.[23])"},
+  {"id": "8ywt19", "expect": "tit\\. 25, § 53\\d\\d"},
+  {"id": "cmy3yx", "expect": "Penal Code § (2\\d\\d\\d\\d|3\\d\\d\\d\\d)$"},
+  {"id": "35jk73", "expect": "§ 441\\.\\d+"},
+  {"id": "658ywz", "expect": "Prop\\. Code § 24\\.\\d+"},
+  {"id": "7ido0n", "expect": "Veh\\. & Traf\\. Law § (250|50\\d)"},
+  {"id": "3b16rl", "expect": "§ 83\\.49"},
+  {"id": "9yynd2", "expect": "§ 41-35-\\d+"},
+  {"id": "784f3q", "expect": "§ 557\\.\\d+|§ 700\\.\\d+"},
+  {"id": "3ttruh", "expect": "Fam\\. Code § (7[67]\\d|2581)"},
+  {"id": "m59ypo", "expect": "Lab\\. Code § 2810\\.5|Lab\\. Code § 2922"},
+  {"id": "jw0xok", "expect": "ch\\. 265, § 23"},
+  {"id": "ewtd9a", "expect": "§ 34-(28|40)-\\d+"},
+  {"id": "9i531w", "expect": "§ 5321\\.05"},
+  {"id": "bj9pdu", "expect": "§ 118[AC]\\.\\d+"},
+  {"id": "ix6z2q", "expect": "337\\.050|436\\.165"},
+  {"id": "k0m514", "expect": "58-25(53|59|\\d\\d)"},
+  {"id": "6jy4b8", "expect": "Corr\\. Servs\\. § (7-\\d+|6-\\d+)"},
+  {"id": "fh8fwt", "expect": "Civ\\. Code § (1940\\.2|1942\\.5|1499)"},
+  {"id": "hz7pf9", "expect": "Prop\\. Code § 91\\.005"},
+  {"id": "jphe2c", "expect": "§ 72-17\\d\\d"},
+  {"id": "cjuj70", "expect": "§ 561:1"},
+  {"id": "ced79q", "expect": "§ 34-(28|40)-\\d+"},
+  {"id": "hyiqnn", "expect": "§ 43-8-4\\d"},
+  {"id": "fdc2oj", "expect": "Lab\\. Code § 105[0-4]"},
+  {"id": "g55dlv", "expect": "Dom\\. Rel\\. Law § (170|2\\d\\d)"},
+  {"id": "j0raih", "expect": "§ 32-31-5-\\d"}
+ ],
+ "second_fresh_set": [
+  {"id": "imx4l0", "expect": "Ga|29 U\\.S\\.C\\. § 20[67]|29 C\\.F\\.R\\. § (785|778)"},
+  {"id": "5xqyqg", "expect": "§ 118A\\.(290|355|360|380)"},
+  {"id": "3groke", "expect": "§ 44-7-(50|7)|§ 44-7-49"},
+  {"id": "hlcm3y", "expect": "820 ILCS 115/(5|9)"},
+  {"id": "h9qwxg", "expect": "Fam\\. Code § (7[27]\\d|85\\d|1500|161\\d|2640)"},
+  {"id": "ft2aqq", "expect": "§ 83\\.(4\\d|5\\d|6\\d)"},
+  {"id": "bo8sao", "expect": "29 U\\.S\\.C\\. § 15[78]|tit\\. 40, § 1"},
+  {"id": "jm96el", "expect": "18 Pa\\.C\\.S\\.A?\\.? § 57\\d\\d|18 Pa.*§ 57\\d\\d"},
+  {"id": "hm9irz", "expect": "805 ILCS 180/"},
+  {"id": "9kh3gd", "expect": "§ 31-17-5-"},
+  {"id": "bq8g67", "expect": "§ 83\\.(5\\d\\d?|5\\d|4\\d|6\\d)"},
+  {"id": "36hwjx", "expect": "§ 750\\.356a|§ 767A?\\."},
+  {"id": "cym4n2", "expect": "§ 50-2-103"},
+  {"id": "7mniyy", "expect": "§ 31-(17-2-|14-1[03]-)"},
+  {"id": "3uejm3", "expect": "Civ\\. Code § (1946|789)"},
+  {"id": "k835nq", "expect": "Prop\\. Code § 24\\."},
+  {"id": "97nd0s", "expect": "§ 55\\.1-12(29|20|34)"},
+  {"id": "hwiz9b", "expect": "Fam\\. Law § 9-102|23 Pa.*§ 53\\d\\d"},
+  {"id": "bvc965", "expect": "765 ILCS (750|720)|750 ILCS 60"},
+  {"id": "3ami2m", "expect": "Est\\. & Trusts § 14\\.5-"},
+  {"id": "8maiml", "expect": "§ 91A\\."},
+  {"id": "aduzoi", "expect": "§ 19-5-20\\d"},
+  {"id": "arp2l6", "expect": "Transp\\. § 13-4\\d\\d"},
+  {"id": "3g72hb", "expect": "625 ILCS 5/11-(1402|40\\d)"},
+  {"id": "cvzcph", "expect": "§ 103\\.455"},
+  {"id": "hbix0t", "expect": "Civ\\. Code § 4[4-8]"},
+  {"id": "5v7jh1", "expect": "§ 61\\.30"},
+  {"id": "la9kml", "expect": "§ 500\\.31\\d\\d|§ 257\\.328"},
+  {"id": "dv693i", "expect": "tit\\. 40, § |29 C\\.F\\.R\\. § 785"},
+  {"id": "hczx9t", "expect": "§ 23-35\\d"},
+  {"id": "juv3s4", "expect": "§ 23(05\\.10|15\\.\\d+|07\\.\\d+)"},
+  {"id": "3bnxkv", "expect": "Veh. & Traf. Law § 1229-[Cc]"},
+  {"id": "i04o6g", "expect": "§ 554\\."},
+  {"id": "ftikga", "expect": "§ 42-4-(225|314|206)|§ 25-12-10"},
+  {"id": "4yabjd", "expect": "Lab\\. Code § (227\\.3|515|51\\d|226)"},
+  {"id": "clsa9t", "expect": "Prop\\. Code § 24\\."},
+  {"id": "3elo1w", "expect": "§ (504B\\.211|626A\\.02|609\\.746)"},
+  {"id": "dzsu2x", "expect": "§ (534\\.0|535\\.|441\\.0|441\\.2)"},
+  {"id": "fv8x4e", "expect": "§ 4510\\.03\\d"},
+  {"id": "lwcmho", "expect": "R\\.S\\. 32:8(6[1-5]|72)"},
+  {"id": "ixxc2n", "expect": "§ 5-60-120"},
+  {"id": "mx8om5", "expect": "§ (11[2-6]\\.\\d+|93\\.\\d+)"},
+  {"id": "lwrf0w", "expect": "§ 153\\.|§ 811\\."},
+  {"id": "evbml0", "expect": "§ 8-4-1"},
+  {"id": "g2y432", "expect": "§ 504B\\.161"},
+  {"id": "bvz8dc", "expect": "§ 59\\.18\\."},
+  {"id": "3j9r6y", "expect": "§ 33-1321"},
+  {"id": "353xb1", "expect": "Prop\\. Code § 24\\.|Prop\\. Code § 92\\."},
+  {"id": "mjc8t2", "expect": "§ 78B-6-80|§ 57-22-"},
+  {"id": "n830lh", "expect": "§ 257\\.(252|674|255|676)|§ 257\\.216"},
+  {"id": "nludvv", "expect": "§ 66-(7-111|28-)|42 U\\.S\\.C\\. § 3604"},
+  {"id": "k9yxnx", "expect": "820 ILCS 115/5|820 ILCS 192"},
+  {"id": "apbeui", "expect": "§ 19-9-[13]"},
+  {"id": "ji93ec", "expect": "§ 6-2-602"},
+  {"id": "3ffh96", "expect": "Prop\\. Code § 92\\.1"},
+  {"id": "9fltc9", "expect": "§ 321\\.285"},
+  {"id": "ifw74u", "expect": "Fam\\. Code § 7\\d\\d\\d"},
+  {"id": "6dpozj", "expect": "29 U\\.S\\.C\\. § 6(60|54)|§ 448\\.102"},
+  {"id": "35s95z", "expect": "Real Prop\\. § 8-(203|208|2\\d\\d)"},
+  {"id": "n0199n", "expect": "Real Prop\\. Law § (232|226)"},
+  {"id": "38jhaj", "expect": "625 ILCS 5/6-1"},
+  {"id": "alh73o", "expect": "Lab\\. Code § 207\\."},
+  {"id": "ie0ilu", "expect": "Civ\\. Code § 1950\\.5"},
+  {"id": "iomd90", "expect": "§ 83\\.5[67]"},
+  {"id": "3l9yts", "expect": "Gen\\. Bus\\. Law § |Gen\\. Oblig\\. Law §"},
+  {"id": "kky5o7", "expect": "§ (448\\.|784\\.|836\\.0|770\\.)"},
+  {"id": "78dbkq", "expect": "Educ\\. Code § 37\\.0"},
+  {"id": "65enm6", "expect": "§ 559\\.7\\d|15 U\\.S\\.C\\. § 1681|15 U\\.S\\.C\\. § 1692"},
+  {"id": "3am2zg", "expect": "§ 90\\.\\d+|§ 91\\.\\d+"},
+  {"id": "3t7yuo", "expect": "§ 72-5-"},
+  {"id": "g0kvsk", "expect": "§ 32-31-(8|5|6)-"},
+  {"id": "4511wl", "expect": "§ 45a-"},
+  {"id": "mjx93z", "expect": "§ 4511\\.21$|§ 2152\\."},
+  {"id": "mv7pi9", "expect": "§ 18-5-90|15 U\\.S\\.C\\. § 1681"},
+  {"id": "45dhk6", "expect": "§ 83\\."},
+  {"id": "ihc655", "expect": "§ 30-9-14"},
+  {"id": "6qmzve", "expect": "29 U\\.S\\.C\\. § 203|§ 22-2-6-|29 C\\.F\\.R\\. § 531|§ 22-2-2-4"},
+  {"id": "6a68o1", "expect": "ch\\. 19\\dB?, |ch\\. 190B|ch\\. 215, "},
+  {"id": "3x36eq", "expect": "ch\\. 209C?, "},
+  {"id": "3k22tk", "expect": "Civ\\. Code § (179\\d|17[5-9]\\d)|Ins\\. Code § 12[78]"},
+  {"id": "4kezrv", "expect": "§ 44-7-5"},
+  {"id": "39ecdm", "expect": "Transp\\. Code § 550\\."},
+  {"id": "6jwdrc", "expect": "§ 339\\.12"},
+  {"id": "hauq8z", "expect": "Lab\\. Code § 20[4-9]|Lab\\. Code § 210"},
+  {"id": "ezecqx", "expect": "Civ\\. Code § (194[12]|1954)"},
+  {"id": "fru0x1", "expect": "Prop\\. Code § 92\\.0"},
+  {"id": "jyi0dh", "expect": "42 U\\.S\\.C\\. § 2000gg"},
+  {"id": "gwzius", "expect": "§ (18-5-11\\d|44-3-901|18-13-122|44-10-701|18-5-10\\d)"},
+  {"id": "lwcsyj", "expect": "§ 13-40-1"},
+  {"id": "avl6pz", "expect": "23 Pa.*§ 63\\d\\d"},
+  {"id": "8skgsb", "expect": "§ 8-2-129"},
+  {"id": "3gm66u", "expect": "§ (44-7-|48-4-)"},
+  {"id": "35mqd4", "expect": "73 (P\\.S\\.|Pa).*§ 21\\d\\d"},
+  {"id": "3ihmmh", "expect": "Prop\\. Code § 92\\.|Water Code § 13\\.50"},
+  {"id": "3b0q56", "expect": "§ (316\\.\\d+|627\\.73\\d+|768\\.81)"},
+  {"id": "hry5n5", "expect": "Est\\. Code § 25\\d"},
+  {"id": "7gfp9u", "expect": "§ 570\\.030|§ 537\\.125"},
+  {"id": "ag1bjl", "expect": "§ 4511\\.21$"},
+  {"id": "j6esfv", "expect": "§ (324\\.02|320\\.02|627\\.73\\d|319\\.\\d+)"},
+  {"id": "ml6hz1", "expect": "tit\\. 22, § 60"},
+  {"id": "68ymet", "expect": "Veh\\. Code § 22454"},
+  {"id": "fiqz4j", "expect": "§ 452\\.330"},
+  {"id": "4vze9v", "expect": "805 ILCS 180/"},
+  {"id": "4tv9cs", "expect": "§ 1329\\."},
+  {"id": "aqa4wj", "expect": "§ 42-|§ 14-134"},
+  {"id": "hljx3v", "expect": "Penal Code § 24[0-3]"},
+  {"id": "3pbcpr", "expect": "§ 18-7-30"},
+  {"id": "2zqq2t", "expect": "§ (598\\.21|234\\.|252[A-Z]\\.)"},
+  {"id": "f77x18", "expect": "Civ\\. Code § (1941|1714)"},
+  {"id": "dt4w5h", "expect": "§ 23-35|§ 43-40"},
+  {"id": "er5lfd", "expect": "§ 14-18[34]|§ 14-183"},
+  {"id": "3dqpcl", "expect": "§ 15-1[0-2]-"},
+  {"id": "agvw35", "expect": "§ 33-13"},
+  {"id": "37tmgs", "expect": "§ 554\\.(139|601|602|60\\d)"},
+  {"id": "loyhgw", "expect": "tit\\. 14, § 6021"},
+  {"id": "ac8kzo", "expect": "§ (2A:18-(61|53)|2A:42-6)"},
+  {"id": "8dlwv0", "expect": "§ 2913\\.46"},
+  {"id": "3bjjm1", "expect": "§ 31-15-2-|50 U\\.S\\.C\\. § 39"},
+  {"id": "huzt9p", "expect": "Unemp\\. Ins\\. Code § "},
+  {"id": "84w6gv", "expect": "ch\\. 149, § 148"},
+  {"id": "a58xku", "expect": "§ 22\\.1-279|§ 22\\.1-|amend\\. IV"},
+  {"id": "fd4iap", "expect": "§ 704\\."},
+  {"id": "khbtry", "expect": "Lab\\. Code § 246"},
+  {"id": "n1no6a", "expect": "§ 6-321"},
+  {"id": "fnsjsl", "expect": "Civ\\. Code § 195[12]|Civ\\. Code § 1946"},
+  {"id": "la8ylr", "expect": "(KRS|Ky).*337\\.0"},
+  {"id": "2ykmvt", "expect": "735 ILCS 5/|765 ILCS"},
+  {"id": "n4jsvq", "expect": "§ 8-13\\.3-4"}
+ ],
+ "third_fresh_set": [
+  {"id": "3t9gwm", "expect": "§ 90\\.300"},
+  {"id": "6k9o39", "expect": "§ 5313\\.|§ 1923\\.0[24]|12 U\\.S\\.C\\. § 5220"},
+  {"id": "bz3axo", "expect": "Fam\\. Code § 6[23]\\d\\d|Civ\\. Proc\\. Code § 527\\.6"},
+  {"id": "jf4rgm", "expect": "Transp\\. Code § 550\\.|Civ\\. Prac\\. & Rem\\. Code § (33|16)\\."},
+  {"id": "msuvjr", "expect": "820 ILCS 115/"},
+  {"id": "59vrvr", "expect": "tit\\. 14, § 602[16]"},
+  {"id": "l33kb5", "expect": "§ 20-(91|9[79]|10[367])|50 U\\.S\\.C\\. § 39"},
+  {"id": "3uafdc", "expect": "Veh\\. Code § 226\\d\\d"},
+  {"id": "k1y6vj", "expect": "Transp\\. Code § 550\\.|Civ\\. Prac\\. & Rem\\. Code § (33|16)\\."},
+  {"id": "6s1b1i", "expect": "§ 49\\.(46|48|52|12|17|60)\\."},
+  {"id": "eseul3", "expect": "§ 760\\.27|42 U\\.S\\.C\\. § 3604|§ 413\\.08"},
+  {"id": "kfwn90", "expect": "Prop\\. Code § (92|91)\\."},
+  {"id": "cp3t4b", "expect": "§ (836\\.\\d+|784\\.0)"},
+  {"id": "2z6vwc", "expect": "§ 21-5-"},
+  {"id": "8cx3tr", "expect": "§ 38-12-70\\d"},
+  {"id": "8v2m3v", "expect": "Gen\\. Oblig\\. Law § 7-1"},
+  {"id": "crcvv2", "expect": "Ins\\. Code § 790\\.0"},
+  {"id": "3bkds7", "expect": "Veh\\. Code § (12500|12951|16028|16029)"},
+  {"id": "cupto6", "expect": "Civ\\. Code § (194[12]|1954\\.60)"},
+  {"id": "3go8e7", "expect": "§ 35-43-2-2"},
+  {"id": "imm8kl", "expect": "Civ\\. Code § (4\\d\\d\\d|5\\d\\d\\d)"},
+  {"id": "loa50q", "expect": "Prop\\. Code § 91\\.005"},
+  {"id": "frh05x", "expect": "Lab\\. Code § (207|61)\\.|29 U\\.S\\.C\\. § 20[67]"},
+  {"id": "67lyrp", "expect": "§ 18-3-602"},
+  {"id": "idnwia", "expect": "§ 30-23|§ 30-24"},
+  {"id": "3iwmzt", "expect": "20 Pa.*§ 77"},
+  {"id": "i3rzxy", "expect": "§ 4511\\.202"},
+  {"id": "6lviby", "expect": "Real Prop\\. § 8-(40|2)"},
+  {"id": "hspccy", "expect": "§ 32-31-5-6|§ 35-45-4-5|§ 35-46-8"},
+  {"id": "hkx7mu", "expect": "§ 213\\.055|42 U\\.S\\.C\\. § 2000e"},
+  {"id": "jwwrbi", "expect": "§ (325G|325F|513|336)"},
+  {"id": "6hmq09", "expect": "§ (43-41-|10-1-393|44-14-36)"},
+  {"id": "9je5go", "expect": "§ 23-07-1[67]"},
+  {"id": "5ne2nz", "expect": "§ 49\\.46\\.2[01]0"},
+  {"id": "3mw1yu", "expect": "Civ\\. Code § 1714|Veh\\. Code § (16|17|20)\\d\\d\\d"},
+  {"id": "n725jt", "expect": "Prob\\. Code § (64\\d\\d|13\\d\\d\\d)"},
+  {"id": "338yxc", "expect": "§ (9-25-|27-7-)"},
+  {"id": "chxewe", "expect": "Penal Code § (21310|17235|16470|20\\d\\d\\d|21\\d\\d\\d)"},
+  {"id": "c6smwp", "expect": "Penal Code § 25\\.07|Fam\\. Code § 8[25]"},
+  {"id": "3wjhdk", "expect": "§ 452\\.375"},
+  {"id": "abydjy", "expect": "§ 33-13(24|6[13])"},
+  {"id": "30u7io", "expect": "§ (48\\.\\d+|4\\.22|46\\.61|46\\.29)"},
+  {"id": "32dp1l", "expect": "Civ\\. Code § (1708|3344|52)|Penal Code § 653\\.2|Civ\\. Proc\\. Code § 527\\.6"},
+  {"id": "4il7t2", "expect": "§ 504B\\."},
+  {"id": "6hwnlf", "expect": "§ 78B|§ 30-3|§ 81-4"},
+  {"id": "nd6esh", "expect": "§ 421\\.62"},
+  {"id": "i1v3p7", "expect": "Lab\\. Code § 6[12]\\.|29 U\\.S\\.C\\. § 20[67]"},
+  {"id": "k9ihsr", "expect": "Real Prop\\. Law § 226|Gen\\. Oblig\\. Law"},
+  {"id": "3do4ah", "expect": "§ 5321\\.17|§ 1923\\.0"},
+  {"id": "3i9c88", "expect": "Civ\\. Proc\\. Code § 116\\."},
+  {"id": "iyv91d", "expect": "Prob\\. Code § 216\\d\\d|Prob\\. Code § 6\\d\\d\\d"},
+  {"id": "mkt1z7", "expect": "Fam\\. Code § 15[36]\\."},
+  {"id": "5xnnl1", "expect": "Penal Code § (37\\.08|21\\.12)|Civ\\. Prac\\. & Rem\\. Code § 73\\."},
+  {"id": "n8nmgm", "expect": "§ 8-[4-6]-|§ 8-13\\.3|§ 8-12-"},
+  {"id": "fwbp4m", "expect": "KRS (304\\.39|189\\.\\d+|186A?\\.)"},
+  {"id": "34gypv", "expect": "Penal Code § 48[57]|Civ\\. Code § 2080|Veh\\. Code § 226\\d\\d"},
+  {"id": "hv0ly0", "expect": "Civ\\. Code § (194[12]|1953|827)"},
+  {"id": "hjyqkh", "expect": "Fam\\. Code § 160\\."},
+  {"id": "cf2gea", "expect": "Est\\. Powers & Trusts|Surr\\. Ct"},
+  {"id": "inxlae", "expect": "§ (61\\.30|61\\.13|742\\.|39\\.80|61\\.29)"},
+  {"id": "3afp6p", "expect": "§ 38-28-10\\d"},
+  {"id": "6qqwuo", "expect": "18 Pa.*§ 2706"},
+  {"id": "c4ufbq", "expect": "Civ\\. Code § 194[12]|Civ\\. Proc\\. Code § 1174\\.2"},
+  {"id": "i4q4vd", "expect": "Code Crim\\. Proc\\. (Code )?art\\. 12\\.01|Civ\\. Prac\\. & Rem\\. Code § 16\\.0045"},
+  {"id": "k2bgsf", "expect": "§ 83\\.(5\\d|4\\d|6\\d)"},
+  {"id": "njfwg3", "expect": "Veh\\. Code § 40(610|303\\.5|61\\d|616|522)"},
+  {"id": "fdlcr1", "expect": "§ 4511\\.21|§ 2935"},
+  {"id": "atjx16", "expect": "§ 5321\\.|§ 1335\\.0"},
+  {"id": "8blbs4", "expect": "§ 566\\.14|§ 589\\.4"},
+  {"id": "6mz6zh", "expect": "Civ\\. Code § (1950|194[67]|827|1954)"},
+  {"id": "k26e5x", "expect": "Lab\\. Law § (652|663|198)"},
+  {"id": "kmtjnk", "expect": "§ 653\\.3"},
+  {"id": "3dozrq", "expect": "§ 107\\."},
+  {"id": "ky1f1w", "expect": "§ (349\\.13|342\\.40)"},
+  {"id": "ixudaa", "expect": "KRS 383\\.580"},
+  {"id": "324xrn", "expect": "Ltd\\. Liab\\. Co\\. Law § 80\\d"},
+  {"id": "jw9w01", "expect": "Civ\\. Code § (1946|1950\\.5|1161)|Civ\\. Proc\\. Code § 1161"},
+  {"id": "lnn23p", "expect": "§ 35-9A-"},
+  {"id": "4jh0ut", "expect": "§ 843\\.02"},
+  {"id": "59202y", "expect": "§ 14-"},
+  {"id": "n7jsfh", "expect": "Prop\\. Code § 92\\.0"},
+  {"id": "mgv5d4", "expect": "§ 720\\.3"},
+  {"id": "m322j7", "expect": "Fam\\. Law § 7-10[23]"},
+  {"id": "mew25f", "expect": "8-15(2|3)\\d"},
+  {"id": "3iph0k", "expect": "§ 95\\.11"},
+  {"id": "iai5oy", "expect": "§ 38-12-|§ 38-12-1004"},
+  {"id": "a8zr0w", "expect": "§ 29-18-1|§ 66-28"},
+  {"id": "6kddpl", "expect": "§ 27-37-70\\d"},
+  {"id": "8q53lu", "expect": "§ 2923\\.13"},
+  {"id": "67eqz5", "expect": "Veh\\. Code § (40\\d\\d\\d|21\\d\\d\\d|22\\d\\d\\d)"},
+  {"id": "8kfei4", "expect": "§ 343\\.(05|44|10)"},
+  {"id": "7e67ab", "expect": "§ (11\\.61\\.140|34\\.03|18\\.66|03\\.55)"},
+  {"id": "3u9pbj", "expect": "§ 3105\\."},
+  {"id": "hygvhu", "expect": "tit\\. 21, § (1289\\.25|643|733)"},
+  {"id": "4dgkvp", "expect": "Ltd\\. Liab\\. Co\\. Law § (120\\d|20\\d)"},
+  {"id": "jxasdp", "expect": "Penal Law § (35\\.15|240\\.50|120\\.00)"},
+  {"id": "ftmjn4", "expect": "Penal Code § 594\\.2"},
+  {"id": "aeq0f4", "expect": "§ 32-31-"},
+  {"id": "6dzqx9", "expect": "§ 3105\\.|§ 3109\\."},
+  {"id": "m2h4ee", "expect": "§ 31-2[23]\\d"},
+  {"id": "acj1wt", "expect": "§ 55\\.1-12"},
+  {"id": "jnotln", "expect": "Code Crim\\. Proc\\. (Code )?art\\. 12\\.01|Penal Code § 2[12]\\.|Civ\\. Prac\\. & Rem\\. Code § 16\\.0045|Fam\\. Code § 5\\d\\."},
+  {"id": "cij86s", "expect": "§ 44-7-1[34]|§ 44-7-14\\.1"},
+  {"id": "ipr2ls", "expect": "§ 940\\."},
+  {"id": "3hl4z7", "expect": "§ 55\\.1-1(253|410|2\\d\\d)"},
+  {"id": "ltscph", "expect": "§ 554\\.6(0|1)"},
+  {"id": "ku0w12", "expect": "Penal Code § 647|Civ\\. Code § (1708\\.8|1708\\.88|3344)"},
+  {"id": "414o2a", "expect": "§ 448\\.|§ 443\\."},
+  {"id": "iivrqa", "expect": "§ 853\\.01"},
+  {"id": "j22cgx", "expect": "Transp\\. Code § 54[25]\\."},
+  {"id": "k2b77e", "expect": "Civ\\. Proc\\. Code § 11[67]\\d|Civ\\. Code § 1946"},
+  {"id": "k6mp34", "expect": "§ 257\\.625[a-g]"},
+  {"id": "f9aln7", "expect": "§ 1923\\.0|§ 5321\\.17"},
+  {"id": "g6qy30", "expect": "§ 411[13]\\.|29 U\\.S\\.C\\. § 20[67]"},
+  {"id": "hwrob3", "expect": "Veh\\. Code § 1460\\d|Veh\\. Code § 13\\d\\d\\d"},
+  {"id": "cbxz0q", "expect": "§ 31-2[24]\\d"},
+  {"id": "kwg33y", "expect": "§ 46\\.2-8[56]\\d|§ 46\\.2-868"},
+  {"id": "90u8n0", "expect": "§ 18\\.2-(60\\.3|427|152\\.7)|§ 19\\.2-152"},
+  {"id": "exlbqm", "expect": "§ 81-6-|§ 78B-12-"},
+  {"id": "4hvxrh", "expect": "§ 5-37-201|§ 18-1[67]-"},
+  {"id": "bi1t33", "expect": "§ 44-7-"}
  ]
 }

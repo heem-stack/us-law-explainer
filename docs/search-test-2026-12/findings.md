@@ -145,8 +145,8 @@ were tried in every state and D.C. where we hold the main law, 684 searches in a
 | Before | 210 | 350 | 476 |
 | After | 684 | 684 | 684 |
 
-The fix is a list, `apps/api/app/services/state_laws.py`, so the "after" row is true by design and is not a measure of
-how the search does on other questions. Each law was checked against its own heading or text. On questions the list was
+The fix is a list, `apps/api/app/services/state_laws.py` (now `main_laws.json`), so the "after" row is true
+by design and is not a measure of how the search does on other questions. Each law was checked against its own heading or text. On questions the list was
 not made from:
 
 | Set | First, before and after | First 3 | First 10 |
@@ -174,3 +174,45 @@ the only current text missing afterwards was the § 400.00 sentence.
 Still open: some states' main law is not in our data, though the sections around it are. Drunk driving is missing for
 Hawaii (291E-61), Kentucky (189A.010), Nevada (484C.110), Oklahoma (47-11-902) and Rhode Island (31-27-2), and Kansas
 lacks most of its criminal code. The law engine's thread has the list.
+
+## Fourth round: stories, not keywords (26 December 2026)
+
+People describe what happened to them, and the words of a story are rarely the words of the law. The search now
+recognises 152 everyday topics by their ideas, in any order ("landlord" with "won't fix", "boss" with "last paycheck"),
+and puts the state's main law on each in front. `apps/api/app/services/main_laws.py` holds the ideas,
+`main_laws.json` the 6,462 citations: 5,380 pairs of a topic and a state. Federal law leads where only federal law
+decides, as with copyright. Each citation was looked up in our own copy and its heading or text checked for the topic.
+Nobody has read all of them against the law, and a law we do not hold is left out.
+
+Real posted questions, on the private full copy. The answers were written down before the search ran, except where noted:
+
+| Set | First, before and after | First 3 | First 10 |
+| --- | --- | --- | --- |
+| Fresh set A (128) | 46, 74 | 63, 88 | 82, 96 |
+| Fresh set B (121), after fixing what set A showed | 43, 74 | 56, 82 | 75, 93 |
+| Set B again, after fixing what it showed | 83 | 92 | 101 |
+
+**The fair number is set B's 93 of 121 (77%), against 75 (62%) before.** The last row was tuned on the same questions.
+Sets the topics were partly made from:
+
+| Set | First, before and after | First 3 | First 10 |
+| --- | --- | --- | --- |
+| Older questions (93) | 77, 85 | 88, 92 | 90, 92 |
+| Everyday questions (80) | 39, 71 | 47, 76 | 55, 80 |
+| The live test (88) | 77, 75 | 84, 85 | 86, 86 |
+| Posts read in round three (92) | 38, 72 | 50, 83 | 66, 90 |
+
+Every topic named with its state finds its main law in the first 3 (5,380 of 5,380, first for 5,331), which is so by
+design. A few narrow searches ("petit larceny New York") now show the general law first and the narrow one second.
+
+Also fixed:
+
+- A law named in the middle of a sentence ("charged with penal code 459 in California") was not looked up. It now comes
+  first. "Section 8" housing is not taken for a law.
+- "Marylander", "Texan" and the like name the state.
+- When a state had no law of its own on overtime, pay or unsafe work, only near misses were shown. Federal law now leads.
+
+Still open. Stories that give no topic ("Fired in Florida", "Need advice") find little. Laws we do not hold cannot be
+found: Hawaii car insurance, New Hampshire seat belts, most of Kansas's criminal code and landlord act, and
+Pennsylvania's laws outside its consolidated statutes. The law engine's thread is loading
+the first of these.

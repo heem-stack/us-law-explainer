@@ -10,6 +10,8 @@ and "unlawful detainer", not "kick me out"; `PLAIN_TO_LEGAL` bridges that."""
 import re
 from dataclasses import dataclass, field
 
+from app.services.state_citations import read_state_citation
+
 Phrase = tuple[str, ...]
 
 
@@ -23,13 +25,13 @@ class Group:
 @dataclass
 class Plan:
     citations: list[str] = field(default_factory=list)  # exact citations to try, lowercase
-    federal_citation: str | None = None  # an unmistakable citation, such as 18 u.s.c. § 1001
+    sure_citation: str | None = None  # an unmistakable citation, such as 18 u.s.c. § 1001 or RCW 9A.32.030
     section_number: str | None = None
     section_words: list[str] = field(default_factory=list)  # words that must fit the section's citation
     alternatives: list[list[Group]] = field(default_factory=list)  # OR of ANDs
     excluded: list[Phrase] = field(default_factory=list)
     question: str = ""  # the query without the place, to search by meaning; empty when they asked for exact words
-    landmarks: list[str] = field(default_factory=list)  # well-known federal laws for the idea, lowercase
+    said: str = ""  # every word typed but the place, to look up well-known laws
     jurisdiction: str | None = None  # name of a jurisdiction the query itself mentions
 
 
@@ -55,6 +57,7 @@ PLAIN_TO_LEGAL: dict[str, list[str]] = {
     "speeding": ["speed limit", "maximum speed", "speed restrictions", "exceeding speed"],
     "speeding ticket": ["speeding", "speed limit", "maximum speed", "speed restrictions", "exceeding speed"],
     "hit and run": ["leaving scene", "crash involving", "duty upon striking", "duty to stop", "accident involving"],
+    "helmet": ["protective headgear"],
     "weed": ["marijuana", "marihuana", "cannabis"], "pot": ["marijuana", "marihuana", "cannabis"],
     "marijuana": ["marihuana", "cannabis"], "cannabis": ["marijuana", "marihuana"],
     "gun": ["firearm", "handgun", "pistol", "weapon"], "guns": ["firearm", "handgun", "pistol", "weapon"],
@@ -136,7 +139,15 @@ PLAIN_TO_LEGAL: dict[str, list[str]] = {
     "self defense": ["use of force", "justifiable use of force", "defense of person", "justification"],
     "stand your ground": ["no duty to retreat", "use of deadly force", "justifiable use of force"],
     "medical records": ["health care records", "patient records"], "privacy": ["confidential"],
-    "lying to police": ["false report", "false statement"], "lying": ["false statement", "statements or entries generally"],
+    "car insurance": ["motor vehicle insurance", "motor vehicle liability", "financial responsibility", "liability insurance"],
+    "auto insurance": ["motor vehicle insurance", "motor vehicle liability", "financial responsibility", "liability insurance"],
+    "i have to sue": ["limitation of actions", "time of commencing actions", "limitations period", "period of limitation"],
+    "recording someone": ["eavesdropping", "interception of communications", "intercept wire", "wiretap", "confidential communication"],
+    "recorded me": ["eavesdropping", "interception of communications", "intercept wire", "wiretap", "confidential communication"],
+    "landlord come in": ["landlord's right to enter", "access by landlord", "landlord may enter", "right of entry", "right of access"],
+    "landlord enter": ["landlord's right to enter", "access by landlord", "landlord may enter", "right of entry", "right of access"],
+    "utilities": ["utility service", "essential services"], "shut off": ["interrupt", "terminate", "discontinue", "diminish"],
+    "threatening": ["threat", "threaten"], "lying to police": ["false report", "false statement"], "lying": ["false statement", "statements or entries generally"],
     "lie to": ["false statement", "statements or entries generally"], "fbi": ["federal bureau of investigation", "jurisdiction of the executive"],
 }
 
@@ -178,8 +189,34 @@ LANDMARKS: dict[str, list[str]] = {
     "counterfeit money": ["18 U.S.C. § 471", "18 U.S.C. § 472"], "mail fraud": ["18 U.S.C. § 1341"], "wire fraud": ["18 U.S.C. § 1343"], "tax evasion": ["26 U.S.C. § 7201"],
     "social security disability": ["42 U.S.C. § 423"], "insider trading": ["15 U.S.C. § 78j"], "fair use": ["17 U.S.C. § 107"], "copyright": ["17 U.S.C. § 106", "17 U.S.C. § 107"], "asylum": ["8 U.S.C. § 1158"],
     "naturalization": ["8 U.S.C. § 1427"], "voting discrimination": ["52 U.S.C. § 10301"],
+    "someone else's mail": ["18 U.S.C. § 1702"], "steal mail": ["18 U.S.C. § 1708"], "stole my mail": ["18 U.S.C. § 1708"],
+    "stealing mail": ["18 U.S.C. § 1708"], "threatening the president": ["18 U.S.C. § 871"], "threaten the president": ["18 U.S.C. § 871"],
+    "wage garnishment": ["15 U.S.C. § 1673"], "garnish my wages": ["15 U.S.C. § 1673"], "garnish wages": ["15 U.S.C. § 1673"],
+    "drone": ["49 U.S.C. § 44809", "14 C.F.R. § 107.12"], "drones": ["49 U.S.C. § 44809", "14 C.F.R. § 107.12"],
+    "cash into the country": ["31 U.S.C. § 5316"], "cash through customs": ["31 U.S.C. § 5316"], "traveling with cash": ["31 U.S.C. § 5316"],
+    "refused my loan": ["15 U.S.C. § 1691", "42 U.S.C. § 3605"], "denied a loan": ["15 U.S.C. § 1691"], "denied me a loan": ["15 U.S.C. § 1691"],
+    "credit discrimination": ["15 U.S.C. § 1691"], "lending discrimination": ["15 U.S.C. § 1691", "42 U.S.C. § 3605"],
+    "job back after military": ["38 U.S.C. § 4312", "38 U.S.C. § 4313"], "userra": ["38 U.S.C. § 4312", "38 U.S.C. § 4313"],
+    "credit card bill": ["15 U.S.C. § 1666"], "billing error": ["15 U.S.C. § 1666"], "miranda": ["U.S. Const. amend. V"],
+    "buy a handgun": ["18 U.S.C. § 922"], "buy a gun": ["18 U.S.C. § 922"], "buying a gun": ["18 U.S.C. § 922"],
     "public records request": ["5 U.S.C. § 552"], "foia": ["5 U.S.C. § 552"], "emergency room": ["42 U.S.C. § 1395dd"],
     "student loan bankruptcy": ["11 U.S.C. § 523"], "bankruptcy": ["11 U.S.C. § 109", "11 U.S.C. § 362"],
+}
+
+# California heads most sections with the name of their chapter ("Hiring of Real
+# Property"), so the heading steps cannot find the ones people ask for most.
+STATE_LANDMARKS: dict[str, dict[str, list[str]]] = {
+    "California": {
+        "security deposit": ["Cal. Civ. Code § 1950.5"],
+        "i have to sue": ["Cal. Civ. Proc. Code § 335.1"], "personal injury": ["Cal. Civ. Proc. Code § 335.1"],
+        "rent increase": ["Cal. Civ. Code § 1947.12"], "raise the rent": ["Cal. Civ. Code § 1947.12"],
+        "raise my rent": ["Cal. Civ. Code § 1947.12"],
+        "eviction": ["Cal. Civ. Proc. Code § 1161", "Cal. Civ. Code § 1946.2"],
+        "evict": ["Cal. Civ. Proc. Code § 1161", "Cal. Civ. Code § 1946.2"],
+        "landlord enter": ["Cal. Civ. Code § 1954"], "landlord come in": ["Cal. Civ. Code § 1954"],
+        "dui": ["Cal. Veh. Code § 23152"], "drunk driving": ["Cal. Veh. Code § 23152"],
+        "minimum wage": ["Cal. Lab. Code § 1182.12"],
+    },
 }
 
 # Words that carry no search meaning in a question about the law, on top of
@@ -214,6 +251,10 @@ _POSTAL = {
     "TN": "Tennessee", "TX": "Texas", "UT": "Utah", "VT": "Vermont", "VA": "Virginia", "WA": "Washington",
     "WV": "West Virginia", "WI": "Wisconsin", "WY": "Wyoming",
 }  # IN, OR, ME, HI and OK are ordinary words, so those states need their full name
+# In small letters only these are safe anywhere ("la" and "pa" are words);
+# the rest count at the end, after "in".
+_CLEAR_IN_LOWERCASE = frozenset("tx fl nj nc nv nm nh ky tn mn wi wv wy ut vt ri sc sd ks az".split())
+_LOWERCASE_POSTAL = re.compile(r"\bin ([a-z]{2})(?=[.?! ]*$)|\b([a-z]{2})\b")
 
 _USC = re.compile(r"\b(\d{1,2})\s*u\.?\s?s\.?\s?c(?:ode|\.)?(?:\s?a\.?)?\s*(?:§+|sections?|sec\.?)?\s*(\d+[a-z]{0,3}(?:-\d+[a-z]*)*)", re.I)
 _CFR = re.compile(r"\b(\d{1,2})\s*c\.?\s?f\.?\s?r\.?\s*(?:§+|part|sections?|sec\.?)?\s*(\d+(?:\.\d+[a-z]*(?:-\d+)*)?)", re.I)
@@ -243,8 +284,14 @@ def words(text: str) -> list[str]:
     return [w.replace("'", "") if w.endswith("'t") else w for w in _WORD.findall(text.lower().replace("’", "'"))]
 
 
+# "VA disability benefits" is about Veterans Affairs, not Virginia.
+_VETERANS_AFFAIRS = re.compile(
+    r"\bva(?= (?:disability|disabled|benefits?|(?:home )?loans?|hospitals?|pension|claims?|rating|medical|health|appeals?|compensation)\b)", re.I)
+
+
 def _find_jurisdiction(raw: str, names: list[str]) -> tuple[str | None, str]:
     """Returns the jurisdiction the text names, and the text without it."""
+    raw = _VETERANS_AFFAIRS.sub("veterans", raw)
     options = [(n.lower(), n) for n in names] + [(a, n) for a, n in _ALIASES.items() if n in names]
     for needle, name in sorted(options, key=lambda o: -len(o[0])):
         m = re.search(rf"(?<![\w.]){re.escape(needle)}(?![\w])(?:'s)?", raw, re.I)
@@ -254,6 +301,10 @@ def _find_jurisdiction(raw: str, names: list[str]) -> tuple[str | None, str]:
         for m in re.finditer(r"\b[A-Z]{2}\b", raw):
             if (name := _POSTAL.get(m[0])) in names:
                 return name, f"{raw[: m.start()]} {raw[m.end():]}"
+    for m in _LOWERCASE_POSTAL.finditer(raw):
+        code = m[1] or m[2]
+        if (m[1] or code in _CLEAR_IN_LOWERCASE) and (name := _POSTAL.get(code.upper())) in names:
+            return name, f"{raw[: m.start()]} {raw[m.end():]}"
     return None, raw
 
 
@@ -304,8 +355,13 @@ def parse(raw: str, jurisdiction_names: list[str]) -> Plan:
     raw = re.sub("[‐‑‒–—−]", "-", " ".join(raw.split()))[:300]
     for pattern, reporter in ((_USC, "U.S.C."), (_CFR, "C.F.R.")):
         if m := pattern.search(raw):
-            plan.federal_citation = f"{m[1]} {reporter} § {m[2]}".lower()
-            plan.citations.append(plan.federal_citation)
+            plan.sure_citation = f"{m[1]} {reporter} § {m[2]}".lower()
+            plan.citations.append(plan.sure_citation)
+    state_citation = None if plan.sure_citation else read_state_citation(raw)
+    if state_citation and state_citation[0] in jurisdiction_names:
+        plan.jurisdiction, plan.sure_citation = state_citation
+        plan.citations.append(plan.sure_citation)
+        return plan
     if m := _AMENDMENT.search(re.sub(r"twenty\s+", "twenty-", raw, flags=re.I)):
         found = (m[1] or m[2]).lower()
         if 1 <= (n := _ORDINALS.get(found) or int(found)) <= 27:
@@ -330,12 +386,18 @@ def parse(raw: str, jurisdiction_names: list[str]) -> Plan:
             plan.alternatives.append(groups)
     if len(plan.alternatives) == 1 and not plan.excluded and '"' not in rest:
         plan.question = re.sub(r"\s+in$", "", " ".join(rest.split()).rstrip(".?! "), flags=re.I)
-    said = f" {' '.join(words(rest))} "
-    for name in sorted(LANDMARKS, key=len, reverse=True):
-        if f" {name} " in said:
-            plan.landmarks = [c.lower() for c in LANDMARKS[name]]
-            break
+    plan.said = f" {' '.join(words(rest))} "
     return plan
+
+
+def landmarks(said: str, place: str | None) -> list[str]:
+    """Citations of the well-known laws for what was said, lowercase: a
+    state's own when a place is chosen, federal ones when none is."""
+    known = STATE_LANDMARKS.get(place, {}) if place else LANDMARKS
+    for name in sorted(known, key=len, reverse=True):
+        if f" {name} " in said:
+            return [c.lower() for c in known[name]]
+    return []
 
 
 def compile_tsquery(groups: list[Group], weights: str = "") -> str:

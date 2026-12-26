@@ -176,6 +176,11 @@ class SearchResultOut(BaseModel):
 
 class SearchResponseOut(BaseModel):
     query: str
+    # The query with its typing slips mended, when that is what was searched.
+    searched_for: str | None = None
+    # The state (or "United States") the query itself names. Without the
+    # `jurisdiction` parameter, only its laws were searched.
+    named_place: str | None = None
     results: list[SearchResultOut]
     has_more: bool
 

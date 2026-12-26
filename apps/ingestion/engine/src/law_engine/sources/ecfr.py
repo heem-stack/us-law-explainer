@@ -63,7 +63,7 @@ class ECFR:
                               "the annual printed CFR is the official legal edition.",
             ),
             jurisdiction=Jurisdiction("US", "United States", "federal"),
-            corpus="regulations", scope="cfr:", expected_sections=None,
+            corpus="regulations", scope="cfr:", expected_sections=None, title_form="{} C.F.R.",
         )
 
     def _file(self, title: dict, kind: str) -> Path:

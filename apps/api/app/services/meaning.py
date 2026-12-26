@@ -52,6 +52,13 @@ def real_words(phrase: list[str]) -> set[str]:
     return {word for word in phrase if tokenizer.token_to_id(word) is not None}
 
 
+def most_common(words: list[str]) -> str | None:
+    """The most used of `words`; None when the model knows none of them."""
+    tokenizer, _, _ = _model()
+    known = [(number, word) for word in words if (number := tokenizer.token_to_id(word)) is not None]
+    return min(known)[1] if known else None
+
+
 def signs(vector: np.ndarray) -> str:
     """The sign of each number, as PostgreSQL reads a bit string."""
     return "x" + np.packbits(vector > 0).tobytes().hex()

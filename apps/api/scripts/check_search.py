@@ -6,6 +6,7 @@ how often that law is in the first results and how long each search took.
 Needs the full set of laws loaded and `build_meaning.py` run. The citations were
 picked by hand. Add a question whenever a search disappoints someone."""
 
+import json
 import re
 import sys
 import time
@@ -15,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.db import SessionLocal  # noqa: E402
 from app.services.search import hybrid_search  # noqa: E402
+from app.services.spelling import mend  # noqa: E402
 
 QUESTIONS = [
     ("can my landlord kick me out in Texas", r"Tex\. Prop\. Code § (24\.|92\.)"),
@@ -204,7 +206,7 @@ def ask(db, name: str, questions: list[tuple[str, str]]) -> None:
     print(f"\n{name}")
     for question, answer in questions:
         start = time.perf_counter()
-        results = hybrid_search(db, question, limit=10)
+        results = hybrid_search(db, mend(db, question), limit=10)
         times.append(time.perf_counter() - start)
         rank = next((i for i, r in enumerate(results, 1) if re.search(answer, r["citation"])), None)
         ranks.append(rank)
@@ -216,11 +218,18 @@ def ask(db, name: str, questions: list[tuple[str, str]]) -> None:
     print(f"Time: median {times[len(times) // 2]:.2f}s, slowest tenth over {times[int(len(times) * 0.9)]:.2f}s.")
 
 
+# The December 2026 test of the live site; docs/search-test-2026-12 has the results.
+TESTED = Path(__file__).resolve().parents[3] / "docs/search-test-2026-12/searches.json"
+
+
 def main() -> None:
     db = SessionLocal()
     ask(db, "Questions the search was tuned on", QUESTIONS)
     ask(db, "Everyday questions, first 40", EVERYDAY[:40])
     ask(db, "Everyday questions, last 40", EVERYDAY[40:])
+    tested = json.loads(TESTED.read_text("utf-8"))
+    ask(db, "Live site test, as typed and with no place chosen",
+        [(t["query"], t["expect"]) for t in tested if not t["place"] and t["expect"][0] != "@"])
 
 
 if __name__ == "__main__":

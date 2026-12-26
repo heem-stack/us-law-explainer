@@ -51,6 +51,13 @@ def test_first_load_builds_the_tree_and_search(conn):
     assert versions(conn, 1)[0][4] == "as_of_copy" and versions(conn, 2)[0][4] == "source"
 
 
+def test_a_federal_title_is_named_for_its_own_code(conn):
+    load(conn, replace(release(), title_form="{} U.S.C."), [law(1)])
+    assert conn.execute(
+        """SELECT p.citation, c.breadcrumb FROM code_node c JOIN code_node p ON p.id = c.parent_id
+           WHERE c.source_identifier = 'T:1'""").fetchone() == ("Testland › 1 U.S.C.", "Title 1: Courts")
+
+
 def test_loading_the_same_release_twice_changes_nothing(conn):
     load(conn, release(), [law(1), law(2)])
     again = load(conn, release(), [law(1), law(2)])

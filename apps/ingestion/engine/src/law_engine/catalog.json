@@ -100,8 +100,8 @@
    "name": "Hawaii",
    "kind": "state",
    "statutes_url": "https://data.capitol.hawaii.gov/hrscurrent/",
-   "statutes_gaps": "Title and chapter names are not available from the source.",
-   "statutes_whole": true,
+   "statutes_gaps": "Chapters numbered by article are missing from our source: 412 (banks), 431 (insurance, including car insurance), 432 (benefit societies), 490 (commercial code) and 560 (wills and estates). Title and chapter names are not available from the source.",
+   "statutes_whole": false,
    "constitution_url": "https://lrb.hawaii.gov/constitution",
    "constitution_gaps": "The state's site refuses automated readers, so we link to it instead."
   },
@@ -154,7 +154,7 @@
    "name": "Kentucky",
    "kind": "state",
    "statutes_url": "https://apps.legislature.ky.gov/law/statutes/",
-   "statutes_gaps": "Sections with conflicting, conditional, table or image versions are held back.",
+   "statutes_gaps": "Chapters with three-part section numbers are missing from our source: 14A and 271B (businesses), 154 (economic development), 224 (environment), 286 (banks), 304 (insurance), 355 (commercial code) and 386B (trusts). Sections with conflicting, conditional, table or image versions are held back.",
    "statutes_whole": false,
    "constitution_url": "https://apps.legislature.ky.gov/law/constitution"
   },

@@ -60,6 +60,9 @@ interface ApiSearchResponse {
     plain_language_summary: string | null;
   }[];
   has_more: boolean;
+  // Absent from an API older than this page.
+  searched_for?: string | null;
+  named_place?: string | null;
 }
 
 interface ApiVersion {
@@ -137,7 +140,7 @@ const toRuling = (r: ApiRuling): CourtRuling => ({
 export const realApiClient: LawExplainerApiClient = {
   async search({ query, topic, jurisdictionId, page }) {
     const offset = (page - 1) * SEARCH_PAGE_SIZE;
-    if (offset > SEARCH_MAX_OFFSET) return { items: [], hasMore: false };
+    if (offset > SEARCH_MAX_OFFSET) return { items: [], hasMore: false, searchedFor: null, namedPlace: null };
     const params = new URLSearchParams({ limit: String(SEARCH_PAGE_SIZE), offset: String(offset) });
     if (query) params.set("q", query);
     if (topic) params.set("topic", topic);
@@ -153,6 +156,8 @@ export const realApiClient: LawExplainerApiClient = {
         rulings: hit.judicial_treatment.map(toRuling),
       })),
       hasMore: data.has_more && offset + SEARCH_PAGE_SIZE <= SEARCH_MAX_OFFSET,
+      searchedFor: data.searched_for ?? null,
+      namedPlace: data.named_place ?? null,
     };
   },
 

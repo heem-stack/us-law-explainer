@@ -6,7 +6,9 @@ from sqlalchemy.orm import Session, joinedload
 from app.db import get_db
 from app.models import CodeNode, LawSource, StatuteVersion
 from app.schemas import SearchResponseOut, SearchResultOut
-from app.services.search import hybrid_search
+from app.services import spelling
+from app.services.query import parse
+from app.services.search import hybrid_search, places_by_name
 from app.services.statutes import get_verified_judicial_treatment
 from app.services.topics import TOPIC_QUERIES
 
@@ -30,10 +32,11 @@ def search(
         raise HTTPException(status_code=422, detail="Pass either q or topic")
     if topic is not None and topic not in TOPIC_QUERIES:
         raise HTTPException(status_code=422, detail="Unknown topic")
-    query = q if q is not None else TOPIC_QUERIES[topic]
+    query = spelling.mend(db, q) if q is not None else TOPIC_QUERIES[topic]
 
+    names = places_by_name(db)
     # One extra row says whether there is another page.
-    hits = hybrid_search(db, query, limit=limit + 1, jurisdiction_id=jurisdiction_id, offset=offset)
+    hits = hybrid_search(db, query, limit=limit + 1, jurisdiction_id=jurisdiction_id, offset=offset, names=names)
     page = hits[:limit]
 
     version_ids = {r["statute_version_id"] for r in page}
@@ -54,6 +57,8 @@ def search(
 
     return SearchResponseOut(
         query=q or topic,
+        searched_for=query if q is not None and query != q else None,
+        named_place=parse(query, list(names)).jurisdiction if q is not None else None,
         results=[
             SearchResultOut(
                 **r,

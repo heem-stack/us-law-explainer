@@ -129,6 +129,13 @@ export interface Page<T> {
   hasMore: boolean;
 }
 
+export interface SearchResults extends Page<SearchHit> {
+  /** The query with its typing slips mended, when that is what was searched. */
+  searchedFor: string | null;
+  /** The place the query itself names. With no jurisdictionId, only its laws were searched. */
+  namedPlace: string | null;
+}
+
 export interface SearchRequest {
   /** Exactly one of `query` and `topic`. */
   query?: string;
@@ -139,7 +146,7 @@ export interface SearchRequest {
 }
 
 export interface LawExplainerApiClient {
-  search(request: SearchRequest): Promise<Page<SearchHit>>;
+  search(request: SearchRequest): Promise<SearchResults>;
   getJurisdictions(): Promise<Jurisdiction[]>;
   getCoverage(): Promise<CoverageItem[]>;
   /** Null when there is no such law or version. Throws when the API fails. */

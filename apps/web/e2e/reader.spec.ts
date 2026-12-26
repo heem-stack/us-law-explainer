@@ -226,3 +226,22 @@ test("reading the site sets no cookies, as the privacy notice says", async ({ pa
   expect(await context.cookies()).toEqual([]);
   expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
 });
+
+test("a search that names a state says it only looked there", async ({ page }) => {
+  await page.goto("/search?q=school+in+California");
+  await expect(page.getByText("so we only searched California law")).toBeVisible();
+  await page.goto("/search?q=school+in+California&jurisdiction=tx");
+  await page.getByRole("link", { name: "Search California law instead" }).click();
+  await expect(heading(page, /in California law/)).toBeVisible();
+  await expect(page.getByRole("main").getByText("· California ·").first()).toBeVisible();
+});
+
+test("a typing slip is mended, and the page says so", async ({ page }) => {
+  await page.goto("/search?q=scool+attendance");
+  await expect(page.getByText("We searched for school attendance")).toBeVisible();
+});
+
+test("a search about a territory says we don't hold its laws", async ({ page }) => {
+  await page.goto("/search?q=school+in+Guam");
+  await expect(page.getByText("We don't have Guam's own laws yet")).toBeVisible();
+});

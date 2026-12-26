@@ -1,0 +1,101 @@
+id,group,filter,search,expected law (pattern),place on the live site before,place with the fixes,ms before (live),ms after (private copy)
+1,state,,robbery first degree Alabama,§ 13A-8-41$,1,1,2772,596
+2,state,,tenant security deposit Alaska,§ 34\.03\.070$,1,1,2883,575
+3,state,,medical marijuana card Arizona,§ 36-28\d\d,1,1,3448,571
+4,state,,theft of property Arkansas,§ 5-36-103$,1,1,2723,497
+5,state,,how long do I have to sue after a car accident in California,Civ\. Proc\. Code § 335\.1$,not found,1,3729,489
+6,state,,landlord won't return my deposit Colorado,§ 38-12-103$,1,1,2889,468
+7,state,,paid sick days Connecticut,§ 31-57[r-w],1,1,3844,512
+8,state,,underage drinking Delaware,"4, § 904$",5,5,2851,498
+9,state,,rent control in Washington DC,§ 42-3502\.,1,1,2938,411
+10,state,,burglary Florida,§ 810\.02$,2,2,2777,384
+11,state,,reckless driving Georgia,§ 40-6-390$,1,1,2922,380
+12,state,,do I need car insurance in Hawaii,§ 431:10C-(104|301|117),not found,not found,2854,466
+13,state,,battery Idaho,§ 18-903$,1,1,2730,432
+14,state,,secretly recording someone Illinois,5/14-[23],not found,1,3021,456
+15,state,,how is child support calculated in Indiana,§ 31-16-6-1,15,15,3050,399
+16,state,,operating while intoxicated Iowa,§ 321J\.2$,1,1,3099,426
+17,state,,can my landlord come in without asking Kansas,K\.S\.A\. 58-2557$,6,1,2862,463
+18,state,,harassment Kentucky,525\.0[78]0$,1,1,2697,484
+19,state,,simple battery Louisiana,14:35$,1,1,2889,402
+20,state,,earned paid leave Maine,"26, § (637|850-)",2,2,3387,478
+21,state,,permit to carry a handgun Maryland,Pub\. Safety § 5-30\d,2,2,3269,428
+22,state,,employer owes me wages Massachusetts,"ch\. 149, § (148|150)$",2,2,3983,417
+23,state,,leaving the scene of an accident Michigan,§ 257\.6(17|18|19|20),4,4,2705,417
+24,state,,landlord entering my apartment Minnesota,§ 504B\.211$,1,1,2717,406
+25,state,,grounds for divorce Mississippi,§ 93-5-1$,4,4,2594,454
+26,state,,driving while license suspended Missouri,§ 302\.321$,1,1,3070,390
+27,state,,fired without good cause Montana,§ 39-2-90\d,9,9,3189,454
+28,state,,minimum wage Nebraska,§ 48-1203,1,1,2675,395
+29,state,,how do I get a marriage license in Nevada,§ 122\.0[4-6]\d,2,2,3564,408
+30,state,,seat belt law New Hampshire,265:107-a$,not found,not found,2614,416
+31,state,,evicted for not paying rent New Jersey,§ 2A:18-(61\.1|53)$,6,6,3327,512
+32,state,,speed limit New Mexico,§ 66-7-301$,6,6,2778,480
+33,state,,petit larceny New York,§ 155\.25$,1,1,2673,388
+34,state,,driving while license revoked North Carolina,§ 20-28$,1,1,3092,437
+35,state,,hunting license North Dakota,§ 20\.1-03-,1,1,2735,419
+36,state,,assault Ohio,§ 2903\.1[1-4]$,1,1,2753,415
+37,state,,stand your ground Oklahoma,"21, § 1289\.25$",3,3,2630,413
+38,state,,bicycle helmet Oregon,§ 814\.48[4-9],7,1,2568,544
+39,state,,retail theft Pennsylvania,§ 3929$,2,2,2597,428
+40,state,,domestic violence arrest Rhode Island,§ 12-29-,1,1,2614,385
+41,state,,speeding South Carolina,§ 56-5-15[2-7]0$,1,1,2477,444
+42,state,,child abuse South Dakota,§ 26-(10-1|8A-),4,4,2694,457
+43,state,,aggravated assault Tennessee,§ 39-13-102$,1,1,2567,396
+44,state,,criminal trespass Texas,§ 30\.05$,1,1,2892,454
+45,state,,landlord shut off my utilities Utah,§ (78B-6-814|57-22-),not found,not found,2860,394
+46,state,,marijuana possession Vermont,"18, § 4230",2,2,3311,441
+47,state,,reckless driving by speeding Virginia,§ 46\.2-862$,3,3,2677,406
+48,state,,residential burglary Washington,§ 9A\.52\.025$,1,1,2668,407
+49,state,,malicious wounding West Virginia,§ 61-2-9$,2,2,2670,452
+50,state,,disorderly conduct Wisconsin,§ 947\.01$,1,1,3031,444
+51,state,,stalking Wyoming,§ 6-2-506$,1,1,2584,406
+52,territory,,minimum wage Puerto Rico,@PLACE_NOT_HELD,,,5925,453
+53,territory,,divorce in Guam,@PLACE_NOT_HELD,,,4180,508
+54,federal,,how long do I have to apply for asylum,8 U\.S\.C\. § 1158$,2,1,3436,407
+55,federal,,how old do you have to be to buy a handgun from a gun store,18 U\.S\.C\. § 922$,9,1,3184,566
+56,federal,,opening someone else's mail,18 U\.S\.C\. § 170[1-3]$,not found,1,5761,499
+57,federal,,threatening the president,18 U\.S\.C\. § 871$,not found,1,3719,451
+58,federal,,wage garnishment limit,15 U\.S\.C\. § 1673$,not found,1,3261,432
+59,federal,,flying a drone for fun,49 U\.S\.C\. § 44809$|14 C\.F\.R\. § 107\.,not found,1,2854,415
+60,federal,,"carrying more than $10,000 cash into the country",31 U\.S\.C\. § 5316$|31 C\.F\.R\. § 1010\.340$,not found,1,6035,811
+61,federal,,bank refused my loan because of my race,15 U\.S\.C\. § 1691|42 U\.S\.C\. § 3605$|12 C\.F\.R\. § 1002\.,not found,1,4666,573
+62,federal,,getting my job back after military service,38 U\.S\.C\. § 43\d\d$|20 C\.F\.R\. § 1002\.,not found,1,3240,461
+63,federal,,bumped from an overbooked flight,14 C\.F\.R\. § 250\.,1,1,2728,476
+64,federal,,lead paint disclosure when renting,42 U\.S\.C\. § 4852d$|24 C\.F\.R\. § 35\.|40 C\.F\.R\. § 745\.,1,1,3258,435
+65,federal,,wrong charge on my credit card bill,15 U\.S\.C\. § 1666|12 C\.F\.R\. § 1026\.13$,not found,1,3575,481
+66,citation,,42 usc 1983,^42 U\.S\.C\. § 1983$,1,1,1505,442
+67,citation,,21 U.S.C. 841(b)(1)(A),^21 U\.S\.C\. § 841$,1,1,1492,455
+68,citation,,26 USC § 501(c)(3),^26 U\.S\.C\. § 501$,1,1,2102,363
+69,citation,,29 CFR 825.100,^29 C\.F\.R\. § 825\.100$,1,1,1475,373
+70,citation,,12 CFR Part 1026,^12 C\.F\.R\. § 1026\.,1,1,1643,389
+71,citation,,Tex. Penal Code § 49.04,^Tex\. Penal Code § 49\.04$,1,1,2016,417
+72,citation,,Fla. Stat. § 784.011,^Fla\. Stat\. § 784\.011$,1,1,1471,436
+73,citation,,RCW 9A.32.030,Wash.*§ 9A\.32\.030$,not found,1,4694,419
+74,citation,,ORS 163.115,Or.*§ 163\.115$,not found,1,4075,423
+75,citation,,MCL 750.110,Mich.*§ 750\.110$,not found,1,5469,388
+76,citation,,N.J.S.A. 2C:11-3,N\.J\..*§ 2C:11-3$,1,1,1522,416
+77,citation,,O.C.G.A. § 16-5-1,^O\.C\.G\.A\. § 16-5-1$,1,1,1447,403
+78,citation,,A.R.S. 13-1105,Ariz\..*§ 13-1105$,2,1,1514,393
+79,citation,,C.R.S. 18-3-102,Colo\..*§ 18-3-102$,2,1,1520,439
+80,citation,,M.G.L. c. 265 § 1,"Mass\..*ch\. 265, § 1$",not found,1,15407,376
+81,citation,,720 ILCS 5/9-1,^720 ILCS 5/9-1$,1,1,1403,369
+82,citation,,fourteenth amendment,^U\.S\. Const\. amend\. XIV,1,1,1436,366
+83,citation,,Article I Section 8 of the Constitution,"^U\.S\. Const\. art\. I, § 8",1,1,1376,405
+84,citation,,18 USC 99999,@NOTHING,,,1109,416
+85,filter,oh,eviction,§ (1923\.|5321\.),1,1,2714,454
+86,filter,tx,abortion,§ 17[01],2,2,3037,416
+87,filter,us,passport,22 U\.S\.C\. § 21[1-9]|22 C\.F\.R\. § 51\.,1,1,4675,412
+88,filter,ca,burglary Texas,@CONFLICT,,,3447,445
+89,topic,ga,#voting,§ 21-2-,1,1,27,188
+90,topic,us,#work,29 (U\.S\.C|C\.F\.R),1,1,25,32
+91,odd,,security deposti california,Civ\. Code § 1950\.5$,not found,1,3580,391
+92,odd,,evicton notice texas,Prop\. Code § 24\.005$,not found,1,3204,494
+93,odd,,dui laws in tx,Penal Code § 49\.04$,not found,6,10626,438
+94,odd,,zzzqqq,@NOTHING,,,1560,435
+95,odd,,<script>alert(1)</script> theft,@SAFE,,,3174,501
+96,odd,,noise ordinance Cook County Illinois,@LOCAL,,,2902,407
+97,odd,,"theft -motor ""petty theft"" California",Penal Code § (484|486|488|490),1,1,1933,416
+98,federal,,Miranda rights,amend\. V$,not found,1,2563,385
+99,odd,,seal my criminal record ny,Crim\. Proc\. Law § 160\.5,1,1,3479,426
+100,odd,,EVICTION IN FLORIDA,§ 83\.(5|6),4,4,2951,367

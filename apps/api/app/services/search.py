@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.models import CodeNode, Jurisdiction
 from app.services import meaning
-from app.services.query import Group, Plan, compile_tsquery, parse
+from app.services.query import Group, Plan, compile_tsquery, landmarks, parse
 from app.services.statutes import get_reviewed_summaries_by_version_ids
 
 MAX_RESULTS = 200
@@ -63,16 +63,19 @@ class _Search:
         self.jurisdiction_id = jurisdiction_id
         self.place: dict[uuid.UUID, uuid.UUID] = {}  # version id -> jurisdiction id
         self.score: Counter[uuid.UUID] = Counter()
+        self.first: list[uuid.UUID] = []  # well-known laws for the idea, which lead whatever else is found
 
-    def add(self, weight: float, sql: str, **params) -> None:
+    def add(self, weight: float, sql: str, **params) -> list[uuid.UUID]:
         """Reciprocal rank fusion: a law several steps rank well comes first,
         without comparing scores that mean different things."""
         where = "AND ls.jurisdiction_id = :jid" if self.jurisdiction_id else ""
         if self.jurisdiction_id:
             params["jid"] = self.jurisdiction_id
-        for rank, (vid, jid) in enumerate(self.db.execute(text(sql.format(jurisdiction=where)), params)):
+        found = self.db.execute(text(sql.format(jurisdiction=where)), params).all()
+        for rank, (vid, jid) in enumerate(found):
             self.place[vid] = jid
             self.score[vid] += weight / (RANK_CONSTANT + rank)
+        return [vid for vid, _ in found]
 
     def ordered(self) -> list[uuid.UUID]:
         best = sorted(self.score, key=lambda v: (-self.score[v], str(v)))
@@ -80,8 +83,11 @@ class _Search:
             best = _spread({v: self.place[v] for v in best})
         return best[:MAX_RESULTS]
 
-    def citations(self, candidates: list[str], weight: float = 1.0) -> None:
-        self.add(
+    def lead_with(self, citations: list[str]) -> None:
+        self.first = self.citations(citations, weight=100)
+
+    def citations(self, candidates: list[str], weight: float = 1.0) -> list[uuid.UUID]:
+        return self.add(
             weight,
             """SELECT ls.statute_version_id, ls.jurisdiction_id
                FROM code_node cn JOIN law_search ls ON ls.code_node_id = cn.id
@@ -178,12 +184,15 @@ def _either(alternatives: list[list[Group]], excluded: str, weights: str = "") -
     return f"({query}){excluded}"
 
 
-def _run(search: _Search, plan: Plan) -> list[uuid.UUID]:
+def _run(search: _Search, plan: Plan, place: str | None) -> list[uuid.UUID]:
     search.citations(plan.citations)
-    if not search.score and plan.federal_citation:
-        # "29 CFR 1910" is a part: list its sections. Anything else we do not
-        # hold, and a law that merely shares its numbers would mislead.
-        search.citation_prefix(plan.federal_citation + ".")
+    if not search.score and plan.sure_citation:
+        # "29 CFR 1910" is a part and "RCW 9A.32" a chapter: list its sections.
+        # Anything else we do not hold, and a law that merely shares its
+        # numbers would mislead.
+        for mark in ".-:":
+            if not search.score:
+                search.citation_prefix(plan.sure_citation + mark)
         return search.ordered()
     if not search.score and plan.section_number:
         search.section_number(plan.section_number, plan.section_words)
@@ -208,10 +217,11 @@ def _run(search: _Search, plan: Plan) -> list[uuid.UUID]:
         # penalties are in the text.
         search.headings(0.8, _either(looser, "", "A"), everything, whole=everything)
     search.words(0.8, everything, everything)
-    if search.jurisdiction_id is None and not plan.excluded:
-        search.federal_headings(_either(plan.alternatives, ""))
-        if plan.landmarks:
-            search.citations(plan.landmarks, weight=100)
+    if not plan.excluded:
+        if place is None:
+            search.federal_headings(_either(plan.alternatives, ""))
+        if known := landmarks(plan.said, place):
+            search.lead_with(known)
     if search.score:  # one word out of two is a poor match, but better than an empty page
         looser = [groups for groups in looser if len(groups) >= 2]
     if looser and len(search.score) < MAX_RESULTS:
@@ -224,7 +234,8 @@ def _run(search: _Search, plan: Plan) -> list[uuid.UUID]:
         said = [word for group in plan.alternatives[0] for word in group.phrases[0]]
         if len(meaning.real_words(said)) < WORDS_FOR_MEANING_ALONE:
             return []
-    return _with_meaning(search.db, plan.question, search.jurisdiction_id, by_words)
+    merged = _with_meaning(search.db, plan.question, search.jurisdiction_id, by_words)
+    return search.first + [version_id for version_id in merged if version_id not in search.first]
 
 
 def _with_meaning(
@@ -238,17 +249,24 @@ def _with_meaning(
     return sorted(score, key=lambda v: (-score[v], str(v)))[:MAX_RESULTS]
 
 
+def places_by_name(db: Session) -> dict[str, uuid.UUID]:
+    return {name: jid for name, jid in db.query(Jurisdiction.name, Jurisdiction.id)}
+
+
 def hybrid_search(
-    db: Session, query: str, limit: int = 20, jurisdiction_id: uuid.UUID | None = None, offset: int = 0
+    db: Session, query: str, limit: int = 20, jurisdiction_id: uuid.UUID | None = None, offset: int = 0,
+    names: dict[str, uuid.UUID] | None = None,
 ) -> list[dict]:
     """jurisdiction_id restricts every step inside SQL. Without one, a place
-    the query itself names ("... in Texas") does the same job."""
-    names = {name: jid for name, jid in db.query(Jurisdiction.name, Jurisdiction.id)}
+    the query itself names ("... in Texas") does the same job.
+    `names` saves reading the places again when the caller has them."""
+    names = names or places_by_name(db)
     plan = parse(query, list(names))
     if jurisdiction_id is None and plan.jurisdiction:
         jurisdiction_id = names[plan.jurisdiction]
+    place = next((name for name, jid in names.items() if jid == jurisdiction_id), None)
     # The whole ranking is made before the page is cut, so pages never overlap.
-    page = _run(_Search(db, jurisdiction_id), plan)[offset : offset + limit]
+    page = _run(_Search(db, jurisdiction_id), plan, place)[offset : offset + limit]
     if not page:
         return []
 
@@ -260,7 +278,7 @@ def hybrid_search(
                            THEN ts_headline('english', left(sv.raw_text, 50000), to_tsquery('english', :q),
                                             'StartSel="", StopSel="", MaxWords=45, MinWords=25, MaxFragments=1')
                            ELSE left(sv.raw_text, 280) END,
-                      length(sv.raw_text)
+                      length(sv.raw_text), left(sv.raw_text, 400)
                FROM statute_version sv WHERE sv.id = ANY(:ids)"""
         ).bindparams(bindparam("ids", type_=ARRAY(UUID(as_uuid=True)))),
         {"q": everything, "ids": page},
@@ -272,17 +290,19 @@ def hybrid_search(
 
     results = []
     for position, version_id in enumerate(page, start=offset + 1):
-        _, node_id, passage, length = versions[version_id]
+        _, node_id, passage, length, begins = versions[version_id]
         node = nodes[node_id]
         summary = summaries.get(version_id)
         passage = " ".join(passage.split())
+        # A passage from the middle of a law must not read as its beginning.
+        starts_late = not " ".join(begins.split()).startswith(passage[:40])
         results.append(
             {
                 "statute_version_id": version_id,
                 "code_node": node,
                 "citation": node.citation,
                 "heading": node.heading,
-                "snippet": passage + ("..." if length > len(passage) else ""),
+                "snippet": ("..." if starts_late else "") + passage + ("..." if length > len(passage) else ""),
                 "plain_language_summary": summary.summary_text if summary else None,
                 "score": 1.0 / position,
             }

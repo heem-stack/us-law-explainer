@@ -79,6 +79,9 @@ class Release:
     corpus: str  # 'constitution' | 'statutes' | 'regulations'
     scope: str  # prefix shared by every identifier in this release
     expected_sections: int | None
+    # How one of its titles is cited, e.g. "{} U.S.C.", where "Title 18" alone
+    # could be another body's.
+    title_form: str = "Title {}"
 
 
 def text_hash(text: str) -> str:

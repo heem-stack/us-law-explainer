@@ -42,6 +42,8 @@ export const mockApiClient: LawExplainerApiClient = {
         rulings: rulingsOf(law),
       })),
       hasMore: false,
+      searchedFor: null,
+      namedPlace: null,
     };
   },
 

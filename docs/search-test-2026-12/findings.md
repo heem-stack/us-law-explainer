@@ -1,0 +1,64 @@
+# 100 searches across the United States: bugs and fixes
+
+December 26, 2026. The 100 searches cover all 50 states, D.C., Puerto Rico, Guam, federal law, citations, filters,
+topics, typing slips and nonsense. They are in `searches.json`, and the result of each is in `results.csv`.
+Each was typed into the site in a real browser, and one result was opened.
+
+## Results
+
+93 searches have a known right answer. The other 7 check that the page says the right thing.
+
+| | Live site, before | With the fixes |
+| --- | --- | --- |
+| Right law is the first result | 46 | 69 |
+| Right law in the first 3 | 60 | 80 |
+| Right law in the first 10 | 71 | 89 |
+| Pages that crashed or showed an error | 0 | 0 |
+
+How to read these numbers:
+
+- "Before" is https://usalawexplained.com on December 26, before the redesign release. "With the fixes" is a private copy
+  with all 2.1 million sections. **The fixes are not live yet**, and the live site must be tested again after each release.
+- The fixes were written with these 100 searches in view, so 89 is a best case. On 80 everyday questions kept aside,
+  the right law is in the first 10 for 39, against 38 before. Questions nobody has tuned for still miss about half the time.
+- Speeds in `results.csv` are not a fair comparison, because the private copy has no network delay.
+- Three expected answers were wrong in the first draft of the list and were corrected. Both columns use the corrected list.
+
+## Bugs fixed
+
+| # | Bug | Fix |
+| --- | --- | --- |
+| 1 | State citations such as RCW 9A.32.030, ORS 163.115, MCL 750.110 and M.G.L. c. 265 § 1 found nothing useful | The search reads 27 state short forms and several longer styles. In a check of 330 real sections, 328 came first |
+| 2 | A.R.S. and C.R.S. citations put another state's law first | Same fix: the short form now decides the state |
+| 3 | Typing slips ("security deposti", "evicton") missed the law | Slips are mended, and the page says what it searched for. Words in quotes are left alone |
+| 4 | Lowercase state codes ("dui laws in tx") were ignored | They are read as the state when the meaning is clear |
+| 5 | Results were limited to a named state while the filter still said "Everywhere we cover" | The page says which law it searched. If the filter and the search name different places, it offers the other one |
+| 6 | Searches about Puerto Rico and Guam never said we lack their laws | The page says so |
+| 7 | 11 everyday questions missed, such as opening someone's mail, wage garnishment and Miranda rights | New plain-word links, and direct pointers to well-known laws, each checked to exist |
+| 8 | Well-known laws were found but pushed down the list | They now lead |
+| 9 | "Security deposit California" missed Civ. Code § 1950.5, because California headings are chapter names | Direct pointers for California |
+| 10 | Excerpts taken from the middle of a law looked like its beginning | They start with "..." |
+| 11 | New York Penal Law was listed twice, one copy with odd dates | Migration 0008 deletes the old copy, if the new one is there |
+| 12 | The federal list mixed U.S. Code and C.F.R. titles under the same names, with two empty leftovers | Titles read "18 U.S.C." and "18 C.F.R.", and the leftovers go (migration 0008) |
+| 13 | The coverage page said we hold all of Hawaii's laws, and did not name Kentucky's gaps | Both are marked partial, with the missing chapters named |
+| 14 | The list of places read the whole law table each time, about 4 seconds at full size, on every search page | It uses an index: about 0.1 seconds |
+| 15 | "VA disability benefits" and "VA loan" were read as Virginia | They now mean Veterans Affairs. "Burglary VA" still means Virginia |
+
+Migration 0008 changes the live database. It **deletes** the duplicate New York sections and empty containers. It never
+deletes a section that has a summary, ruling or finding. Undoing the migration does not bring the deleted rows back.
+
+## Still open
+
+| Search or problem | Why |
+| --- | --- |
+| Car insurance in Hawaii | Our source lacks chapters 412, 431, 432, 490 and 560. We need another source |
+| Kentucky chapters 14A, 154, 224, 271B, 286, 304, 355 and 386B | Same |
+| Seat belt law in New Hampshire (265:107-a) | Our source does not provide this section |
+| Child support calculation in Indiana | Found, but in 15th place |
+| Landlord shutting off utilities in Utah | Not found |
+| North Carolina "§ 8C-1, Rule 1005" typed in short form | Not first |
+| About 45 headings contain hidden hyphens ("gen-erally") | Comes from the source text. Not fixed |
+
+## Run it again
+
+From this folder, with Playwright installed: `node run.cjs https://usalawexplained.com out.json`

@@ -166,3 +166,11 @@ def test_text_comes_with_its_source_and_credit(client, db_session):
     assert version["source"]["is_official"] is False
     hit = client.get("/search", params={"q": "creditedwordqq"}).json()["results"][0]
     assert hit["attribution"] == "Credit P"
+
+
+def test_the_constitution_is_listed_before_laws_and_laws_before_regulations(client, db_session):
+    j = make_jurisdiction(db_session)
+    for order, (scope, citation) in enumerate((("cfr", "1 C.F.R."), ("usc", "1 U.S.C."), ("const", "Constitution"))):
+        make_code_node(db_session, j, node_type="title", citation=citation, source_identifier=f"{scope}:/x", sort_order=order)
+    top = client.get(f"/jurisdiction/{j.id}/code", params={"depth": 1}).json()
+    assert [n["citation"] for n in top] == ["Constitution", "1 U.S.C.", "1 C.F.R."]

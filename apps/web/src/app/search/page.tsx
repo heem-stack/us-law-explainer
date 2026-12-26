@@ -14,7 +14,7 @@ import { TOPICS, type Jurisdiction, type Topic } from "@/lib/api/types";
 import { looksLocal } from "@/lib/local-law";
 import { href, pageParam, param, type SearchParams } from "@/lib/params";
 import { pageMetadata } from "@/lib/seo";
-import { findState, STATES } from "@/lib/us-states";
+import { findState, STATES, territoryIn } from "@/lib/us-states";
 
 const MAX_QUERY_CHARS = 300;
 
@@ -33,6 +33,11 @@ function findPlace(code: string): Place | undefined {
   if (code === "us") return { code, name: "federal" };
   const state = findState(code);
   return state && { code, name: state.name, codeUrl: state.codeUrl };
+}
+
+function placeNamed(name: string | null | undefined): Place | undefined {
+  const code = name === "United States" ? "us" : STATES.find((s) => s.name === name)?.code.toLowerCase();
+  return code ? findPlace(code) : undefined;
 }
 
 async function readParams(searchParams: SearchParams) {
@@ -141,6 +146,8 @@ async function Results({
     place && !jurisdiction
       ? null
       : await apiClient.search({ query: query || undefined, topic, jurisdictionId: jurisdiction?.id, page });
+  const named = placeNamed(results?.namedPlace);
+  const territory = territoryIn(query);
 
   return (
     <>
@@ -149,6 +156,29 @@ async function Results({
         {place && ` in ${place.name} law`}
       </h1>
       <PlaceFilter query={query} topic={topic} place={place} jurisdictions={jurisdictions} />
+
+      {results?.searchedFor && (
+        <p className="mt-6 text-[18px] leading-[28px]">
+          We searched for <strong>{results.searchedFor}</strong>.
+        </p>
+      )}
+      {named && !place && (
+        <p className="mt-6 max-w-4xl">Your search names a place, so we only searched {named.name} law.</p>
+      )}
+      {named && place && named.code !== place.code && (
+        <p className="mt-6 max-w-4xl bg-surface-2 p-4">
+          We only searched {place.name} law, but your search names another place.{" "}
+          <Link href={href("/search", { q: query, jurisdiction: named.code })} className="link">
+            Search {named.name} law instead
+          </Link>
+          .
+        </p>
+      )}
+      {territory && (
+        <p className="mt-6 max-w-4xl bg-surface-2 p-4">
+          We don&apos;t have {territory}&apos;s own laws yet. Any results here are from other places.
+        </p>
+      )}
 
       {query && looksLocal(query) && (
         <p className="mt-6 max-w-4xl bg-surface-2 p-4">

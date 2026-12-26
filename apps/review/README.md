@@ -83,32 +83,61 @@ ever called from `seed/seed_data.py` against a local sqlite file.
 ## Drafting with a free model
 
 "Draft with AI" uses an open model that runs on a computer of ours, so it costs
-nothing per summary and no paid service is involved. With [Ollama](https://ollama.com):
+nothing per summary and no paid service is involved. It needs about 14 GB of free
+memory and no graphics card. With [llama.cpp](https://github.com/ggml-org/llama.cpp):
 
 ```bash
-OLLAMA_CONTEXT_LENGTH=16384 ollama serve
-ollama pull gemma4:12b
+llama-server -hf unsloth/gemma-4-26B-A4B-it-GGUF:UD-Q3_K_M --no-mmproj \
+  -c 16384 -np 2 --swa-full --port 8080 --chat-template-kwargs '{"enable_thinking":false}'
 ```
 
 then in `.env`:
 
 ```
-DRAFT_MODEL_URL=http://localhost:11434/v1
-DRAFT_MODEL=gemma4:12b
+DRAFT_MODEL_URL=http://localhost:8080/v1
+DRAFT_MODEL=gemma-4-26B-A4B-it-UD-Q3_K_M
 ```
 
-llama.cpp's `llama-server` and LM Studio work the same way with their own
-address. The context length matters: with a smaller one Ollama drops the start of
-a long law without saying so. The tool compares how much the server says it read
-with the length of the law, and refuses the draft if part was dropped.
+The first start downloads the model (12.7 GB, Apache-2.0). `-np 2` with `-c 16384`
+gives the writer and the checker 8,192 tokens each, so the server does not read the
+law again for every request. With a smaller context some servers drop the start of a
+law without saying so; the tool compares how much the server says it read with what
+was sent, and refuses the draft if part was dropped. Ollama and LM Studio speak the
+same format, but the scores below are for this model file.
 
-We recommend Gemma 4 12B (Apache-2.0, about 7 GB to download, wants a computer
-with 16 GB of memory). On 12 real laws, graded by hand against the full text in
-December 2026, it wrote 3 summaries with a false statement; Qwen3.5 9B wrote 5
-and Gemma 4 E4B wrote 6. Its mistakes were on laws with many conditions: "and"
-where the law says "or", a time limit turned around, a defense described as a
-crime. Asking the model to check its own work caught none of them, and neither
-did the number check, so an editor has to compare every draft with the law.
+A draft is made one part of the law at a time: rewrite, check, correct. The steps are
+at the top of `app/services/llm_drafting.py`. The everyday wording and the meanings
+under "Words to know" come from the lists in `app/services/legal_words.py`, which an
+editor can add to. A part that does not pass the checks is shown "In the law's own
+words", so a doubtful rewrite is never presented as if it were right.
+
+Accuracy, on 100 laws that were not used to build the method, each read against the law
+by one reader (Claude, not a lawyer):
+
+| Result | Laws |
+|---|---|
+| Accurate, nothing to change | 71 |
+| Accurate, wording or layout could be better | 21 |
+| Wrong or misleading | 4 |
+| Nothing saved, write the summary by hand | 4 |
+
+So 92 of 100 laws got an accurate summary, or 92 of the 96 that were written (96%). The
+goal was 97 of 100, and this misses it. With 100 laws the true rate could be anywhere from
+about 85% to 96%. The four wrong ones:
+
+- the words a warning sign must show were cut (the rules now check this; the model was not
+  run again after that change);
+- a ban on part of a repair lien was given as a ban on all of it;
+- "except as otherwise provided" was dropped, so a time limit read as fixed;
+- the right to answer as if a sealed arrest never happened was given only as a right to
+  answer questions about it.
+
+The rules do not catch the last three kinds, so a person must compare every draft with its
+law. Thirteen of the 96 summaries show at least one part in the law's own words. The middle
+reading grade was 11.3, against 18.1 for the laws. The longest law was about 3,400
+characters; longer ones are not tested. A draft took 3 to 4 minutes on average, and up to 14,
+on a 4-core computer. The test ran the model file inside Python, not through the server
+command above.
 
 The review page also compares the numbers in a summary with those in the law
 (`app/services/summary_check.py`) and lists any that do not match.

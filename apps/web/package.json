@@ -30,5 +30,10 @@
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "wrangler": "^4.177.0"
+  },
+  "overrides": {
+    "@node-minify/terser": {
+      "terser": "^5.51.3"
+    }
   }
 }

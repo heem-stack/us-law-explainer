@@ -4,9 +4,9 @@ import { Suspense } from "react";
 import { apiClient } from "@/lib/api/client";
 import { STATES } from "@/lib/us-states";
 import { ExternalLink } from "./ExternalLink";
+import { Section } from "./Section";
 
-const ROW =
-  "flex min-h-11 items-center rounded-md border border-border-strong bg-surface-0 px-3 font-medium text-accent-600 hover:bg-accent-100 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600";
+const ENTRY = "link flex min-h-10 items-center py-1";
 
 /**
  * Federal, then the states, then DC, as a plain list (docs/design-system.md
@@ -15,26 +15,29 @@ const ROW =
  */
 export function JurisdictionPicker() {
   return (
-    <div>
-      <h2 className="text-[24px] font-bold leading-[32px] text-ink-900">Browse by State</h2>
-      <p className="mt-1 text-ink-700">
-        Pick federal law, or a state. Looking for county or city law?{" "}
-        <Link href="/local-law" className="font-medium text-accent-600 underline underline-offset-2">
-          See local-law options
-        </Link>
-        .
-      </p>
-      <ul className="mt-4">
-        <li>
-          <Link href="/search?jurisdiction=us" className={ROW}>
-            Federal law (U.S. Code &amp; regulations)
+    <Section
+      id="places"
+      title="Browse by place"
+      intro={
+        <>
+          Federal law applies everywhere in the country. Each state adds its own. For county and city law, see{" "}
+          <Link href="/local-law" className="link">
+            where to look
           </Link>
-        </li>
-      </ul>
+          .
+        </>
+      }
+    >
+      <p className="border-b border-border-subtle pb-4">
+        <Link href="/search?jurisdiction=us" className="link text-[18px] font-semibold">
+          Federal law
+        </Link>
+        <span className="mt-1 block">The Constitution, the U.S. Code and federal regulations</span>
+      </p>
       <Suspense fallback={<StateList />}>
         <StateListWithCoverage />
       </Suspense>
-    </div>
+    </Section>
   );
 }
 
@@ -56,10 +59,10 @@ function StateList({ covered }: { covered?: Set<string> }) {
   const elsewhere = STATES.filter((s) => covered && !covered.has(s.code));
   return (
     <>
-      <ul className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-3 columns-2 gap-x-6 sm:columns-3 xl:columns-4">
         {here.map((state) => (
-          <li key={state.code}>
-            <Link href={`/search?jurisdiction=${state.code.toLowerCase()}`} className={ROW}>
+          <li key={state.code} className="break-inside-avoid">
+            <Link href={`/search?jurisdiction=${state.code.toLowerCase()}`} className={ENTRY}>
               {state.name}
             </Link>
           </li>
@@ -67,11 +70,11 @@ function StateList({ covered }: { covered?: Set<string> }) {
       </ul>
       {elsewhere.length > 0 && (
         <>
-          <h3 className="mt-6 text-[16px] font-semibold text-ink-900">States we don&apos;t have yet</h3>
-          <p className="mt-1 text-ink-700">These links leave this site and go to the state&apos;s own law pages.</p>
-          <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-[14px] sm:grid-cols-3 lg:grid-cols-4">
+          <h3 className="mt-8 text-[18px] font-semibold text-ink-900">States we don&apos;t have yet</h3>
+          <p className="mt-1">These links leave this site and go to each state&apos;s own law pages.</p>
+          <ul className="mt-2 columns-2 gap-x-6 sm:columns-3 xl:columns-4">
             {elsewhere.map((state) => (
-              <li key={state.code}>
+              <li key={state.code} className="flex min-h-10 break-inside-avoid items-center py-1">
                 <ExternalLink href={state.codeUrl}>{state.name}</ExternalLink>
               </li>
             ))}

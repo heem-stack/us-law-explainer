@@ -13,6 +13,6 @@ export default defineConfig({
   use: { baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000", trace: "off" },
   projects: [
     { name: "desktop", use: devices["Desktop Chrome"] },
-    { name: "phone", use: devices["Pixel 7"], testIgnore: /crawl/ },
+    { name: "phone", use: devices["Pixel 7"], testIgnore: /crawl|seo/ },
   ],
 });

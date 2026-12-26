@@ -3,19 +3,19 @@
 {% block title %}Review summary{% endblock %}
 {% block content %}
 <h1>{{ code_node.citation }}</h1>
-<p class="caveat">Legal-information tool only. This summary is a plain-language restatement, not legal advice.
-  {% if state == "approved" %}It is public now.{% else %}It is invisible to end users until you approve it.{% endif %}</p>
+<p class="caveat">This summary restates the law in plain language. It must not give advice.
+  {% if state == "approved" %}It is public now.{% else %}It is not public until you approve it.{% endif %}</p>
 {{ forms.error_panel(errors) }}
 <div class="side-by-side">
   {{ forms.statute_panel(statute) }}
   <div class="panel">
-    <h3>Plain-language summary</h3>
+    <h2>Plain-language summary</h2>
     <p>
-      {% if state == "approved" %}<span class="pill pill-review-verified">approved</span>
-      {% elif state == "rejected" %}<span class="pill pill-review-rejected">rejected</span>
-      {% else %}<span class="pill pill-review-candidate">needs review</span>{% endif %}
-      {% if in_band %}<span class="pill pill-band-ok">in 4-6 band</span>
-      {% else %}<span class="pill pill-band-warn">outside 4-6 band</span>{% endif %}
+      {% if state == "approved" %}<span class="pill pill-review-verified">Approved</span>
+      {% elif state == "rejected" %}<span class="pill pill-review-rejected">Rejected</span>
+      {% else %}<span class="pill pill-review-candidate">Needs review</span>{% endif %}
+      {% if in_band %}<span class="pill pill-band-ok">Grade 4 to 6</span>
+      {% else %}<span class="pill pill-band-warn">Outside grade 4 to 6</span>{% endif %}
     </p>
     <p>
       <strong>Reading grade:</strong> {{ live_grade }}

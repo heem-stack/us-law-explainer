@@ -1,20 +1,17 @@
 import { LocalLawStub } from "@/components/LocalLawStub";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "County & city law | US Law Explainer",
-};
+export const metadata = pageMetadata({
+  title: "County and city law: where to find it",
+  description:
+    "How to find county and city ordinances: the two sites where most local governments publish their laws, and who to ask if yours isn't there.",
+  path: "/local-law",
+});
 
 export default function LocalLawPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <h1 className="text-[32px] font-bold leading-[40px] text-ink-900">County &amp; City Law</h1>
-      <p className="mt-2 text-ink-700">
-        This platform covers federal and state law. Here&apos;s where to look for law at the county or
-        city level.
-      </p>
-      <div className="mt-6">
-        <LocalLawStub />
-      </div>
+    <div className="wrap pt-10 sm:pt-14">
+      <LocalLawStub />
     </div>
   );
 }

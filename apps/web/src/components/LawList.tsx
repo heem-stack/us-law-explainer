@@ -2,20 +2,33 @@ import Link from "next/link";
 import type { LawLink, SearchHit } from "@/lib/api/types";
 import { shortCitation } from "@/lib/format";
 import { statusLabel } from "@/lib/legal-status";
+import { Credit } from "./Credit";
+import { LinkPending } from "./LinkPending";
 
-const CARD =
-  "group block rounded-md border border-border-subtle bg-surface-0 p-4 shadow-[0_4px_12px_rgba(20,33,61,0.06)] hover:border-border-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-600";
-const TITLE = "mt-1 block font-semibold text-accent-600 group-hover:underline";
+/** The whole row is the link, so it is easy to hit on a phone. */
+const ROW = "group block py-4 hover:bg-surface-1 sm:-mx-3 sm:px-3";
+const TITLE = "link group-hover:decoration-current";
 
 /** Laws, titles or chapters to open. Every row is a link to its own page. */
 export function LawList({ laws }: { laws: LawLink[] }) {
   return (
-    <ul className="mt-4 space-y-2">
+    <ul className="mt-5 divide-y divide-border-subtle border-y border-border-subtle">
       {laws.map((law) => (
         <li key={law.id}>
-          <Link href={`/statute/${law.id}`} className={CARD}>
-            <span className="block font-serif text-[14px] font-medium text-ink-500">{shortCitation(law.citation)}</span>
-            {law.heading && <span className={`${TITLE} text-[16px]`}>{law.heading}</span>}
+          <Link
+            href={`/statute/${law.id}`}
+            className={`${ROW} sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] sm:items-baseline sm:gap-x-6 sm:py-3`}
+          >
+            <span className={`block break-words font-serif text-[16px] ${law.heading ? "text-ink-700" : TITLE}`}>
+              {shortCitation(law.citation)}
+              {!law.heading && <LinkPending />}
+            </span>
+            {law.heading && (
+              <span>
+                <span className={`${TITLE} text-[17px]`}>{law.heading}</span>
+                <LinkPending />
+              </span>
+            )}
           </Link>
         </li>
       ))}
@@ -27,26 +40,29 @@ export function SearchHitList({ hits }: { hits: SearchHit[] }) {
   const credits = [...new Set(hits.flatMap((hit) => hit.attribution ?? []))];
   return (
     <>
-      <ul className="mt-4 space-y-4">
+      <ul className="mt-6 max-w-4xl divide-y divide-border-subtle border-y border-border-subtle">
         {hits.map((hit) => (
           <li key={hit.id}>
-            <Link href={`/statute/${hit.id}`} className={CARD}>
-              <span className="block text-[13px] font-medium leading-[18px] text-ink-500">
-                <span className="font-serif text-[14px]">{hit.citation}</span> · {hit.jurisdictionName} ·{" "}
+            <Link href={`/statute/${hit.id}`} className={`${ROW} py-5`}>
+              <h2 className={`${TITLE} text-[20px] font-semibold leading-[28px]`}>{hit.heading ?? hit.citation}</h2>
+              <LinkPending />
+              <span className="mt-1 block text-[15px] text-ink-500">
+                <span className="font-serif text-[16px] text-ink-900">{hit.citation}</span> · {hit.jurisdictionName} ·{" "}
                 {statusLabel(hit.status, hit.rulings)}
               </span>
-              <h2 className={`${TITLE} text-[20px] leading-[28px]`}>{hit.heading ?? hit.citation}</h2>
-              <p className="mt-2 line-clamp-3 text-ink-700">{hit.excerpt}</p>
+              <p className="mt-2 line-clamp-3 max-w-[62ch]">{hit.excerpt}</p>
             </Link>
           </li>
         ))}
       </ul>
       {credits.length > 0 && (
-        <div className="mt-6 break-words text-[13px] text-ink-500">
+        <div className="mt-6 max-w-[80ch] break-words text-[14px] text-ink-500">
           <h2 className="font-semibold">Credit for the texts above</h2>
           <ul>
             {credits.map((credit) => (
-              <li key={credit}>{credit}</li>
+              <li key={credit}>
+                <Credit text={credit} />
+              </li>
             ))}
           </ul>
         </div>

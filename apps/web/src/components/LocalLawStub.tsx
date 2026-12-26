@@ -1,49 +1,42 @@
 import { ExternalLink } from "./ExternalLink";
 
+const HOSTS = [
+  { name: "Municode Library", url: "https://library.municode.com/", note: "Choose the state, then the county or city." },
+  {
+    name: "American Legal Publishing Code Library",
+    url: "https://codelibrary.amlegal.com/",
+    note: "Try this one if your city or county is not on Municode.",
+  },
+];
+
 /**
- * County/city ordinances are explicitly out of scope for MVP
- * (docs/mvp-tech-spec.md §1.2, §9): no vendor-neutral bulk API spans
- * Municode / American Legal Publishing / General Code / Code Publishing
- * Co. (docs/research-report.md), so instead of ingesting local text we
- * link out to where a reader can look it up themselves, with a clear
- * disclaimer that this platform hasn't verified that content. Styled per
- * docs/design-system.md §6.6: same card treatment as elsewhere, surface-1
- * background, plain outbound links, one-line meta-type disclaimer.
+ * We hold no county or city law (docs/mvp-tech-spec.md §1.2, §9: no source
+ * covers them all), so this says so and points to where they are published.
  */
 export function LocalLawStub({ query }: { query?: string }) {
   return (
-    <section
-      aria-labelledby="local-law-heading"
-      className="rounded-md border border-border-subtle bg-surface-1 p-6"
-    >
-      <h2 id="local-law-heading" className="text-[24px] font-bold leading-[32px] text-ink-900">
-        Local laws aren&apos;t covered by this platform yet
-      </h2>
-      <p className="mt-2 text-ink-700">
-        {query ? (
+    <div className="max-w-3xl">
+      <h1 className="title-page">County and city law</h1>
+      <p className="mt-3 text-[18px] leading-[28px]">
+        {query && (
           <>
-            Your search for <strong>&ldquo;{query}&rdquo;</strong> looks like it&apos;s about a county or
-            city law.
+            Your search for <strong>&ldquo;{query}&rdquo;</strong> looks like it is about a county or city.{" "}
           </>
-        ) : (
-          "County and municipal ordinances aren't in this platform's database yet."
-        )}{" "}
-        We only cover federal and state law right now. Most city and county laws are hosted by one of a
-        few outside services — try one of these instead:
+        )}
+        We only have federal and state law. Most counties and cities publish their laws on one of these two sites.
       </p>
-      <ul className="mt-4 space-y-2">
-        <li>
-          <ExternalLink href="https://library.municode.com/">Municode Library</ExternalLink>{" "}
-          — search by state, then county or city.
-        </li>
-        <li>
-          <ExternalLink href="https://codelibrary.amlegal.com/">American Legal Publishing Code Library</ExternalLink>{" "}
-          — another common host for local ordinances.
-        </li>
+      <ul className="mt-6 divide-y divide-border-subtle border-y border-border-subtle">
+        {HOSTS.map(({ name, url, note }) => (
+          <li key={url} className="py-4 text-[18px] leading-[28px]">
+            <ExternalLink href={url}>{name}</ExternalLink>
+            <span className="block text-[16px] leading-[24px]">{note}</span>
+          </li>
+        ))}
       </ul>
-      <p className="mt-4 text-[13px] font-medium leading-[18px] text-ink-500">
-        Local laws aren&apos;t covered yet — this link leaves the platform and isn&apos;t verified by it.
+      <p className="mt-6">
+        We don&apos;t run these sites or check what is on them. If you can&apos;t find a law there, ask the county or
+        city clerk&apos;s office.
       </p>
-    </section>
+    </div>
   );
 }

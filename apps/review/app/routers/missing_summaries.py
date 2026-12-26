@@ -173,10 +173,11 @@ def draft_summary(
     if _usable_summary_id(db, statute_version_id):
         return _write_page(request, db, statute_version_id, text=summary_text, status_code=409)
 
-    raw_text, citation = statute.raw_text, db.get(CodeNode, statute.code_node_id).citation
+    node = db.get(CodeNode, statute.code_node_id)
+    raw_text, citation, heading = statute.raw_text, node.citation, node.heading
     db.rollback()  # do not hold a database transaction open while the model writes
     try:
-        draft = draft_plain_language_summary(raw_text, citation=citation)
+        draft = draft_plain_language_summary(raw_text, citation=citation, heading=heading or "")
     except DraftingError as exc:
         return _write_page(
             request, db, statute_version_id, text=summary_text, errors=[str(exc)], status_code=502

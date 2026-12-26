@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   load:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # not latest: newer pdftotext versions lay out some constitutions differently
     timeout-minutes: 350
     env:
       API_DATABASE_URL: ${{ secrets.LAW_DATABASE_URL }}
@@ -35,9 +35,9 @@ jobs:
           if [ -n "$API_DATABASE_URL" ]; then echo "yes=true" >> "$GITHUB_OUTPUT"
           elif [ "${{ github.event_name }}" = schedule ]; then echo "::notice::LAW_DATABASE_URL is not set, so nothing was loaded."
           else echo "::error::Add the repository secret LAW_DATABASE_URL first."; exit 1; fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.ready.outputs.yes
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: steps.ready.outputs.yes
         with:
           python-version: "3.12"

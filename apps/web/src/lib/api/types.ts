@@ -132,7 +132,7 @@ export interface Page<T> {
 export interface SearchResults extends Page<SearchHit> {
   /** The query with its typing slips mended, when that is what was searched. */
   searchedFor: string | null;
-  /** The place the query itself names. With no jurisdictionId, only its laws were searched. */
+  /** The place the query itself names. With no jurisdictionId, only its laws were searched, plus the main federal laws on the topic. */
   namedPlace: string | null;
 }
 

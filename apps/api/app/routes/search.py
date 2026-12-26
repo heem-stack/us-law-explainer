@@ -1,10 +1,9 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models import CodeNode, LawSource, StatuteVersion
 from app.schemas import SearchResponseOut, SearchResultOut
 from app.services import spelling
 from app.services.query import parse
@@ -41,18 +40,6 @@ def search(
 
     version_ids = {r["statute_version_id"] for r in page}
     node_ids = [r["code_node"].id for r in page]
-    versions = {
-        version_id: (status, attribution)
-        for version_id, status, attribution in db.query(
-            StatuteVersion.id, StatuteVersion.status, LawSource.attribution
-        )
-        .outerjoin(LawSource, LawSource.id == StatuteVersion.source_id)
-        .filter(StatuteVersion.id.in_(version_ids))
-    }
-    jurisdictions = {
-        node.id: node.jurisdiction
-        for node in db.query(CodeNode).options(joinedload(CodeNode.jurisdiction)).filter(CodeNode.id.in_(node_ids))
-    }
     treatment = get_verified_judicial_treatment(db, node_ids, version_ids)
 
     return SearchResponseOut(
@@ -62,9 +49,6 @@ def search(
         results=[
             SearchResultOut(
                 **r,
-                jurisdiction=jurisdictions[r["code_node"].id],
-                status=versions[r["statute_version_id"]][0],
-                attribution=versions[r["statute_version_id"]][1],
                 judicial_treatment=treatment[r["code_node"].id],
             )
             for r in page

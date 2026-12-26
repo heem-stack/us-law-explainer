@@ -16,12 +16,13 @@ Enforcement per spec §8: any plain-language summary surfaced in a result must
 be human_reviewed = true, or omitted.
 """
 
+import re
 import uuid
 from collections import Counter
 
 from sqlalchemy import bindparam, text
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.models import CodeNode, Jurisdiction
 from app.services import meaning
@@ -30,9 +31,9 @@ from app.services.statutes import get_reviewed_summaries_by_version_ids
 
 MAX_RESULTS = 200
 # A common word can match hundreds of thousands of sections. Ranking reads each
-# match, so rank at most this many; the heading step runs first and has already
+# match from disk, so rank at most this many (3,000 found no more right laws); the heading step runs first and has already
 # found the sections that are *about* the words.
-RANK_LIMIT = 3000
+RANK_LIMIT = 1000
 # Headings have their own small vector, cheap enough to rank them all.
 HEAD_LIMIT = 50000
 # How fast a step's vote fades with rank; small, so the first few count most.
@@ -56,26 +57,46 @@ def _spread(found: dict[uuid.UUID, uuid.UUID]) -> list[uuid.UUID]:
 
 
 class _Search:
-    """Runs each step, then merges their rankings."""
+    """Collects steps, runs them together, then merges their rankings.
+
+    The database is a network trip away, and ten trips cost more than most of
+    the steps themselves, so steps that don't depend on each other share one."""
 
     def __init__(self, db: Session, jurisdiction_id: uuid.UUID | None) -> None:
         self.db = db
         self.jurisdiction_id = jurisdiction_id
         self.place: dict[uuid.UUID, uuid.UUID] = {}  # version id -> jurisdiction id
         self.score: Counter[uuid.UUID] = Counter()
+        self.steps: list[tuple[float, str]] = []
+        self.params: dict = {}
+        self.lead_step: int | None = None
         self.first: list[uuid.UUID] = []  # well-known laws for the idea, which lead whatever else is found
 
-    def add(self, weight: float, sql: str, **params) -> list[uuid.UUID]:
+    def add(self, weight: float, sql: str, **params) -> None:
+        """Plans a step. `run` sends it."""
+        where = "AND ls.jurisdiction_id = :jid" if self.jurisdiction_id else ""
+        step = len(self.steps)
+        sql = re.sub(r"(?<!:):(?!jid\b)([a-z]+)", rf":\1_{step}", sql.format(jurisdiction=where))
+        self.steps.append((weight, sql))
+        self.params.update({f"{name}_{step}": value for name, value in params.items()})
+
+    def run(self) -> None:
         """Reciprocal rank fusion: a law several steps rank well comes first,
         without comparing scores that mean different things."""
-        where = "AND ls.jurisdiction_id = :jid" if self.jurisdiction_id else ""
+        if not self.steps:
+            return
+        union = " UNION ALL ".join(
+            f"SELECT {n} AS step, row_number() OVER () AS place, s.* FROM ({sql}) s(vid, jid)"
+            for n, (_, sql) in enumerate(self.steps)
+        )
         if self.jurisdiction_id:
-            params["jid"] = self.jurisdiction_id
-        found = self.db.execute(text(sql.format(jurisdiction=where)), params).all()
-        for rank, (vid, jid) in enumerate(found):
+            self.params["jid"] = self.jurisdiction_id
+        for step, place, vid, jid in self.db.execute(text(f"{union} ORDER BY step, place"), self.params).all():
             self.place[vid] = jid
-            self.score[vid] += weight / (RANK_CONSTANT + rank)
-        return [vid for vid, _ in found]
+            self.score[vid] += self.steps[step][0] / (RANK_CONSTANT + place - 1)
+            if step == self.lead_step:
+                self.first.append(vid)
+        self.steps, self.params, self.lead_step = [], {}, None
 
     def ordered(self) -> list[uuid.UUID]:
         best = sorted(self.score, key=lambda v: (-self.score[v], str(v)))
@@ -84,10 +105,11 @@ class _Search:
         return best[:MAX_RESULTS]
 
     def lead_with(self, citations: list[str]) -> None:
-        self.first = self.citations(citations, weight=100)
+        self.lead_step = len(self.steps)
+        self.citations(citations, weight=100)
 
-    def citations(self, candidates: list[str], weight: float = 1.0) -> list[uuid.UUID]:
-        return self.add(
+    def citations(self, candidates: list[str], weight: float = 1.0) -> None:
+        self.add(
             weight,
             """SELECT ls.statute_version_id, ls.jurisdiction_id
                FROM code_node cn JOIN law_search ls ON ls.code_node_id = cn.id
@@ -96,9 +118,9 @@ class _Search:
             candidates=candidates,
         )
 
-    def citation_prefix(self, prefix: str) -> None:
+    def citation_prefix(self, weight: float, prefix: str) -> None:
         self.add(
-            1.0,
+            weight,
             """SELECT ls.statute_version_id, ls.jurisdiction_id
                FROM code_node cn JOIN law_search ls ON ls.code_node_id = cn.id
                WHERE lower(cn.citation) COLLATE "C" >= :prefix AND lower(cn.citation) COLLATE "C" < :prefix || '~'
@@ -185,17 +207,20 @@ def _either(alternatives: list[list[Group]], excluded: str, weights: str = "") -
 
 
 def _run(search: _Search, plan: Plan, place: str | None) -> list[uuid.UUID]:
-    search.citations(plan.citations)
+    if plan.citations:
+        search.citations(plan.citations)
+        search.run()
     if not search.score and plan.sure_citation:
         # "29 CFR 1910" is a part and "RCW 9A.32" a chapter: list its sections.
         # Anything else we do not hold, and a law that merely shares its
         # numbers would mislead.
-        for mark in ".-:":
-            if not search.score:
-                search.citation_prefix(plan.sure_citation + mark)
+        for weight, mark in ((1.0, "."), (0.01, "-"), (0.0001, ":")):
+            search.citation_prefix(weight, plan.sure_citation + mark)
+        search.run()
         return search.ordered()
     if not search.score and plan.section_number:
         search.section_number(plan.section_number, plan.section_words)
+        search.run()
     if search.score or not plan.alternatives:
         return search.ordered()  # they asked for a specific section and we have it
 
@@ -222,11 +247,13 @@ def _run(search: _Search, plan: Plan, place: str | None) -> list[uuid.UUID]:
             search.federal_headings(_either(plan.alternatives, ""))
         if known := landmarks(plan.said, place):
             search.lead_with(known)
+    search.run()
     if search.score:  # one word out of two is a poor match, but better than an empty page
         looser = [groups for groups in looser if len(groups) >= 2]
     if looser and len(search.score) < MAX_RESULTS:
         # Far weaker evidence, so it only ever fills in behind the rest.
         search.words(0.001, _either(looser, excluded), everything)
+        search.run()
     by_words = search.ordered()
     if not plan.question:
         return by_words
@@ -278,19 +305,24 @@ def hybrid_search(
                            THEN ts_headline('english', left(sv.raw_text, 50000), to_tsquery('english', :q),
                                             'StartSel="", StopSel="", MaxWords=45, MinWords=25, MaxFragments=1')
                            ELSE left(sv.raw_text, 280) END,
-                      length(sv.raw_text), left(sv.raw_text, 400)
-               FROM statute_version sv WHERE sv.id = ANY(:ids)"""
+                      length(sv.raw_text), left(sv.raw_text, 400), sv.status, src.attribution
+               FROM statute_version sv LEFT JOIN law_source src ON src.id = sv.source_id WHERE sv.id = ANY(:ids)"""
         ).bindparams(bindparam("ids", type_=ARRAY(UUID(as_uuid=True)))),
         {"q": everything, "ids": page},
     )
     versions = {row[0]: row for row in rows}
-    nodes = {n.id: n for n in db.query(CodeNode).filter(CodeNode.id.in_([v[1] for v in versions.values()]))}
+    nodes = {
+        n.id: n
+        for n in db.query(CodeNode)
+        .options(joinedload(CodeNode.jurisdiction))
+        .filter(CodeNode.id.in_([v[1] for v in versions.values()]))
+    }
     # One place decides whether a summary is fit to show, batched for the page.
     summaries = get_reviewed_summaries_by_version_ids(db, page)
 
     results = []
     for position, version_id in enumerate(page, start=offset + 1):
-        _, node_id, passage, length, begins = versions[version_id]
+        _, node_id, passage, length, begins, status, attribution = versions[version_id]
         node = nodes[node_id]
         summary = summaries.get(version_id)
         passage = " ".join(passage.split())
@@ -300,6 +332,9 @@ def hybrid_search(
             {
                 "statute_version_id": version_id,
                 "code_node": node,
+                "jurisdiction": node.jurisdiction,
+                "status": status,
+                "attribution": attribution,
                 "citation": node.citation,
                 "heading": node.heading,
                 "snippet": ("..." if starts_late else "") + passage + ("..." if length > len(passage) else ""),

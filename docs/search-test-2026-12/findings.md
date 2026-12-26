@@ -8,7 +8,7 @@ Each was typed into the site in a real browser, and one result was opened.
 
 93 searches have a known right answer. The other 7 check that the page says the right thing.
 
-| | Live site, before and after the redesign release | With the fixes |
+| | Live site before | Live site with the fixes |
 | --- | --- | --- |
 | Right law is the first result | 46 | 69 |
 | Right law in the first 3 | 60 | 80 |
@@ -17,9 +17,9 @@ Each was typed into the site in a real browser, and one result was opened.
 
 How to read these numbers:
 
-- The live site, https://usalawexplained.com, was tested twice on December 26: before and after the redesign release.
-  All 100 results were the same, because that release does not change the search. "With the fixes" is a private copy with
-  all 2.1 million sections. **The fixes are not live yet**, and the live site must be tested again once they are.
+- The live site, https://usalawexplained.com, was tested on December 26 before and after the fixes went live. The live
+  results with the fixes match the private copy on every search.
+- A results page took 2.9 seconds in the typical case before, and 2.1 with the fixes. The slowest took 16.7 before, and 4.5 now.
 - The fixes were written with these 100 searches in view, so 89 is a best case. On 80 everyday questions kept aside,
   the right law is in the first 10 for 39, against 38 before. Questions nobody has tuned for still miss about half the time.
 - Three expected answers were wrong in the first draft of the list and were corrected. Both columns use the corrected list.
@@ -38,15 +38,15 @@ How to read these numbers:
 | 8 | Well-known laws were found but pushed down the list | They now lead |
 | 9 | "Security deposit California" missed Civ. Code § 1950.5, because California headings are chapter names | Direct pointers for California |
 | 10 | Excerpts taken from the middle of a law looked like its beginning | They start with "..." |
-| 11 | New York Penal Law was listed twice, one copy with odd dates | Migration 0008 deletes the old copy, if the new one is there |
-| 12 | The federal list mixed U.S. Code and C.F.R. titles under the same names, with two empty leftovers | Titles read "18 U.S.C." and "18 C.F.R.", and the leftovers go (migration 0008) |
+| 11 | New York Penal Law was listed twice, one copy with odd dates | **Partly fixed on the live site.** Migration 0008 deleted 55 of the 898 old sections. A safety check held back the other 843, most likely because they have unreviewed summary drafts. Migration 0009 moves the drafts to the newer copy first |
+| 12 | The federal list mixed U.S. Code and C.F.R. titles under the same names, with two empty leftovers | Titles read "18 U.S.C." and "18 C.F.R." (migration 0008). One old entry, "1 CFR Part 1", stays because it still holds a section |
 | 13 | The coverage page said we hold all of Hawaii's laws, and did not name Kentucky's gaps | Both are marked partial, with the missing chapters named |
 | 14 | The list of places read the whole law table each time, on every search page. That took about 4 seconds on the private copy and about 0.4 on the live API | It uses an index: about 0.1 seconds on the private copy |
 | 15 | "VA disability benefits" and "VA loan" were read as Virginia | They now mean Veterans Affairs. "Burglary VA" still means Virginia |
-| 16 | Everyday searches took 2 to 8 seconds at the live API. Each made about 17 trips to a database that is far from the API, and one step read thousands of whole laws | 8 trips or fewer in most cases, and that step ranks 1,000 laws, not 3,000. See Speed |
+| 16 | Everyday searches took 2 to 8 seconds at the live API, and now take 1.5 to 2 when repeated and up to 7.6 the first time. Each made about 17 trips to a database that is far from the API, and one step read thousands of whole laws | 8 trips or fewer in most cases, and that step ranks 1,000 laws, not 3,000. See Speed |
 
-Migration 0008 changes the live database. It **deletes** the duplicate New York sections and empty containers. It never
-deletes a section that has a summary, ruling or finding. Undoing the migration does not bring the deleted rows back.
+Migration 0008 changed the live database. It was written to **delete** the duplicate New York sections and empty containers, and
+removed 55 of the 898 old New York ones. It never deletes a section that has a summary, ruling or finding. Undoing the migration does not bring the deleted rows back.
 
 ## Speed
 

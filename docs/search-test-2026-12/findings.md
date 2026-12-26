@@ -38,7 +38,7 @@ How to read these numbers:
 | 8 | Well-known laws were found but pushed down the list | They now lead |
 | 9 | "Security deposit California" missed Civ. Code § 1950.5, because California headings are chapter names | Direct pointers for California |
 | 10 | Excerpts taken from the middle of a law looked like its beginning | They start with "..." |
-| 11 | New York Penal Law was listed twice, one copy with odd dates | Fixed for 891 of 898 sections. Migrations 0008 and 0009 deleted the old copies. Seven stay, because their wording differs from the newer copy: §§ 178.00, 230.05, 230.06, 230.11, 230.32, 230.33 and 240.30 |
+| 11 | New York Penal Law was listed twice, one copy with odd dates | Fixed for 891 of 898 sections. Migrations 0008 and 0009 deleted the old copies. The other seven (§§ 178.00, 230.05, 230.06, 230.11, 230.32, 230.33 and 240.30) turned out to hold the current law, in force since 18 December 2026, while the engine's copy had the words before. Migration 0010 moves the current words and their drafts onto the engine's section and removes the empty copy |
 | 12 | The federal list mixed U.S. Code and C.F.R. titles under the same names, with two empty leftovers | Titles read "18 U.S.C." and "18 C.F.R." (migration 0008). The old "1 CFR Part 1" is gone too (migration 0009) |
 | 13 | The coverage page said we hold all of Hawaii's laws, and did not name Kentucky's gaps | Both are marked partial, with the missing chapters named |
 | 14 | The list of places read the whole law table each time, on every search page. That took about 4 seconds on the private copy and about 0.4 on the live API | It uses an index: about 0.1 seconds on the private copy |
@@ -76,9 +76,8 @@ With nothing in memory and no delay, twelve searches read 55% less from disk, an
 - The website asked for the list of places before every search. It now keeps it for ten minutes.
 
 The first search for a phrase stays slower than a repeat, because the database must read laws from disk.
-On the live API, even a citation takes about 1 second, which suggests that the API and the database are in different
-regions. The database is in Ohio. The API's region should be checked in Railway, and moved to the eastern United States
-if it is elsewhere.
+The API ran in Amsterdam while the database is in Ohio. On 26 December 2026 it moved to US East (Virginia) in Railway,
+which more than halved the API's own times: "dog bite" went from 1.02 to 0.41 seconds and "minimum wage" from 1.11 to 0.40.
 
 ## Real people's questions
 
@@ -103,6 +102,20 @@ About a quarter still miss. Long stories, and words the law never uses, are the 
 
 `posts.json` lists the posts and the law expected for each. The posts themselves are in the
 `jonathanli/legal-advice-reddit` set on Hugging Face (test split), matched by `id`; search for the title.
+
+## Live check of the second round (26 December 2026)
+
+All 100 searches were run again on the live site after PR 13. No errors.
+
+| | Right law first | First 3 | First 10 | Typical results page |
+| --- | --- | --- | --- | --- |
+| At the start | 46 | 60 | 71 | 2.9 s |
+| After PR 11 | 69 | 80 | 89 | 2.1 s |
+| After PR 13 | 70 | 84 | 90 | 1.5 to 1.6 s |
+| After moving the API to Virginia | 70 | 84 | 90 | 1.0 s |
+
+Counts are out of the 93 searches with one expected law. A few moved down within the first ten, such as "eviction in
+Florida" (4th to 10th).
 
 ## Still open
 

@@ -25,6 +25,8 @@ MAX_PIECES = 512
 # How much of a section's text counts, after its heading and chapter names.
 TEXT_CHARS = 1200
 NEAREST = 100
+# A long law can stray from its subject; its heading and chapter don't.
+TITLE_WEIGHT = 0.35
 
 
 @lru_cache(maxsize=1)
@@ -67,6 +69,14 @@ def law_text(heading: str | None, breadcrumb: str | None, body: str) -> str:
     return f"{heading or ''} {' - '.join(chapters)}. {body[:TEXT_CHARS]}"
 
 
+def question_vector(question: str, legal: list[str]) -> np.ndarray:
+    """Their own words and the law's words for the same thing count equally."""
+    if not legal:
+        return embed([question])[0]
+    vector = embed([question, " ".join(legal)]).sum(axis=0)
+    return vector / max(np.linalg.norm(vector), 1e-9)
+
+
 # The closest by sign alone, with the words `closest_first` reads.
 NEAREST_SQL = f"""
     WITH near AS MATERIALIZED (
@@ -84,5 +94,7 @@ def closest_first(vector: np.ndarray, found: list[tuple[uuid.UUID, list[str | No
     """Puts what NEAREST_SQL found in order, by the full numbers of its words."""
     if not found:
         return []
-    closeness = embed([law_text(heading, breadcrumb, body or "") for _, (heading, breadcrumb, body) in found]) @ vector
+    whole = embed([law_text(heading, breadcrumb, body or "") for _, (heading, breadcrumb, body) in found]) @ vector
+    titles = [f"{heading or ''} {(breadcrumb or '').split(' › ')[-1].split(': ', 1)[-1]}" for _, (heading, breadcrumb, _) in found]
+    closeness = (1 - TITLE_WEIGHT) * whole + TITLE_WEIGHT * (embed(titles) @ vector)
     return [found[i][0] for i in np.argsort(-closeness, kind="stable")]

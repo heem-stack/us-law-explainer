@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models import CodeNode, Jurisdiction, LawSource, StatuteVersion
 from app.services import meaning
-from app.services.query import Group, Plan, compile_tsquery, landmarks, parse
+from app.services.query import Group, Plan, compile_tsquery, in_law, landmarks, parse
 from app.services.statutes import get_reviewed_summaries_by_version_ids
 
 MAX_RESULTS = 200
@@ -286,7 +286,7 @@ def _run(search: _Search, plan: Plan, place: str | None) -> list[uuid.UUID]:
             search.federal_headings(_either(plan.alternatives, ""))
         if known := landmarks(plan.said, place):
             search.lead_with(known)
-    vector = meaning.embed([plan.question])[0] if plan.question else None
+    vector = meaning.question_vector(plan.question, in_law(plan.question)) if plan.question else None
     if vector is not None and vector.any():
         search.closest(vector)
     search.run()

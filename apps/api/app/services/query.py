@@ -82,7 +82,6 @@ PLAIN_TO_LEGAL: dict[str, list[str]] = {
     "sick leave": ["earned sick", "sick time", "paid leave"],
     "maternity leave": ["parental leave", "family leave", "pregnancy", "medical leave"],
     "unemployment": ["unemployment compensation", "unemployment insurance"],
-    "workers comp": ["workers compensation", "workmen's compensation", "workers' compensation"],
     "change my name": ["change of name", "name change"], "name change": ["change of name"],
     "tax evasion": ["evade tax", "attempt to evade", "tax fraud"],
     "hurt at work": ["workers compensation", "workmen's compensation", "occupational injury"],
@@ -149,6 +148,99 @@ PLAIN_TO_LEGAL: dict[str, list[str]] = {
     "utilities": ["utility service", "essential services"], "shut off": ["interrupt", "terminate", "discontinue", "diminish"],
     "threatening": ["threat", "threaten"], "lying to police": ["false report", "false statement"], "lying": ["false statement", "statements or entries generally"],
     "lie to": ["false statement", "statements or entries generally"], "fbi": ["federal bureau of investigation", "jurisdiction of the executive"],
+    # Homes and neighbors
+    "bed bugs": ["bedbug", "bedbugs", "bedbug infestation"], "roaches": ["vermin", "infestation", "pests"],
+    "mold": ["fit premises", "habitable"], "no heat": ["essential services", "heat", "habitable"],
+    "withhold rent": ["rent withholding", "repair and deduct"], "stop paying rent": ["rent withholding", "repair and deduct"],
+    "break my lease": ["early termination", "termination of rental agreement", "termination of lease"],
+    "break a lease": ["early termination", "termination of rental agreement", "termination of lease"],
+    "changed the locks": ["lockout", "unlawful ouster", "exclusion of tenant", "prohibited practices"],
+    "locked me out": ["lockout", "unlawful ouster", "exclusion of tenant", "prohibited practices"],
+    "deposit back": ["return of deposit", "security deposit", "tenant deposit"], "kept my deposit": ["security deposit", "return of deposit"],
+    "shut off my": ["diminution of services", "interruption of services", "termination of utility service"],
+    "foreclosed": ["foreclosure", "foreclosure sale"], "roommate": ["cotenant", "occupant", "guest"],
+    "neighbor's tree": ["line trees", "encroaching", "boundary trees"], "fence": ["partition fence", "division fence"],
+    "loud music": ["noise", "disorderly conduct", "disturbing the peace"], "loud party": ["disturbing the peace", "disorderly conduct"],
+    "disturbing the peace": ["disorderly conduct", "breach of the peace", "public peace"],
+    # Family
+    "legal separation": ["divorce from bed and board", "separate maintenance", "decree of separation"],
+    "separated": ["living separate and apart", "separation"],
+    "prove paternity": ["paternity", "parentage"], "dna test": ["genetic testing", "paternity"],
+    "see my kids": ["parenting time", "possession of child", "visitation"], "visitation": ["parenting time", "possession of or access to"],
+    "grandparents": ["grandparent", "grandparenting time", "grandparent visitation"],
+    "full custody": ["sole custody", "custody of child", "parental responsibility"],
+    "adopt my stepchild": ["stepparent adoption", "adoption by stepparent"], "stepchild": ["stepparent", "stepparent adoption"],
+    "emancipation": ["emancipation of minor", "removal of disabilities"],
+    "common law marriage": ["informal marriage", "marriage without formalities"],
+    "cousins": ["prohibited marriages", "consanguinity", "incestuous marriage"], "annulment": ["void marriage", "voidable marriage"],
+    "foster care": ["foster home", "out-of-home placement"], "child abuse": ["child neglect", "mandatory reporting", "abused or neglected child"],
+    "skipping school": ["truancy", "compulsory attendance", "habitual truant"], "truant": ["truancy", "compulsory attendance"],
+    "spanking": ["corporal punishment"], "hit my child": ["corporal punishment"],
+    # Work
+    "break time": ["rest period", "meal period"], "lunch break": ["meal period", "rest period"], "breaks": ["meal period", "rest period"],
+    "nursing mothers": ["express milk", "expressing milk", "lactation"], "breastfeeding": ["express milk", "breast-feeding", "lactation"],
+    "pump at work": ["express milk", "expressing milk", "lactation"],
+    "tips": ["gratuities", "tip credit"], "off the clock": ["hours worked", "unpaid wages", "overtime compensation"],
+    "laid off": ["layoff", "mass layoff", "plant closing"], "pregnant": ["pregnancy", "pregnant workers"],
+    "lie detector": ["polygraph"], "drug test": ["drug testing", "controlled substance test"],
+    "background check": ["criminal history record", "consumer report"], "work permit": ["employment certificate", "employment of minors"],
+    "workers comp": ["workers compensation", "workmen's compensation", "workers' compensation", "injured employee"],
+    # Driving
+    "breathalyzer": ["chemical test", "breath test", "implied consent"], "breath test": ["chemical test", "implied consent"],
+    "open beer": ["open container", "alcoholic beverage in motor vehicle"], "open container": ["open alcoholic beverage", "alcoholic beverage in motor vehicle"],
+    "street racing": ["racing on highways", "drag racing", "speed contest"], "ran a red light": ["traffic control signal", "steady red"],
+    "red light": ["traffic control signal", "steady red"], "school bus": ["stopped school bus", "overtaking school bus"],
+    "broke into my car": ["unlawful entry into a motor vehicle", "burglary of vehicle", "breaking and entering vehicle", "auto burglary"],
+    "suspended license": ["driving while suspended", "license suspended", "license revoked"],
+    "license suspended": ["driving while suspended", "suspension of license"], "handicapped spot": ["disabled parking", "accessible parking", "parking for persons with disabilities"],
+    "handicap parking": ["disabled parking", "accessible parking", "parking for persons with disabilities"],
+    "abandoned car": ["abandoned vehicle", "abandoned motor vehicle"], "towed": ["towing", "impounded vehicle", "nonconsensual tow"],
+    "without a license": ["unlicensed", "license required"], "tinted windows": ["window tint", "sunscreening", "window glazing"],
+    # Crimes and courts
+    "pickpocket": ["jostling", "larceny from the person", "theft from the person"], "vandalism": ["criminal mischief", "malicious mischief", "criminal damage to property"],
+    "graffiti": ["defacement", "criminal mischief", "criminal damage to property"], "spray paint": ["graffiti", "defacement", "criminal damage to property"],
+    "fake id": ["false identification", "fictitious identification", "fraudulent identification card"],
+    "breaking into": ["burglary", "breaking and entering", "unlawful entry"], "broke into": ["burglary", "breaking and entering", "unlawful entry"],
+    "bar fight": ["simple assault", "affray", "disorderly conduct", "mutual combat"], "beat up": ["assault", "battery"], "hits me": ["domestic violence", "assault", "battery"],
+    "threats": ["terroristic threats", "criminal threats", "harassment"], "threatened": ["terroristic threats", "criminal threats", "menacing"],
+    "stalker": ["stalking", "harassment"], "hacking": ["computer trespass", "unauthorized access", "computer crime", "computer fraud"],
+    "hacked": ["computer trespass", "unauthorized access", "computer crime", "computer fraud"],
+    "animal cruelty": ["cruelty to animals", "mistreatment of animals"], "animal abuse": ["cruelty to animals", "mistreatment of animals"],
+    "drug possession": ["possession of controlled substance"], "cocaine": ["controlled substance", "narcotic drug"], "heroin": ["controlled substance", "narcotic drug"],
+    "meth": ["methamphetamine", "controlled substance"], "fentanyl": ["controlled substance", "narcotic drug"],
+    "drug dealing": ["delivery of controlled substance", "distribution of controlled substance"],
+    "prescription pills": ["controlled substance", "prescription drug"], "nude photos": ["intimate image", "private images", "nonconsensual dissemination"],
+    "sexting": ["electronic transmission of images", "sexually explicit image"], "statutory rape": ["unlawful sexual conduct with minor", "age of consent", "sexual assault of a child"],
+    "arrested": ["arrest"], "public defender": ["appointment of counsel", "indigent defendant"], "jury duty": ["juror", "jury service"],
+    "probation": ["community supervision", "conditions of probation"], "parole": ["supervised release"], "ankle monitor": ["electronic monitoring"],
+    "took my cash": ["forfeiture", "seizure of property"], "lie under oath": ["perjury", "false swearing"], "bribe": ["bribery"],
+    "restitution": ["reparation to victim"], "peeping tom": ["voyeurism", "invasion of privacy"], "public intoxication": ["drunkenness", "intoxicated in public"],
+    # Death and property
+    "living will": ["advance directive", "directive to physicians", "declaration relating to life-sustaining"],
+    "do not resuscitate": ["out-of-hospital do-not-resuscitate", "resuscitation orders", "advance directive"],
+    "without probate": ["affidavit for collection", "collection of personal property by affidavit", "small estate affidavit"],
+    "small estate": ["collection of personal property by affidavit", "summary administration", "small estate affidavit"],
+    "contest a will": ["will contest", "contest of will", "validity of will"], "executor": ["personal representative"],
+    "debts when i die": ["claims against estate", "creditors claims"], "guardianship": ["guardian", "conservatorship"],
+    "elderly": ["elder", "vulnerable adult", "older adult"], "nursing home": ["long-term care facility", "skilled nursing facility"],
+    # Money and business
+    "payday loan": ["deferred deposit", "deferred presentment", "consumer credit"], "loan shark": ["usury", "criminal usury"],
+    "interest rate": ["usury", "maximum rate"], "contractor took my money": ["home improvement contract", "contractor license", "construction fraud"],
+    "homemade food": ["cottage food"], "food truck": ["mobile food", "mobile food unit", "mobile food service"],
+    "cooling off": ["right to cancel", "cancellation of sale", "home solicitation sale"], "refund": ["return of merchandise", "refund policy"],
+    "gift card": ["gift certificate"], "telemarketers": ["telephone solicitation", "telemarketing"], "spam calls": ["telephone solicitation", "robocalls"],
+    "subscription": ["automatic renewal", "negative option"], "used car dealer": ["motor vehicle dealer", "deceptive trade practices"],
+    "without my permission": ["without consent", "unauthorized"], "used my credit card": ["unauthorized use of credit card", "credit card fraud"],
+    "price gouging": ["excessive prices", "unconscionable prices"], "pyramid scheme": ["pyramid promotional scheme", "chain distributor"],
+    # Government and federal
+    "green card": ["lawful permanent resident", "adjustment of status", "permanent resident"], "deported": ["removal", "deportable aliens"],
+    "deportation": ["removal", "deportable aliens"], "overstayed": ["unlawful presence", "nonimmigrant"], "visa": ["nonimmigrant"],
+    "citizenship test": ["naturalization", "understanding of english language history principles"], "social security": ["old-age survivors disability insurance"],
+    "across the border": ["import", "importation"], "wheelchair ramp": ["architectural barriers", "accessibility", "public accommodations"],
+    "copy music": ["copyright infringement"], "pirated": ["copyright infringement"], "airline lost my": ["baggage liability"], "flight cancelled": ["airline refunds", "cancelled flights"],
+    "women's sports": ["sex discrimination athletics", "athletics"], "bullied": ["harassment intimidation or bullying"], "voter id": ["voter identification", "proof of identification"],
+    "absentee ballot": ["absentee voting", "vote by mail", "mail ballot"], "vote by mail": ["absentee ballot", "mail ballot"],
+    "rainwater": ["precipitation", "rain barrel", "rainwater collection"], "metal detecting": ["archaeological resources", "treasure"],
 }
 
 # Federal laws people know by a name or an idea that the text itself does not
@@ -200,7 +292,17 @@ LANDMARKS: dict[str, list[str]] = {
     "credit card bill": ["15 U.S.C. § 1666"], "billing error": ["15 U.S.C. § 1666"], "miranda": ["U.S. Const. amend. V"],
     "buy a handgun": ["18 U.S.C. § 922"], "buy a gun": ["18 U.S.C. § 922"], "buying a gun": ["18 U.S.C. § 922"],
     "public records request": ["5 U.S.C. § 552"], "foia": ["5 U.S.C. § 552"], "emergency room": ["42 U.S.C. § 1395dd"],
-    "student loan bankruptcy": ["11 U.S.C. § 523"], "bankruptcy": ["11 U.S.C. § 109", "11 U.S.C. § 362"],
+    "student loan bankruptcy": ["11 U.S.C. § 523"], "cruel punishment": ["U.S. Const. amend. VIII"], "hacking": ["18 U.S.C. § 1030"], "hacked my computer": ["18 U.S.C. § 1030"],
+    "lie detector": ["29 U.S.C. § 2002"], "polygraph": ["29 U.S.C. § 2002"], "military loan": ["10 U.S.C. § 987"],
+    "cooling off": ["16 C.F.R. § 429.1"], "do not call": ["47 U.S.C. § 227"], "telemarketers": ["47 U.S.C. § 227", "16 C.F.R. § 310.4"],
+    "green card": ["8 U.S.C. § 1255", "8 U.S.C. § 1154"], "deported": ["8 U.S.C. § 1227"], "deportation": ["8 U.S.C. § 1227"],
+    "overstayed my visa": ["8 U.S.C. § 1182", "8 U.S.C. § 1202"], "citizenship test": ["8 U.S.C. § 1423"],
+    "across the border": ["21 U.S.C. § 952"], "drug smuggling": ["21 U.S.C. § 952", "21 U.S.C. § 960"], "human trafficking": ["18 U.S.C. § 1591"],
+    "kidnapping": ["18 U.S.C. § 1201"], "money laundering": ["18 U.S.C. § 1956"], "bank robbery": ["18 U.S.C. § 2113"],
+    "copy music": ["17 U.S.C. § 501"], "copyright infringement": ["17 U.S.C. § 501"], "women's sports": ["20 U.S.C. § 1681"],
+    "health insurance after": ["29 U.S.C. § 1161"], "cobra": ["29 U.S.C. § 1161"], "pregnant workers": ["42 U.S.C. § 2000gg-1"],
+    "fired for being pregnant": ["42 U.S.C. § 2000e-2", "42 U.S.C. § 2000gg-1"], "airline lost my": ["14 C.F.R. § 254.4"],
+    "wheelchair ramp": ["42 U.S.C. § 12182", "28 C.F.R. § 36.304"], "bankruptcy": ["11 U.S.C. § 109", "11 U.S.C. § 362"],
 }
 
 # California heads most sections with the name of their chapter ("Hiring of Real
@@ -398,6 +500,12 @@ def landmarks(said: str, place: str | None) -> list[str]:
         if f" {name} " in said:
             return [c.lower() for c in known[name]]
     return []
+
+
+def in_law(question: str) -> list[str]:
+    """What the law calls the everyday words in `question`."""
+    said = f" {' '.join(words(question))} "
+    return [legal for plain, phrases in PLAIN_TO_LEGAL.items() if f" {plain} " in said for legal in phrases]
 
 
 def compile_tsquery(groups: list[Group], weights: str = "") -> str:

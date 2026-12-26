@@ -229,7 +229,7 @@ test("reading the site sets no cookies, as the privacy notice says", async ({ pa
 
 test("a search that names a state says it only looked there", async ({ page }) => {
   await page.goto("/search?q=school+in+California");
-  await expect(page.getByText("so we only searched California law")).toBeVisible();
+  await expect(page.getByText("so we searched California law only")).toBeVisible();
   await page.goto("/search?q=school+in+California&jurisdiction=tx");
   await page.getByRole("link", { name: "Search California law instead" }).click();
   await expect(heading(page, /in California law/)).toBeVisible();

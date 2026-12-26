@@ -157,6 +157,7 @@ async function Results({
   // Searching everywhere instead would pass other places' laws off as this one's.
   const results = jurisdiction ? await search(jurisdiction.id) : everywhere;
   const named = placeNamed(results?.namedPlace);
+  const withFederal = named?.code !== "us" && results?.items.some((hit) => hit.jurisdictionName === "United States");
   const territory = territoryIn(query);
 
   return (
@@ -173,7 +174,10 @@ async function Results({
         </p>
       )}
       {named && !place && (
-        <p className="mt-6 max-w-4xl">Your search names a place, so we only searched {named.name} law.</p>
+        <p className="mt-6 max-w-4xl">
+          Your search names a place, so we searched {named.name} law
+          {withFederal ? " and the main federal law on the topic" : " only"}.
+        </p>
       )}
       {named && place && named.code !== place.code && (
         <p className="mt-6 max-w-4xl bg-surface-2 p-4">

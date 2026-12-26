@@ -216,3 +216,16 @@ Still open. Stories that give no topic ("Fired in Florida", "Need advice") find 
 found: Hawaii car insurance, New Hampshire seat belts, most of Kansas's criminal code and landlord act, and
 Pennsylvania's laws outside its consolidated statutes. The law engine's thread is loading
 the first of these.
+
+Live since 26 December 2026, and tested there the same day:
+
+| Set, on the live site | First | First 3 | First 10 |
+| --- | --- | --- | --- |
+| The 100 searches (93 with a known answer) | 80 | 89 | 91 |
+| Fresh set B (121) | 81 | 93 | 101 |
+
+No page failed. The typical results page took 1.0 s, the slowest 2.8. The two of the 93 not found are the Hawaii and New
+Hampshire laws above.
+
+One slip came with this round: the page still said "we only searched Texas law" when a federal law was in the list.
+It now says when federal law was included.

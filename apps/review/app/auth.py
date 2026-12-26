@@ -11,10 +11,15 @@ login, as LOCAL_REVIEWER.
 Browsers attach Basic credentials to cross-site requests too, so a form on
 another website could otherwise submit an approval. Any state-changing request
 that a browser marks as coming from another origin is refused.
+
+Guessing is stopped in two ways: against a shared database every password must
+be long, and an address that keeps getting it wrong has to wait. The second is
+kept in memory, so it covers one running copy of the app.
 """
 import base64
 import binascii
 import hmac
+import time
 from urllib.parse import urlsplit
 
 from fastapi import Request
@@ -25,6 +30,11 @@ from app.config import Settings, settings
 LOCAL_REVIEWER = "local-reviewer"
 PUBLIC_PATHS = {"/healthz"}
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+MIN_PASSWORD = 16
+MAX_WRONG = 10
+WAIT_SECONDS = 15 * 60
+MAX_ADDRESSES = 10_000
 
 
 class AuthConfigurationError(Exception):
@@ -50,11 +60,48 @@ def parse_users(raw: str) -> dict[str, str]:
 
 def check_configuration(config: Settings = settings) -> None:
     """Called when the app is imported, so a misconfigured deployment never starts."""
-    if not parse_users(config.review_users) and not config.is_sqlite:
+    if config.is_sqlite:
+        return
+    users = parse_users(config.review_users)
+    if not users:
         raise AuthConfigurationError(
             "REVIEW_USERS is not set. This tool publishes legal content, so it will not start "
             "against a shared database without a login. Set REVIEW_USERS=name:password."
         )
+    short = [name for name, password in users.items() if len(password) < MIN_PASSWORD]
+    if short:
+        raise AuthConfigurationError(
+            f"REVIEW_USERS: the password of {', '.join(short)} is shorter than {MIN_PASSWORD} characters."
+        )
+
+
+class WrongLogins:
+    """How often each address got the login wrong, for the last WAIT_SECONDS."""
+
+    def __init__(self) -> None:
+        self._seen: dict[str, tuple[int, float]] = {}
+
+    def blocked(self, address: str) -> bool:
+        count, until = self._seen.get(address, (0, 0.0))
+        return count >= MAX_WRONG and time.monotonic() < until
+
+    def add(self, address: str) -> None:
+        now = time.monotonic()
+        count, until = self._seen.pop(address, (0, 0.0))
+        if len(self._seen) >= MAX_ADDRESSES:
+            del self._seen[next(iter(self._seen))]  # the one that has been quiet longest
+        self._seen[address] = (count + 1 if now < until else 1, now + WAIT_SECONDS)
+
+    def forget(self, address: str) -> None:
+        self._seen.pop(address, None)
+
+
+wrong_logins = WrongLogins()
+
+
+def caller(request: Request) -> str:
+    """The visitor's address. A hosting proxy puts it in X-Real-IP; without one it is the connection's own."""
+    return request.headers.get("x-real-ip") or (request.client.host if request.client else "")
 
 
 def authenticate(header: str | None, users: dict[str, str]) -> str | None:
@@ -95,13 +142,20 @@ async def require_login(request: Request, call_next):
 
     users = parse_users(settings.review_users)
     if users:
-        reviewer = authenticate(request.headers.get("authorization"), users)
+        address = caller(request)
+        if wrong_logins.blocked(address):
+            return PlainTextResponse("Too many wrong logins. Try again in 15 minutes.", status_code=429)
+        header = request.headers.get("authorization")
+        reviewer = authenticate(header, users)
         if reviewer is None:
+            if header:  # a browser's first request has none, and is not a guess
+                wrong_logins.add(address)
             return PlainTextResponse(
                 "Login required.",
                 status_code=401,
                 headers={"WWW-Authenticate": 'Basic realm="Editorial review", charset="UTF-8"'},
             )
+        wrong_logins.forget(address)
     elif settings.is_sqlite:
         reviewer = LOCAL_REVIEWER
     else:

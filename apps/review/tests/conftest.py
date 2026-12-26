@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import create_engine  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
 
+from app.auth import wrong_logins  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.db import get_db  # noqa: E402
 from app.main import app  # noqa: E402
@@ -44,6 +45,7 @@ def db_session(tmp_path):
 def client(monkeypatch):
     """Logged in as editor1. Use client.auth = (...) to switch accounts."""
     monkeypatch.setattr(settings, "review_users", "editor1:pw-one,editor2:pw-two,editor3:pw-three")
+    wrong_logins._seen.clear()
     test_client = TestClient(app)
     test_client.auth = ("editor1", "pw-one")
     return test_client

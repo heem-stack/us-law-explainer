@@ -1,6 +1,6 @@
-import type { CourtRuling, StatuteStatus } from "@/lib/api/types";
+import type { CourtRuling, StatedDates, StatuteStatus } from "@/lib/api/types";
 import { yearOf } from "@/lib/format";
-import { RULING_LABELS, strikeDownIn, UNCHECKED } from "@/lib/legal-status";
+import { outsideToday, RULING_LABELS, strikeDownIn, UNCHECKED } from "@/lib/legal-status";
 import { CheckIcon, SlashIcon, TriangleWarningIcon } from "./icons";
 
 const PILL =
@@ -17,10 +17,12 @@ export function LegalStatusBadge({
   status,
   rulings,
   droppedFromSource,
+  stated,
 }: {
   status: StatuteStatus;
   rulings: CourtRuling[];
   droppedFromSource: boolean;
+  stated: StatedDates;
 }) {
   const strikeDown = strikeDownIn(rulings);
   if (strikeDown) {
@@ -50,6 +52,15 @@ export function LegalStatusBadge({
       <span className={`${PILL} border-status-repealed-border bg-status-repealed-bg text-status-repealed-text`}>
         <SlashIcon className="h-4 w-4 shrink-0" />
         {status === "repealed" ? "Repealed" : "Replaced"}
+      </span>
+    );
+  }
+  const outside = outsideToday(stated);
+  if (outside) {
+    return (
+      <span className={`${PILL} border-status-repealed-border bg-status-repealed-bg text-status-repealed-text`}>
+        <SlashIcon className="h-4 w-4 shrink-0" />
+        {outside}
       </span>
     );
   }

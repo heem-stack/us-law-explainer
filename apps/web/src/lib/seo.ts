@@ -55,7 +55,7 @@ export function lawDescription(law: Law): string {
     return clip(`Browse ${lawTitle(law)}. Open each part to read the law's own words and see where they came from.`, 200);
   }
   // A result must not pass off a dead law as a live one.
-  const status = statusLabel(version.status, law.rulings);
+  const status = statusLabel(version.status, law.rulings, version);
   const warning = status === UNCHECKED || status === "Active" ? "" : `${status}. `;
   return clip(`${warning}${summary?.text ?? `${law.citation} (${jurisdiction.name}) says: ${version.text}`}`, 200);
 }

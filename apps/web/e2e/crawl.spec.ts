@@ -6,6 +6,8 @@ const PAGES = [
   "/search",
   "/local-law",
   "/coverage",
+  "/topics",
+  "/topics/overtime",
   "/terms",
   "/privacy",
   "/accessibility",
@@ -43,6 +45,7 @@ test("every link on the site leads to a page with something on it", async ({ pag
   const seen = new Set(queue);
   // The 120 example sections are the same page 120 times over; three will do.
   let sampled = 0;
+  let topics = 0;
   for (let path = queue.shift(); path; path = queue.shift()) {
     await page.goto(path);
     await settle(page);
@@ -52,6 +55,8 @@ test("every link on the site leads to a page with something on it", async ({ pag
     for (const link of await internalLinks(page)) {
       if (!seen.has(link)) {
         seen.add(link);
+        // So are the topics: the sitemap test opens each of them.
+        if (link.startsWith("/topics/") && ++topics > 3) continue;
         if (sampled <= 3 || !link.startsWith("/statute/")) queue.push(link);
       }
     }

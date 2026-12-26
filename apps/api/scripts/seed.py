@@ -11,7 +11,7 @@ the production database, which it reached once. Run with:
 """
 
 import sys
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy.orm import Session
 
@@ -92,6 +92,52 @@ def _add_browsing_cases(db: Session, jurisdiction: Jurisdiction) -> None:
                     reviewed_by="legal-editor-sam-lee",
                 )
             )
+
+
+def _add_law_about_to_change(db: Session, jurisdiction: Jurisdiction) -> None:
+    """Two sections with one number: today's words, and the words that replace them next month."""
+    changes = date.today() + timedelta(days=30)
+    day = f"{changes:%B} {changes.day}, {changes.year}"
+    title = CodeNode(
+        jurisdiction_id=jurisdiction.id, node_type="title", citation="Cal. Changing Code", heading="Changing Code", sort_order=3
+    )
+    db.add(title)
+    db.flush()
+    endings = {
+        "Kite permits, later rule": f"This section shall become operative on {day}.",
+        "Kite permits, current rule": f"This section shall remain in effect only until {day}, and as of that date is repealed.",
+    }
+    for i, (heading, ending) in enumerate(endings.items(), 1):
+        section = CodeNode(
+            jurisdiction_id=jurisdiction.id, node_type="section", parent_id=title.id, citation="Cal. Changing Code § 5",
+            section_number="5", heading=heading, sort_order=i,
+        )
+        db.add(section)
+        db.flush()
+        db.add(
+            StatuteVersion(
+                code_node_id=section.id, effective_date=date(2020, 7, 1), status="active", raw_format="state_xml",
+                raw_text=f"[Made-up text.] (a) A kite permit costs ${i}.\n\n(b) {ending}",
+                source_hash=f"fakehash-ca-changing-{i}", source_id=SEED_SOURCE_ID, effective_date_basis="as_of_copy",
+            )
+        )
+
+
+def _add_topic_law(db: Session, jurisdiction: Jurisdiction) -> None:
+    """A law that a topic page lists, under the number it really has."""
+    section = CodeNode(
+        jurisdiction_id=jurisdiction.id, node_type="section", citation="Cal. Lab. Code § 510", section_number="510",
+        heading="Overtime pay (made up)", sort_order=4,
+    )
+    db.add(section)
+    db.flush()
+    db.add(
+        StatuteVersion(
+            code_node_id=section.id, effective_date=date(2020, 7, 1), status="active", raw_format="state_xml",
+            raw_text="[Made-up text.] Extra hours earn extra pay.", source_hash="fakehash-ca-overtime",
+            source_id=SEED_SOURCE_ID, effective_date_basis="as_of_copy",
+        )
+    )
 
 
 def _add_coverage(db: Session) -> None:
@@ -412,6 +458,8 @@ def run() -> None:
         )
 
         _add_browsing_cases(db, california)
+        _add_law_about_to_change(db, california)
+        _add_topic_law(db, california)
         _add_coverage(db)
 
         db.commit()

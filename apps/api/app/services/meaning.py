@@ -17,8 +17,6 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
-from sqlalchemy import text
-from sqlalchemy.orm import Session
 from tokenizers import Tokenizer
 
 MODEL = Path(__file__).resolve().parents[1] / "meaning_model"
@@ -27,6 +25,8 @@ MAX_PIECES = 512
 # How much of a section's text counts, after its heading and chapter names.
 TEXT_CHARS = 1200
 NEAREST = 100
+# A long law can stray from its subject; its heading and chapter don't.
+TITLE_WEIGHT = 0.35
 
 
 @lru_cache(maxsize=1)
@@ -69,28 +69,35 @@ def law_text(heading: str | None, breadcrumb: str | None, body: str) -> str:
     return f"{heading or ''} {' - '.join(chapters)}. {body[:TEXT_CHARS]}"
 
 
-def nearest(db: Session, question: str, jurisdiction_id: uuid.UUID | None) -> list[uuid.UUID]:
-    """Versions of the sections closest in meaning, best first.
-    Without a jurisdiction, federal law: fifty states' versions of one law
-    would crowd everything else out."""
-    vector = embed([question])[0]
-    if not vector.any():
-        return []
-    found = db.execute(
-        text(
-            """WITH near AS MATERIALIZED (
-                 SELECT statute_version_id FROM law_meaning
-                 WHERE jurisdiction_id = ANY(CASE WHEN CAST(:jid AS uuid) IS NOT NULL THEN ARRAY[CAST(:jid AS uuid)]
-                                             ELSE ARRAY(SELECT id FROM jurisdiction WHERE level = 'federal') END)
-                 ORDER BY bit_count(signs # CAST(:signs AS bit(512))), statute_version_id LIMIT :nearest)
-               SELECT ls.statute_version_id, cn.heading, cn.breadcrumb, left(sv.raw_text, :chars)
-               FROM near JOIN law_search ls USING (statute_version_id)
-               JOIN code_node cn ON cn.id = ls.code_node_id
-               JOIN statute_version sv ON sv.id = ls.statute_version_id"""
-        ),
-        {"jid": jurisdiction_id, "signs": signs(vector), "nearest": NEAREST, "chars": TEXT_CHARS},
-    ).all()
+def question_vector(question: str, bare: str, legal: list[str]) -> np.ndarray:
+    """What they typed, the same without its filler, and the law's words for
+    it. The law's words count as much as theirs."""
+    typed, plain, law = embed([question, bare, " ".join(legal)])
+    return _unit(_unit(typed + law) + _unit(plain + law))
+
+
+def _unit(vector: np.ndarray) -> np.ndarray:
+    return vector / max(float(np.linalg.norm(vector)), 1e-9)
+
+
+# The closest by sign alone, with the words `closest_first` reads.
+NEAREST_SQL = f"""
+    WITH near AS MATERIALIZED (
+      SELECT statute_version_id FROM law_meaning
+      WHERE jurisdiction_id = ANY(CASE WHEN CAST(:place AS uuid) IS NOT NULL THEN ARRAY[CAST(:place AS uuid)]
+                                  ELSE ARRAY(SELECT id FROM jurisdiction WHERE level = 'federal') END)
+      ORDER BY bit_count(signs # CAST(:signs AS bit(512))), statute_version_id LIMIT {NEAREST})
+    SELECT ls.statute_version_id, ls.jurisdiction_id, ARRAY[cn.heading, cn.breadcrumb, left(sv.raw_text, {TEXT_CHARS})]
+    FROM near JOIN law_search ls USING (statute_version_id)
+    JOIN code_node cn ON cn.id = ls.code_node_id
+    JOIN statute_version sv ON sv.id = ls.statute_version_id"""
+
+
+def closest_first(vector: np.ndarray, found: list[tuple[uuid.UUID, list[str | None]]]) -> list[uuid.UUID]:
+    """Puts what NEAREST_SQL found in order, by the full numbers of its words."""
     if not found:
         return []
-    closeness = embed([law_text(heading, breadcrumb, body) for _, heading, breadcrumb, body in found]) @ vector
+    whole = embed([law_text(heading, breadcrumb, body or "") for _, (heading, breadcrumb, body) in found]) @ vector
+    titles = [f"{heading or ''} {(breadcrumb or '').split(' › ')[-1].split(': ', 1)[-1]}" for _, (heading, breadcrumb, _) in found]
+    closeness = (1 - TITLE_WEIGHT) * whole + TITLE_WEIGHT * (embed(titles) @ vector)
     return [found[i][0] for i in np.argsort(-closeness, kind="stable")]

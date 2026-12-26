@@ -114,9 +114,10 @@ QUESTIONS = [
     ("military draft registration", r"50 U\.S\.C\. § 380"),
 ]
 
-# Written in the words people use, before seeing any result, and never used to
-# add synonyms. The meaning weight was chosen on the first 40; the last 40 were
-# held back to check it.
+# Written in the words people use. The meaning weight was chosen on the first 40
+# and the last 40 held back, until 2026-12-26: words added to query.py that day
+# were chosen by someone who had read them all, so they no longer test anything
+# unseen. docs/search-test-2026-12/posts.json does.
 EVERYDAY = [
     ("my landlord won't give me back my deposit in Texas", r"Prop\. Code § 92\.10[3-9]"),
     ("landlord changed the locks on me in Florida", r"§ 83\.67"),
@@ -218,6 +219,81 @@ def ask(db, name: str, questions: list[tuple[str, str]]) -> None:
     print(f"Time: median {times[len(times) // 2]:.2f}s, slowest tenth over {times[int(len(times) * 0.9)]:.2f}s.")
 
 
+# Written before seeing any result, then used to choose words for query.py.
+PRACTICE = [
+    ("can I be evicted in winter in Connecticut", r"§ 47a-(23|15|42)"),
+    ("landlord entering my apartment without notice Arizona", r"§ 33-1343"),
+    ("landlord shut off my water Utah", r"§ 57-(22-|36-)"),
+    ("bed bugs in my apartment Maine", r"14, § 6021-A"),
+    ("late fees on rent North Carolina", r"§ 42-46"),
+    ("landlord kept my deposit Ohio", r"§ 5321\.16"),
+    ("tenant rights when house is foreclosed Nevada", r"§ (40\.255|107\.087)|§ 118A"),
+    ("can I withhold rent if nothing gets fixed Massachusetts", r"ch\. 239, § 8A|ch\. 111, § 127L"),
+    ("dui second offense South Carolina", r"§ 56-5-29(30|33|40)"),
+    ("refuse breathalyzer Pennsylvania", r"75 Pa\. C\.S\. § (1547|3804)"),
+    ("open beer in the car Texas", r"Penal Code § 49\.031"),
+    ("driving without a license Virginia", r"§ 46\.2-300"),
+    ("reckless driving Nebraska", r"§ 60-6,21[3-7]"),
+    ("seat belt law Georgia", r"§ 40-8-76"),
+    ("street racing Florida", r"§ 316\.191"),
+    ("passing a stopped school bus Indiana", r"§ 9-21-(12|8-52)"),
+    ("my neighbor's dog attacked me in Colorado", r"§ 13-21-124|§ 18-9-204\.5"),
+    ("animal cruelty Michigan", r"§ 750\.50b?$"),
+    ("stalking Wisconsin", r"§ 940\.32$"),
+    ("my ex keeps texting me threats Minnesota", r"§ 609\.(749|79|795|748)"),
+    ("someone broke into my car Oregon", r"§ 164\.(135|1[34]\d|215|272|04\d)"),
+    ("vandalism Tennessee", r"§ 39-14-408"),
+    ("arson New Jersey", r"§ 2C:17-1$"),
+    ("pickpocket New York", r"Penal Law § (155\.30|155\.25|165\.25)"),
+    ("fake id Illinois", r"15 ILCS 335/14"),
+    ("trespassing on private land Kansas", r"21-5808"),
+    ("hazing Louisiana", r"(14:40\.8|17:1801)"),
+    ("prostitution penalties Nevada", r"§ 201\.35[34]"),
+    ("how much alimony will I pay in Massachusetts", r"ch\. 208, § (34|48|49|53)"),
+    ("child support calculation Indiana", r"§ 31-16-6-1"),
+    ("legal separation North Carolina", r"§ 50-(6|7)$"),
+    ("common law marriage Colorado", r"§ 14-2-(104|109\.5)"),
+    ("adopt my stepchild Florida", r"§ 63\.\d+"),
+    ("emancipation of a minor California", r"Fam\. Code § 7[01]\d\d"),
+    ("terminate father's parental rights Texas", r"Fam\. Code § 161\.00\d"),
+    ("child abuse reporting who has to Ohio", r"§ 2151\.421"),
+    ("cousins getting married Kentucky", r"402\.010"),
+    ("overtime rules New Mexico", r"§ 50-4-22"),
+    ("paid sick leave Arizona", r"§ 23-37[1-5]"),
+    ("wages owed after quitting Idaho", r"§ 45-606"),
+    ("employer took tips Washington", r"§ 49\.46\.(020|160|010)|§ 49\.52"),
+    ("break time for nursing mothers Oregon", r"§ 653\.077"),
+    ("workers comp if I get hurt at my job Iowa", r"§ 85\.\d+"),
+    ("equal pay women", r"29 U\.S\.C\. § 206"),
+    ("employer retaliation safety complaint", r"29 U\.S\.C\. § 660"),
+    ("can my boss make me take a lie detector test", r"29 U\.S\.C\. § 200[1-9]"),
+    ("contest a will Tennessee", r"§ 32-4-\d+"),
+    ("living will Texas", r"Health & Safety Code § 166\.03\d"),
+    ("small estate without probate Arizona", r"§ 14-3971"),
+    ("transfer on death deed Nebraska", r"§ 76-34\d\d"),
+    ("ticket for selling without a permit food truck Georgia", r"§ 26-2-37\d"),
+    ("loud party noise disturbing the peace California", r"Penal Code § 415"),
+    ("telemarketers keep calling me", r"(47 U\.S\.C\. § 227|15 U\.S\.C\. § 6101|16 C\.F\.R\. § 310)"),
+    ("return a car within three days cooling off", r"16 C\.F\.R\. § 429"),
+    ("company charged my card without asking subscription", r"15 U\.S\.C\. § (840[1-5]|1693e|1643|1666)"),
+    ("payday loan interest limit military", r"10 U\.S\.C\. § 987"),
+    ("mail stolen from my mailbox", r"18 U\.S\.C\. § (1708|1702|1705)"),
+    ("hacking into a computer", r"18 U\.S\.C\. § 1030"),
+    ("bringing drugs across the border", r"21 U\.S\.C\. § 9(52|60)"),
+    ("citizenship test requirements", r"8 U\.S\.C\. § 1423|8 C\.F\.R\. § 312"),
+    ("marry an immigrant green card", r"8 U\.S\.C\. § (1186a|1151|1154|1255)"),
+    ("social security disability who qualifies", r"42 U\.S\.C\. § (423|1382c)|20 C\.F\.R\. § 404\.15"),
+    ("not paying federal taxes jail", r"26 U\.S\.C\. § 720[1-3]"),
+    ("wheelchair ramp required for stores", r"42 U\.S\.C\. § 1218[1-3]|28 C\.F\.R\. § 36\.3"),
+    ("school records privacy parents", r"20 U\.S\.C\. § 1232g|34 C\.F\.R\. § 99"),
+    ("special education rights for my child", r"20 U\.S\.C\. § 14(0[01]|1[2-5])"),
+    ("copy music illegally", r"17 U\.S\.C\. § (50[1-6]|106|1201)"),
+    ("threatening the president", r"18 U\.S\.C\. § 871"),
+    ("cruel punishment in prison", r"amend\. VIII$"),
+    ("women's sports in college discrimination", r"20 U\.S\.C\. § 1681"),
+]
+
+
 # The December 2026 test of the live site; docs/search-test-2026-12 has the results.
 TESTED = Path(__file__).resolve().parents[3] / "docs/search-test-2026-12/searches.json"
 
@@ -227,6 +303,7 @@ def main() -> None:
     ask(db, "Questions the search was tuned on", QUESTIONS)
     ask(db, "Everyday questions, first 40", EVERYDAY[:40])
     ask(db, "Everyday questions, last 40", EVERYDAY[40:])
+    ask(db, "Practice questions", PRACTICE)
     tested = json.loads(TESTED.read_text("utf-8"))
     ask(db, "Live site test, as typed and with no place chosen",
         [(t["query"], t["expect"]) for t in tested if not t["place"] and t["expect"][0] != "@"])

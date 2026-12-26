@@ -18,8 +18,19 @@ import { findState, STATES, territoryIn } from "@/lib/us-states";
 
 const MAX_QUERY_CHARS = 300;
 
+// The list of places only changes when laws are loaded, so it is asked for once
+// every ten minutes, not before every search. It says nothing about who
+// searched, or for what.
+const PLACES_LAST_MS = 10 * 60 * 1000;
+let places: { until: number; list: Jurisdiction[] } | undefined;
+
 // One request for both the page and what it tells search engines.
-const getJurisdictions = cache(() => apiClient.getJurisdictions());
+const getJurisdictions = cache(async () => {
+  if (!places || Date.now() > places.until) {
+    places = { until: Date.now() + PLACES_LAST_MS, list: await apiClient.getJurisdictions() };
+  }
+  return places.list;
+});
 
 /** A place someone can search in: "us", or a state. */
 interface Place {
@@ -139,13 +150,12 @@ async function Results({
   place?: Place;
   page: number;
 }) {
-  const jurisdictions = await getJurisdictions();
+  const search = (jurisdictionId?: string) =>
+    apiClient.search({ query: query || undefined, topic, jurisdictionId, page });
+  const [jurisdictions, everywhere] = await Promise.all([getJurisdictions(), place ? null : search()]);
   const jurisdiction = place && lawsOf(place, jurisdictions);
   // Searching everywhere instead would pass other places' laws off as this one's.
-  const results =
-    place && !jurisdiction
-      ? null
-      : await apiClient.search({ query: query || undefined, topic, jurisdictionId: jurisdiction?.id, page });
+  const results = jurisdiction ? await search(jurisdiction.id) : everywhere;
   const named = placeNamed(results?.namedPlace);
   const territory = territoryIn(query);
 

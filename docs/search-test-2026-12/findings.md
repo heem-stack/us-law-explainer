@@ -38,15 +38,15 @@ How to read these numbers:
 | 8 | Well-known laws were found but pushed down the list | They now lead |
 | 9 | "Security deposit California" missed Civ. Code § 1950.5, because California headings are chapter names | Direct pointers for California |
 | 10 | Excerpts taken from the middle of a law looked like its beginning | They start with "..." |
-| 11 | New York Penal Law was listed twice, one copy with odd dates | **Partly fixed on the live site.** Migration 0008 deleted 55 of the 898 old sections. A safety check held back the other 843, most likely because they have unreviewed summary drafts. Migration 0009 moves the drafts to the newer copy first |
-| 12 | The federal list mixed U.S. Code and C.F.R. titles under the same names, with two empty leftovers | Titles read "18 U.S.C." and "18 C.F.R." (migration 0008). One old entry, "1 CFR Part 1", stays because it still holds a section |
+| 11 | New York Penal Law was listed twice, one copy with odd dates | Fixed for 891 of 898 sections. Migrations 0008 and 0009 deleted the old copies. Seven stay, because their wording differs from the newer copy: §§ 178.00, 230.05, 230.06, 230.11, 230.32, 230.33 and 240.30 |
+| 12 | The federal list mixed U.S. Code and C.F.R. titles under the same names, with two empty leftovers | Titles read "18 U.S.C." and "18 C.F.R." (migration 0008). The old "1 CFR Part 1" is gone too (migration 0009) |
 | 13 | The coverage page said we hold all of Hawaii's laws, and did not name Kentucky's gaps | Both are marked partial, with the missing chapters named |
 | 14 | The list of places read the whole law table each time, on every search page. That took about 4 seconds on the private copy and about 0.4 on the live API | It uses an index: about 0.1 seconds on the private copy |
 | 15 | "VA disability benefits" and "VA loan" were read as Virginia | They now mean Veterans Affairs. "Burglary VA" still means Virginia |
 | 16 | Everyday searches took 2 to 8 seconds at the live API, and now take 1.5 to 2 when repeated and up to 7.6 the first time. Each made about 17 trips to a database that is far from the API, and one step read thousands of whole laws | 8 trips or fewer in most cases, and that step ranks 1,000 laws, not 3,000. See Speed |
 
 Migration 0008 changed the live database. It was written to **delete** the duplicate New York sections and empty containers, and
-removed 55 of the 898 old New York ones. It never deletes a section that has a summary, ruling or finding. Undoing the migration does not bring the deleted rows back.
+removed 55 of the 898 old New York ones; migration 0009 removed 836 more. It never deletes a section that has a summary, ruling or finding. Undoing the migration does not bring the deleted rows back.
 
 ## Speed
 
@@ -60,20 +60,61 @@ the data already in memory:
 | dog bite | 1.47 s | 0.78 s |
 | 18 USC 1343 | 0.85 s | 0.51 s |
 
+**Second round.** Same copy and same delay, after the changes below:
+
+| Search | After the first round | Now |
+| --- | --- | --- |
+| eviction notice | 0.88 s | 0.48 s |
+| minimum wage | 0.79 s | 0.44 s |
+| dog bite | 0.79 s | 0.44 s |
+| 18 USC 1343 | 0.50 s | 0.34 s |
+
+With nothing in memory and no delay, twelve searches read 55% less from disk, and the slowest took 0.5 seconds, not 1.5.
+
+- A plain search makes 4 trips to the database. The steps, the fallbacks and the search by meaning go as one.
+- The step that reads whole laws only runs when the headings found fewer than 20.
+- The website asked for the list of places before every search. It now keeps it for ten minutes.
+
 The first search for a phrase stays slower than a repeat, because the database must read laws from disk.
 On the live API, even a citation takes about 1 second, which suggests that the API and the database are in different
 regions. The database is in Ohio. The API's region should be checked in Railway, and moved to the eastern United States
 if it is elsewhere.
 
+## Real people's questions
+
+The searches above were ours, and so were the 80 "unseen" questions in `check_search.py`. We added everyday words that
+raised those 80 from 39 found to 52, but whoever chose the words had read them, so that rise proves little. So we took
+random questions that name a state from a public set of legal-advice posts, and wrote down the right law for each before
+searching. The first 67 were for practice. The other 92 were held back until the code was finished:
+
+| 92 held-back questions | Right law first | In the first 3 | In the first 10 |
+| --- | --- | --- | --- |
+| Before | 31 | 42 | 59 |
+| After | 37 | 49 | 66 |
+
+About a quarter still miss. Long stories, and words the law never uses, are the main causes. What the practice questions showed:
+
+| Problem | Fix |
+| --- | --- |
+| "Landlord" also searched for "lessor", which found laws about leasing equipment | It no longer does |
+| "Question about", "advice", "please help" were searched for | They are left out |
+| "Oregon, County of Washington" and "[MI] ... registered in Illinois" searched the wrong state | Counties are ignored, and a place in brackets wins |
+| The search by meaning did not know what the law calls an everyday word | It gets the law's words too, and counts as much as the words |
+
+`posts.json` lists the posts and the law expected for each. The posts themselves are in the
+`jonathanli/legal-advice-reddit` set on Hugging Face (test split), matched by `id`; search for the title.
+
 ## Still open
+
+Seven old New York sections still show beside the newer ones (bug 11).
 
 | Search or problem | Why |
 | --- | --- |
 | Car insurance in Hawaii | Our source lacks chapters 412, 431, 432, 490 and 560. We need another source |
 | Kentucky chapters 14A, 154, 224, 271B, 286, 304, 355 and 386B | Same |
 | Seat belt law in New Hampshire (265:107-a) | Our source does not provide this section |
-| Child support calculation in Indiana | Found, but in 15th place |
-| Landlord shutting off utilities in Utah | Not found |
+| Child support calculation in Indiana | Found, but lower than it should be |
+| Landlord shutting off utilities in Utah | Found, but far down the list |
 | North Carolina "§ 8C-1, Rule 1005" typed in short form | Not first |
 | About 45 headings contain hidden hyphens ("gen-erally") | Comes from the source text. Not fixed |
 

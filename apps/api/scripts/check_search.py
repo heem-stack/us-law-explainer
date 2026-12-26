@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.db import SessionLocal  # noqa: E402
 from app.services.search import hybrid_search  # noqa: E402
 from app.services.spelling import mend  # noqa: E402
+from app.services.state_laws import STATE_LAWS  # noqa: E402
 
 QUESTIONS = [
     ("can my landlord kick me out in Texas", r"Tex\. Prop\. Code § (24\.|92\.)"),
@@ -307,6 +308,10 @@ def main() -> None:
     tested = json.loads(TESTED.read_text("utf-8"))
     ask(db, "Live site test, as typed and with no place chosen",
         [(t["query"], t["expect"]) for t in tested if not t["place"] and t["expect"][0] != "@"])
+    # These go first by design, so a miss means a law was renumbered or is gone.
+    ask(db, "The main law on common topics, state by state",
+        [(f"{phrases[0]} {state}", "^(" + "|".join(map(re.escape, laws)) + ")$")
+         for phrases, by_state in STATE_LAWS for state, laws in by_state.items()])
 
 
 if __name__ == "__main__":

@@ -46,6 +46,12 @@ class LoadResult:
 _DASHES = str.maketrans("‐‑‒–—−", "------")
 
 
+def _heading(text: str | None) -> str | None:
+    """Without the soft hyphens a printer left in ("em-ployer"): nobody sees
+    them, and a search for the word misses it. One between spaces is a dash."""
+    return text and text.replace(" \u00ad ", " - ").replace("\u00ad", "")
+
+
 def node_uuid(jurisdiction: str, identifier: str) -> uuid.UUID:
     return uuid.uuid5(_NAMESPACE, f"{jurisdiction}|{identifier}")
 
@@ -114,13 +120,14 @@ def _stage(cur: psycopg.Cursor, release: Release, records: Iterable[LawRecord], 
                     containers[identifier] = (
                         node_uuid(j, identifier), identifier, parent, depth, level.kind,
                         f"{release.jurisdiction.name} › " + " › ".join(names),
-                        None, level.name or None, " › ".join(trail[:-1]) or None,
+                        None, _heading(level.name) or None, _heading(" › ".join(trail[:-1])) or None,
                         known[9] if known else len(containers), None,
                     )
                 parent = identifier
             sections.append((
                 node_uuid(j, r.identifier), r.identifier, parent, len(r.path), "section", r.citation.translate(_DASHES),
-                r.section_number and r.section_number.translate(_DASHES), r.heading, " › ".join(trail) or None, n, r.source_url,
+                r.section_number and r.section_number.translate(_DASHES), _heading(r.heading),
+                _heading(" › ".join(trail)) or None, n, r.source_url,
             ))
             copy.write_row((
                 r.identifier, r.effective_date or as_of, "source" if r.effective_date else "as_of_copy",

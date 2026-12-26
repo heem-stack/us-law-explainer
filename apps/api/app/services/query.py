@@ -11,6 +11,7 @@ import re
 from dataclasses import dataclass, field
 
 from app.services.state_citations import read_state_citation
+from app.services.state_laws import STATE_LAWS
 
 Phrase = tuple[str, ...]
 
@@ -317,16 +318,18 @@ LANDMARKS: dict[str, list[str]] = {
 STATE_LANDMARKS: dict[str, dict[str, list[str]]] = {
     "California": {
         "security deposit": ["Cal. Civ. Code § 1950.5"],
-        "i have to sue": ["Cal. Civ. Proc. Code § 335.1"], "personal injury": ["Cal. Civ. Proc. Code § 335.1"],
+        "i have to sue": ["Cal. Civ. Proc. Code § 335.1"],
         "rent increase": ["Cal. Civ. Code § 1947.12"], "raise the rent": ["Cal. Civ. Code § 1947.12"],
         "raise my rent": ["Cal. Civ. Code § 1947.12"],
         "eviction": ["Cal. Civ. Proc. Code § 1161", "Cal. Civ. Code § 1946.2"],
         "evict": ["Cal. Civ. Proc. Code § 1161", "Cal. Civ. Code § 1946.2"],
-        "landlord enter": ["Cal. Civ. Code § 1954"], "landlord come in": ["Cal. Civ. Code § 1954"],
-        "dui": ["Cal. Veh. Code § 23152"], "drunk driving": ["Cal. Veh. Code § 23152"],
-        "minimum wage": ["Cal. Lab. Code § 1182.12"],
     },
 }
+# What people ask most, for every state.
+for _phrases, _laws in STATE_LAWS:
+    for _state, _citations in _laws.items():
+        for _phrase in _phrases:
+            STATE_LANDMARKS.setdefault(_state, {}).setdefault(_phrase, _citations)
 
 # Words that carry no search meaning in a question about the law, on top of
 # Postgres's own English stop words.
@@ -343,6 +346,9 @@ _NOISE = frozenset(
     today told tried trying wanted wants wondering wont yesterday""".split()
 )
 
+# "8C-1, Rule 1005": North Carolina keeps its court rules inside one section.
+_RULE = re.compile(r"\b(\d+[A-Z]?-\d+),?\s+Rule\s+(\d[\d.]*)\s*$", re.I)
+
 # Words around a section number that name no particular code.
 _CITATION_NOISE = frozenset("""section sections sec the of and what is does say statute statutes stat law laws code revised
     annotated compiled general""".split())
@@ -350,7 +356,10 @@ _CITATION_NOISE = frozenset("""section sections sec the of and what is does say 
 _ALIASES = {
     "washington dc": "District of Columbia", "washington d.c.": "District of Columbia", "d.c.": "District of Columbia",
     "dc": "District of Columbia", "nyc": "New York", "new york city": "New York", "ny": "New York",
-    "n.y.": "New York", "nj": "New Jersey", "n.j.": "New Jersey", "calif": "California", "cali": "California",
+    "n.y.": "New York", "nj": "New Jersey", "n.j.": "New Jersey",
+    "n.c.": "North Carolina", "s.c.": "South Carolina", "n.d.": "North Dakota", "s.d.": "South Dakota",
+    "n.h.": "New Hampshire", "n.m.": "New Mexico", "r.i.": "Rhode Island", "w. va.": "West Virginia",
+    "calif": "California", "cali": "California",
     "tex": "Texas", "fla": "Florida", "u.s.": "United States", "federal": "United States",
 }
 _POSTAL = {
@@ -501,7 +510,9 @@ def parse(raw: str, jurisdiction_names: list[str]) -> Plan:
 
     plan.jurisdiction, rest = _find_jurisdiction(raw, jurisdiction_names)
     plan.citations += _constitution_citations(raw, plan.jurisdiction)
-    if len(plan.citations) <= 2 and (found := list(_SECTION.finditer(rest))):
+    if len(plan.citations) <= 2 and (m := _RULE.search(rest)):
+        plan.section_number = f"{m[1]}, rule {m[2]}".lower()
+    elif len(plan.citations) <= 2 and (found := list(_SECTION.finditer(rest))):
         m = found[-1]
         plan.section_number = (m[1] or m[2]).rstrip(".,:-/").lower()
         plan.section_words = [w for w in words(rest[: m.start()] + " " + rest[m.end():])

@@ -19,6 +19,7 @@ from app.services.summary_rules import problems
     ("A landlord shall give notice.", "A landlord should give notice.", "should"),
     ("A person is guilty of theft.", "A person is guilty of theft and can go to jail.", "jail or prison is not in the law"),
     ('The sign must say "NO TRESPASSING ON THIS LAND".', "The sign must say to stay out.", "quotation marks"),
+    ("A pole shall be marked ''Dangerous. Keep Away''.", 'A pole must be marked "Dangerous."', "quotation marks"),
     ("The board may:\n(1) hire staff;\n(2) rent space.", "The board may do all of these:\n- hire staff\n- rent space", "all"),
     ("A tenant pays rent.", "A tenant pays rent. The rest is not provided here.", "stray remark"),
 ])

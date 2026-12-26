@@ -93,7 +93,8 @@ def _ask(client: httpx.Client, system: str, user: str, *, max_tokens: int) -> st
     # English runs at 3 to 5 characters a token, so far fewer tokens means a cut.
     if tokens_read is not None and tokens_read < (len(system) + len(user)) / 8:
         raise DraftingError("The model server read only part of this law. Give the model a larger context size. Nothing was saved.")
-    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).replace("**", "").strip()
+    # Thinking, or the empty thought Gemma writes when thinking is off.
+    text = re.sub(r"<think>.*?</think>|<\|channel>.*?<channel\|>", "", text, flags=re.S).replace("**", "").strip()
     return text if finished == "stop" and "<think>" not in text else ""
 
 

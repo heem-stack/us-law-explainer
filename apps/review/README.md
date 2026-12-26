@@ -83,32 +83,44 @@ ever called from `seed/seed_data.py` against a local sqlite file.
 ## Drafting with a free model
 
 "Draft with AI" uses an open model that runs on a computer of ours, so it costs
-nothing per summary and no paid service is involved. With [Ollama](https://ollama.com):
+nothing per summary and no paid service is involved. It needs about 14 GB of free
+memory and no graphics card. With [llama.cpp](https://github.com/ggml-org/llama.cpp):
 
 ```bash
-OLLAMA_CONTEXT_LENGTH=16384 ollama serve
-ollama pull gemma4:12b
+llama-server -hf unsloth/gemma-4-26B-A4B-it-GGUF:UD-Q3_K_M --no-mmproj \
+  -c 16384 -np 2 --swa-full --port 8080 --chat-template-kwargs '{"enable_thinking":false}'
 ```
 
 then in `.env`:
 
 ```
-DRAFT_MODEL_URL=http://localhost:11434/v1
-DRAFT_MODEL=gemma4:12b
+DRAFT_MODEL_URL=http://localhost:8080/v1
+DRAFT_MODEL=gemma-4-26B-A4B-it-UD-Q3_K_M
 ```
 
-llama.cpp's `llama-server` and LM Studio work the same way with their own
-address. The context length matters: with a smaller one Ollama drops the start of
-a long law without saying so. The tool compares how much the server says it read
-with the length of the law, and refuses the draft if part was dropped.
+The first start downloads the model (12.7 GB, Apache-2.0). `-np 2` with `-c 16384`
+gives the writer and the checker 8,192 tokens each, so the server does not read the
+law again for every request. With a smaller context some servers drop the start of a
+law without saying so; the tool compares how much the server says it read with what
+was sent, and refuses the draft if part was dropped. Ollama and LM Studio speak the
+same format, but the scores below are for this model file.
 
-We recommend Gemma 4 12B (Apache-2.0, about 7 GB to download, wants a computer
-with 16 GB of memory). On 12 real laws, graded by hand against the full text in
-December 2026, it wrote 3 summaries with a false statement; Qwen3.5 9B wrote 5
-and Gemma 4 E4B wrote 6. Its mistakes were on laws with many conditions: "and"
-where the law says "or", a time limit turned around, a defense described as a
-crime. Asking the model to check its own work caught none of them, and neither
-did the number check, so an editor has to compare every draft with the law.
+A draft is made one part of the law at a time: rewrite, check, correct. The steps are
+at the top of `app/services/llm_drafting.py`. The everyday wording and the meanings
+under "Words to know" come from the lists in `app/services/legal_words.py`, which an
+editor can add to. A part that does not pass the checks is shown "In the law's own
+words", so a doubtful rewrite is never presented as if it were right.
+
+Accuracy so far, on laws that were not used to build the method: a test of 100 was
+under way when this was written, and its first 49 were each read against the law by one
+reader (Claude, not a lawyer). Of these, 46 (94%) got an accurate summary. One was
+wrong: it cut the words a warning sign must show, which the rules now check. For two the
+tool saved nothing and asked for a summary written by hand. Eight of the 47 summaries
+show at least one part in the law's own words. The middle reading grade was 9.7, against
+16.5 for the laws. With 49 laws the true rate could be several points higher or lower.
+The laws were up to about 3,400 characters long; longer ones are not tested. A draft took
+about 4 minutes on a 4-core computer. The test ran the model file inside Python, not
+through the server command above. So a person must still compare every draft with its law.
 
 The review page also compares the numbers in a summary with those in the law
 (`app/services/summary_check.py`) and lists any that do not match.

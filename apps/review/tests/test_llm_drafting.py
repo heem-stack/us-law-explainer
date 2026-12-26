@@ -62,6 +62,11 @@ def test_a_rewrite_that_passes_the_checks_is_the_draft(server):
     assert "<rewrite>\nA person who enters must pay a fine.\n</rewrite>" in checked
 
 
+def test_an_empty_thought_is_not_part_of_the_draft(server):
+    server("<|channel>thought\n<channel|>The tenant must pay.", verdicts=("<|channel>thought\n<channel|>SAME",))
+    assert draft_plain_language_summary("The tenant shall pay.", citation="c").text == "The tenant must pay."
+
+
 def test_each_part_is_rewritten_on_its_own_and_keeps_its_label(server):
     requests = server("The tenant pays.", "The landlord repairs.")
     draft = draft_plain_language_summary("(a) The tenant shall pay.\n(b) The landlord shall repair.", citation="c")

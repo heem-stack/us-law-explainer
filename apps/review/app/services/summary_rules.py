@@ -139,10 +139,19 @@ def _amounts_only(text: str) -> str:
     return text
 
 
+# "marked 'Dangerous. Keep Away'": what must be written, however short it is.
+_MUST_BE_WRITTEN = re.compile(
+    r"\b(?:mark(?:ed|ing)?|label(?:l?ed)?|stamped|read(?:s|ing)?|sign|legend|statement|notice)\b[^.;“\"]{0,40}"
+    r"(?:“([^”]+)”|\"([^\"]+)\")", re.I)
+
+
 def _quotations(law: str) -> list[str]:
+    law = re.sub(r"''|``", '"', law)
+    required = [(a or b).rstrip(",.;") for a, b in _MUST_BE_WRITTEN.findall(law)]
     curly = re.findall(r"“([^”]{12,}?)[,.;]?”", law)
     straight = [q.rstrip(",.;") for q in law.split('"')[1::2] if len(q) >= 12]
-    return [q for q in curly + straight if len(q.split()) >= 4]
+    long = [q for q in curly + straight if len(q.split()) >= 4]
+    return list(dict.fromkeys(required + long))
 
 
 def _words(text: str) -> str:

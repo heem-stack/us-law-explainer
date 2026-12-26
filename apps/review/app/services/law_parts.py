@@ -34,9 +34,17 @@ def _level(line: str) -> str | None:
     return "1" if mark.isdigit() else "a" if mark.islower() else "A"
 
 
+def _inside_quotation(before: str) -> bool:
+    return before.count("“") > before.count("”") or before.count('"') % 2 == 1
+
+
 def _sentences(text: str) -> list[str]:
     found, start = [], 0
+    balanced = not _inside_quotation(text)
     for end in re.finditer(r"\.[”\"’')]*\s+(?=[A-Z(“\"])", text):
+        # The words a sign must show ("Dangerous. Keep Away") can hold a full stop.
+        if balanced and _inside_quotation(text[start:end.end()]):
+            continue
         if not _ABBREVIATION.search(text[start:end.start() + 1]):
             found.append(text[start:end.end()].strip())
             start = end.end()
@@ -54,7 +62,7 @@ def _pack(pieces: list[str], glue: str, may_cut=lambda last: True) -> list[str]:
 
 
 def _lines(text: str, heading: str) -> list[str]:
-    text = text.replace("\r", "")
+    text = re.sub(r"''|``", '"', text.replace("\r", ""))  # how some publishers write quotation marks
     text = re.sub(r"(?<=[\w,;)\"])\n(?=[a-z\"“])", " ", text)  # lines broken in mid-sentence
     text = re.sub(r"(?m)^(\(\w+\))\s*\n", r"\1 ", text)
     text = re.sub(r"\b(The|Any|As)\n", r"\1 ", text)

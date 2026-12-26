@@ -33,6 +33,14 @@ def test_a_long_paragraph_is_cut_only_between_sentences():
     assert " ".join(parts) == (sentence * 20).strip()
 
 
+def test_the_words_of_a_sign_are_never_cut():
+    before = "Every pole that carries electricity must be kept in good repair at all times. " * 8
+    text = before + "A pole shall be marked ''Dangerous. Keep Away''; provided, that a wooden pole is exempt. " + before
+    parts = split(text)
+    assert len(parts) > 1
+    assert sum('marked "Dangerous. Keep Away"; provided' in p for p in parts) == 1
+
+
 def test_headings_and_publishers_notes_are_left_out():
     text = "90.1 Late fees\nA landlord may charge a late fee. [2016 c.53 §3]\nNote: 90.1 was added to chapter 90."
     assert split(text, "Late fees") == ["A landlord may charge a late fee."]

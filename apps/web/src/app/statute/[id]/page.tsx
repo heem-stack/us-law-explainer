@@ -187,7 +187,7 @@ function Breadcrumb({ law }: { law: Law }) {
             </span>
             <Link href={`/statute/${a.id}`} className="link">
               {shortCitation(a.citation)}
-              {a.heading && `: ${a.heading}`}
+              {a.heading && a.heading !== shortCitation(a.citation) && `: ${a.heading}`}
             </Link>
           </li>
         ))}

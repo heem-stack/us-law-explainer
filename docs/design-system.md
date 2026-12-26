@@ -161,7 +161,7 @@ A and B are stacked, not side by side: a long law in half a page is hard to read
 
 ### 5.3 Mobile (< 768px)
 
-Stack order: citation header → legal-status badge (inline under citation, not floating) → Panel A (Plain-Language Summary) → Panel B (Statute Text, collapsed under a "View full statute text" disclosure by default, since the plain-language summary is the primary reading path on small screens) → Panel C, with the same 32px-minimum gap and distinct `surface-1` tint preserved.
+Stack order: citation header → legal-status badge (inline under citation, not floating) → Panel A (Plain-Language Summary) → Panel B (Statute Text, collapsed under a "View the full text of the law" disclosure by default, since the plain-language summary is the primary reading path on small screens) → Panel C, with the same 32px-minimum gap and distinct `surface-1` tint preserved.
 
 ---
 
@@ -174,7 +174,7 @@ One scheme, reused everywhere — never recolored per context.
 | Variant | Fill | Text | Border | Use |
 |---|---|---|---|---|
 | Primary | `accent-600`, hover `accent-700` | white | none | One per screen/section — the single most important action (e.g., "Search") |
-| Secondary | `surface-0` | `ink-900` | 1px `border-strong` | Supporting actions (e.g., "View full statute text") |
+| Secondary | `surface-0` | `ink-900` | 1px `border-strong` | Supporting actions (e.g., "View the full text of the law") |
 | Tertiary / text | transparent | `accent-600` | none, underline on hover | Low-emphasis actions (e.g., "See version history") |
 | Destructive (review tooling only — e.g., "Reject AI candidate") | `surface-0` | `status-struck-text` | 1px `#F3C6C6` | Never filled solid red; a reject action should look serious, not alarming |
 
@@ -295,7 +295,7 @@ Baseline: **WCAG 2.2 AA**, verified, not assumed (§3.4 shows the math). Beyond 
 This is an information-architecture and interaction commitment, not a vibe:
 
 1. **Three entry points, no more, on the homepage:** search bar, jurisdiction browser (federal + state list/map), and a plain-language topic list (voting, school, work, family, police — per `research-report.md`'s own framing of how a fourth grader should be able to use this). No fourth "feature" competes for homepage attention.
-2. **Plain navigation labels, never clever ones.** "Search," "Browse by State," "Browse by Topic," "Statute Text," "Plain-Language Summary," "Legal Status," "Enforcement Disparities" — every label says exactly what it is. No "Explore," no "Discover," no "Insights."
+2. **Plain navigation labels, never clever ones.** "Search," "Browse by State," "Browse by Topic," "Text of the law," "Plain-Language Summary," "Legal Status," "Enforcement Disparities" — every label says exactly what it is. No "Explore," no "Discover," no "Insights."
 3. **One primary action per screen.** The search results page's primary action is "open a result"; a statute page has no competing primary action (the reading-level toggle and read-aloud button are explicitly secondary, styled accordingly in §6.1/§7.3).
 4. **Minimum choices per screen.** The jurisdiction picker defaults to a flat list, not a multi-step wizard; the reading-level toggle is binary, not a slider with many steps (§7.3); search has exactly one input, no advanced-search panel exposed by default.
 5. **No feature requires understanding the product's internals to use.** A reader never needs to know what "human-reviewed" or "verification_status" means — those are review-pipeline mechanics (`mvp-tech-spec.md` §6); the UI's only observable promise is that what's shown has already cleared that bar. The UI never exposes an "unreviewed" or "draft" state to end users at all, because unreviewed content is never served to them in the first place.

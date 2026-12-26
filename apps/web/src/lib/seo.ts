@@ -90,7 +90,7 @@ export function lawJsonLd(law: Law) {
       item: jurisdiction.abbreviation && `${SITE_URL}/search?jurisdiction=${jurisdiction.abbreviation.toLowerCase()}`,
     },
     ...ancestors.map((a) => ({
-      name: shortCitation(a.citation) + (a.heading ? `: ${a.heading}` : ""),
+      name: shortCitation(a.citation) + (a.heading && a.heading !== shortCitation(a.citation) ? `: ${a.heading}` : ""),
       item: lawUrl(a.id),
     })),
     { name: shortCitation(law.citation), item: lawUrl(law.id) },

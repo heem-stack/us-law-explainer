@@ -38,7 +38,7 @@ How to read these numbers:
 | 8 | Well-known laws were found but pushed down the list | They now lead |
 | 9 | "Security deposit California" missed Civ. Code § 1950.5, because California headings are chapter names | Direct pointers for California |
 | 10 | Excerpts taken from the middle of a law looked like its beginning | They start with "..." |
-| 11 | New York Penal Law was listed twice, one copy with odd dates | Fixed for 891 of 898 sections. Migrations 0008 and 0009 deleted the old copies. The other seven (§§ 178.00, 230.05, 230.06, 230.11, 230.32, 230.33 and 240.30) turned out to hold the current law, in force since 18 December 2026, while the engine's copy had the words before. Migration 0010 moves the current words and their drafts onto the engine's section and removes the empty copy |
+| 11 | New York Penal Law was listed twice, one copy with odd dates | Fixed for 891 of 898 sections. Migrations 0008 and 0009 deleted the old copies. The other seven (§§ 178.00, 230.05, 230.06, 230.11, 230.32, 230.33 and 240.30) turned out to hold the current law, in force since 18 December 2026, while the engine's copy had the words before. Migration 0010 moves the current words and their drafts onto the engine's section and gives the engine's section its history; migration 0011 removes what is left of the first copy |
 | 12 | The federal list mixed U.S. Code and C.F.R. titles under the same names, with two empty leftovers | Titles read "18 U.S.C." and "18 C.F.R." (migration 0008). The old "1 CFR Part 1" is gone too (migration 0009) |
 | 13 | The coverage page said we hold all of Hawaii's laws, and did not name Kentucky's gaps | Both are marked partial, with the missing chapters named |
 | 14 | The list of places read the whole law table each time, on every search page. That took about 4 seconds on the private copy and about 0.4 on the live API | It uses an index: about 0.1 seconds on the private copy |
@@ -134,3 +134,43 @@ Seven old New York sections still show beside the newer ones (bug 11).
 ## Run it again
 
 From this folder, with Playwright installed: `node run.cjs https://usalawexplained.com out.json`
+
+## Third round: the main law, state by state (26 December 2026)
+
+The 100 searches missed something, because few of them were as short as "security deposit Texas". 17 everyday topics
+were tried in every state and D.C. where we hold the main law, 684 searches in all, on the private full copy.
+
+| Main law of the state | First | First 3 | First 10 |
+| --- | --- | --- | --- |
+| Before | 210 | 350 | 476 |
+| After | 684 | 684 | 684 |
+
+The fix is a list, `apps/api/app/services/state_laws.py`, so the "after" row is true by design and is not a measure of
+how the search does on other questions. Each law was checked against its own heading or text. On questions the list was
+not made from:
+
+| Set | First, before and after | First 3 | First 10 |
+| --- | --- | --- | --- |
+| Older questions (93) | 69, 77 | 84, 88 | 88, 90 |
+| The live test (88) | 68, 77 | 80, 84 | 85, 86 |
+| Real posted questions, practice (67) | 26, 28 | 41, 42 | 48, 48 |
+| Real posted questions, held back (92) | 37, 38 | 49, 50 | 66, 66 |
+
+So it helps short searches a lot and long stories hardly at all. Also tried and dropped, because they gained on one set
+and lost on another: re-ranking the first 40 or 80 results by meaning, and reading 300 results by meaning, not 100.
+
+Also fixed:
+
+- "N.C. § 8C-1, Rule 1005" and other dotted state names (S.C., N.D., S.D., N.H., N.M., R.I., W. Va.) now name the state.
+- "Utah landlord shut off my utilities" now finds Utah Code § 78B-6-814 first.
+- 66 headings kept a printer's hyphen that does not show ("em-ployer"), so a search for the word missed them.
+- New York Penal Law § 400.00 gains a sentence the state added. The whole Penal Law was compared with the state's own
+  copy; with that and the seven sections above, no other wording differs. The rest of New York's laws are still as
+  collected on 28 November 2026 and were not compared.
+
+Migration 0008 removed 55 old New York sections without comparing their words. That comparison has now been done, and
+the only current text missing afterwards was the § 400.00 sentence.
+
+Still open: some states' main law is not in our data, though the sections around it are. Drunk driving is missing for
+Hawaii (291E-61), Kentucky (189A.010), Nevada (484C.110), Oklahoma (47-11-902) and Rhode Island (31-27-2), and Kansas
+lacks most of its criminal code. The law engine's thread has the list.

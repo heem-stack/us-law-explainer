@@ -38,15 +38,15 @@ How to read these numbers:
 | 8 | Well-known laws were found but pushed down the list | They now lead |
 | 9 | "Security deposit California" missed Civ. Code § 1950.5, because California headings are chapter names | Direct pointers for California |
 | 10 | Excerpts taken from the middle of a law looked like its beginning | They start with "..." |
-| 11 | New York Penal Law was listed twice, one copy with odd dates | **Not fixed on the live site.** Migration 0008 was meant to delete the old copy. It ran, but removed none of it, most likely because those rows carry a key it did not expect. Migration 0009 finds them by citation instead |
+| 11 | New York Penal Law was listed twice, one copy with odd dates | **Partly fixed on the live site.** Migration 0008 deleted 55 of the 898 old sections. A safety check held back the other 843, most likely because they have unreviewed summary drafts. Migration 0009 moves the drafts to the newer copy first |
 | 12 | The federal list mixed U.S. Code and C.F.R. titles under the same names, with two empty leftovers | Titles read "18 U.S.C." and "18 C.F.R." (migration 0008). One old entry, "1 CFR Part 1", stays because it still holds a section |
 | 13 | The coverage page said we hold all of Hawaii's laws, and did not name Kentucky's gaps | Both are marked partial, with the missing chapters named |
 | 14 | The list of places read the whole law table each time, on every search page. That took about 4 seconds on the private copy and about 0.4 on the live API | It uses an index: about 0.1 seconds on the private copy |
 | 15 | "VA disability benefits" and "VA loan" were read as Virginia | They now mean Veterans Affairs. "Burglary VA" still means Virginia |
 | 16 | Everyday searches took 2 to 8 seconds at the live API, and now take 1.5 to 2 when repeated and up to 7.6 the first time. Each made about 17 trips to a database that is far from the API, and one step read thousands of whole laws | 8 trips or fewer in most cases, and that step ranks 1,000 laws, not 3,000. See Speed |
 
-Migration 0008 changed the live database. It was written to **delete** the duplicate New York sections and empty containers, but the
-New York ones are still there. It never deletes a section that has a summary, ruling or finding. Undoing the migration does not bring the deleted rows back.
+Migration 0008 changed the live database. It was written to **delete** the duplicate New York sections and empty containers, and
+removed 55 of the 898 old New York ones. It never deletes a section that has a summary, ruling or finding. Undoing the migration does not bring the deleted rows back.
 
 ## Speed
 

@@ -13,15 +13,16 @@ from app.services.llm_drafting import DraftingError, draft_plain_language_summar
 def server(monkeypatch):
     """Returns a function that sets the replies, and records the requests sent.
 
-    `rewrites` are the writer's replies, `verdicts` the checker's and `close` those of
-    the writer that stays closer to the law, in order; the last one is repeated.
+    `rewrites` are the writer's replies, `verdicts` the checker's, `judged` what it says
+    about its own complaints and `close` those of the writer that stays closer to the law, in order; the last one is repeated.
     Anything but text is sent as it is, or raised."""
     monkeypatch.setattr(settings, "draft_model_url", "http://model.test/v1/")
     monkeypatch.setattr(settings, "draft_model", "some-model")
     requests = []
 
-    def reply_with(*rewrites, verdicts=("SAME",), close=("",)):
-        queues = {draft_prompts.WRITER: list(rewrites), draft_prompts.CHECKER: list(verdicts), draft_prompts.CLOSE_WRITER: list(close)}
+    def reply_with(*rewrites, verdicts=("SAME",), close=("",), judged=("1. It matters. REAL",)):
+        queues = {draft_prompts.WRITER: list(rewrites), draft_prompts.CHECKER: list(verdicts),
+                  draft_prompts.JUDGE: list(judged), draft_prompts.CLOSE_WRITER: list(close)}
 
         def handle(request):
             requests.append(request)
@@ -112,6 +113,33 @@ def test_a_right_but_long_sentence_goes_back_to_the_writer(server):
 def test_a_right_but_long_version_beats_a_short_wrong_one(server):
     server(LONG, "The tenant repairs.", verdicts=("SAME", "PROBLEM: wrong"))
     assert draft_plain_language_summary("The landlord shall repair.", citation="c").text == LONG
+
+
+def test_a_right_version_with_hard_words_is_reworded_once_and_kept_if_that_fails(server):
+    requests = server("The landlord must repair pursuant to the lease.", "The tenant must repair.", verdicts=("SAME", "PROBLEM: wrong"))
+    draft = draft_plain_language_summary("The landlord shall repair pursuant to the lease.", citation="c")
+    assert draft.text == "The landlord must repair pursuant to the lease."
+    assert "hard words" in asked(requests, draft_prompts.WRITER)[1] and len(asked(requests, draft_prompts.WRITER)) == 2
+
+
+def test_only_complaints_the_model_stands_by_go_back_to_the_writer(server):
+    requests = server("The tenant pays.", "The tenant must pay.", verdicts=("PROBLEM: must\nPROBLEM: who pays", "SAME"),
+                      judged=("1. Same meaning. NOT REAL\n2. Another person pays. REAL",))
+    assert draft_plain_language_summary("The tenant shall pay.", citation="c").text == "The tenant must pay."
+    again = asked(requests, draft_prompts.WRITER)[1]
+    assert "- who pays" in again and "- must" not in again
+    assert "1. must\n2. who pays" in asked(requests, draft_prompts.JUDGE)[0]
+
+
+def test_a_version_is_kept_when_every_complaint_is_taken_back(server):
+    requests = server("The tenant must pay.", verdicts=("PROBLEM: must is not shall",), judged=("1. Same meaning. NOT REAL.",))
+    assert draft_plain_language_summary("The tenant shall pay.", citation="c").text == "The tenant must pay."
+    assert len(asked(requests, draft_prompts.WRITER)) == 1
+
+
+def test_a_label_the_writer_repeats_is_not_shown_twice(server):
+    server("(a) The tenant pays.", "The landlord repairs.")
+    assert draft_plain_language_summary(TWO_PARTS, citation="c").text == "(a) The tenant pays.\n\n(b) The landlord repairs."
 
 
 def test_a_checker_that_gives_no_clear_answer_is_not_a_pass(server):

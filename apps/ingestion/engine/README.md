@@ -8,7 +8,8 @@ pip install -e ".[dev]"
 export API_DATABASE_URL=postgresql://user:password@host/db   # migrated with alembic first
 law-engine load US             # Constitution, U.S. Code, CFR (about 800 MB from the official sites)
 law-engine load constitutions  # state constitutions, from each state's own site
-law-engine load all            # all of those and every state code (about 2 GB, each file checksum-verified)
+law-engine load regulations    # state regulations, page by page: many hours in all, about 6 for Virginia alone
+law-engine load all            # all of those and every state code (about 3 GB, each state code file checksum-verified)
 law-engine coverage            # rebuild and print the coverage record
 ```
 
@@ -23,16 +24,19 @@ monthly for federal law. See `docs/infra-deployment.md`.
 | U.S. Constitution | House Document 110-50, Government Publishing Office | yes |
 | U.S. Code, court rules, reorganization plans | uscode.house.gov, all titles | yes |
 | Code of Federal Regulations | ecfr.gov, all titles | yes (the printed CFR is the legal edition) |
-| Constitutions of 38 states | each state's own site, listed in `state_constitutions.py` | yes (Connecticut: its revisors' working text) |
+| Constitutions of 39 states | each state's own site, listed in `state_constitutions.py` | yes (Connecticut: its revisors' working text) |
+| Regulations of 23 states: Alaska, Delaware, Florida, Idaho, Indiana, Iowa, Kansas, Kentucky, Louisiana, Michigan, Minnesota, Missouri, Montana, Nebraska, Nevada, North Dakota, Rhode Island, South Carolina, South Dakota, Utah, Virginia, Washington and West Virginia | each state's own site, listed in `state_regulations.py` | yes, unless its `Book` says otherwise (South Carolina calls its online copy unofficial) |
 | Codes of 50 states and DC | MayaClerk Open Law, 2026-Q4, CC BY 4.0 | no; credit is required and shown |
+| Sections of those codes that MayaClerk holds back, for Hawaii, Idaho, Kansas, Kentucky, Nebraska, Nevada, North Dakota, Rhode Island and South Dakota | each state's own site, listed in `state_supplements.py` | yes |
 
-**Not covered:** 12 state constitutions, state regulations, the five territories,
+**Not covered:** 11 state constitutions, the regulations of 27 states and DC, the five territories,
 local law, court opinions, session laws not yet codified, and the state sections
-the publisher holds back. `src/law_engine/catalog.json` lists the gaps for each
+the publisher holds back and we have not read from the state. `src/law_engine/catalog.json` lists the gaps for each
 place, and `GET /coverage` serves them.
 
 Reading a state constitution needs `pdftotext` and `pdftohtml` (Debian and
-Ubuntu: `poppler-utils`). The 12 that are missing are on sites that refuse or ask
+Ubuntu: `poppler-utils`). Old Word and WordPerfect files, which Florida and West
+Virginia still publish, also need `antiword` and `wpd2text` (`libwpd-tools`). The 11 that are missing are on sites that refuse or ask
 to be left alone by automated readers, or that did not answer. We do not work
 around that; the coverage page gives the reason and links to the site.
 
@@ -57,6 +61,21 @@ A state constitution is a `Site` in `state_constitutions.py`: where it is and ho
 its headings look. `constitution_text.py` does the splitting, and `problems()`
 lists skipped or repeated section numbers. Set `sections` to the count you
 checked; a later load that finds under 97% of it stops.
+
+State regulations are a `Book` in `state_regulations.py`: a reader for that
+state's pages, how its rules are cited, and `rules`, the count you checked. A
+load that finds under 95% of it stops. Readers report to a `Shelf` the numbers
+the state's own contents list names, so a rule that is listed and was not read
+shows up as missing instead of vanishing. Before setting `rules`, look for three
+faults that raise no error: a heading in a shape the reader does not know, which
+makes one rule swallow the next; a cited number at the start of a line, taken for
+a new rule; and a live rule named "Expired licenses" or "Reserved parking", taken
+for a repealed one.
+
+A section our main source holds back is read from the state in
+`state_supplements.py`. A `Site` lists every section the state has in force; the
+load asks only for those we lack, puts each after its neighbour, and never
+replaces a section we hold. `listed` is the count you checked.
 
 To add another kind of source, write a class with `.release` and `.records()` in
 `src/law_engine/sources/` and name it in

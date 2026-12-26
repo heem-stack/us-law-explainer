@@ -54,7 +54,7 @@ EVERYDAY = [
     (r"larceny", "stealing (larceny)"),
     (r"chattels", "belongings"),
     (r"real property|real estate", "land and buildings"),
-    (r"imminent commission of", "being about to commit"),
+    (r"imminent commission of", "committing, when it is about to happen,"),
     (r"imminent", "about to happen"),
     (r"arrears|arrearage", "unpaid amounts"),
     (r"fit for human habitation", "safe and fit to live in"),

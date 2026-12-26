@@ -13,7 +13,7 @@ export function StatuteTextPanel({ text, startFolded }: { text: string; startFol
   return (
     <section aria-labelledby="statute-text-heading" className="py-8">
       <h2 id="statute-text-heading" className="title-section">
-        Statute text
+        Text of the law
       </h2>
       <p
         id="statute-text"
@@ -31,7 +31,7 @@ export function StatuteTextPanel({ text, startFolded }: { text: string; startFol
           onClick={() => setFolded(!folded)}
           className="btn-secondary mt-4 lg:hidden print:hidden"
         >
-          {folded ? "View full statute text" : "Show less"}
+          {folded ? "View the full text of the law" : "Show less"}
           <ChevronDownIcon className={`h-4 w-4 shrink-0 ${folded ? "" : "rotate-180"}`} />
         </button>
       )}

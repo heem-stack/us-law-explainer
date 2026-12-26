@@ -5,7 +5,7 @@ const heading = (page: Page, name: string | RegExp) => page.getByRole("heading",
 async function openLaw(page: Page, citation: string) {
   await page.goto(`/search?q=${encodeURIComponent(citation)}`);
   await page.getByRole("main").getByRole("link").filter({ has: page.getByText(citation, { exact: true }) }).click();
-  await expect(heading(page, "Statute Text")).toBeVisible();
+  await expect(heading(page, "Text of the law")).toBeVisible();
 }
 
 test("a topic opens laws that use its words, and can be narrowed to one state", async ({ page }) => {
@@ -37,7 +37,7 @@ test("browsing goes from a state down to one law, and back up", async ({ page })
   await expect(heading(page, "What's Inside")).toBeVisible();
   await page.getByRole("link", { name: "Next page" }).click();
   await page.getByRole("link", { name: /Example section 120/ }).click();
-  await expect(heading(page, "Statute Text")).toBeVisible();
+  await expect(heading(page, "Text of the law")).toBeVisible();
   await page.getByRole("navigation", { name: "Where this law sits" }).getByRole("link", { name: /School attendance/ }).click();
   await expect(page.getByRole("link", { name: /Example section 1$/ })).toBeVisible();
 });
@@ -138,7 +138,7 @@ test("on a phone, long text under a summary unfolds", async ({ page, isMobile })
   await openLaw(page, "18 U.S.C. § 1001");
   const text = page.locator("#statute-text");
   const folded = (await text.boundingBox())!.height;
-  const button = page.getByRole("button", { name: "View full statute text" });
+  const button = page.getByRole("button", { name: "View the full text of the law" });
   if (await button.isVisible()) {
     await button.click();
     await expect(page.getByRole("button", { name: "Show less" })).toBeVisible();

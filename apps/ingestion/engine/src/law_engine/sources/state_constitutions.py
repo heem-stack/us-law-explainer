@@ -7,6 +7,7 @@ catalog.json gives the reason for each, and /coverage shows it."""
 
 from __future__ import annotations
 
+import csv
 import json
 import re
 import subprocess
@@ -217,6 +218,25 @@ def _maryland_text(get: Get, site: str, code: str, section: str) -> tuple[str, l
     url = f"{site}/Laws/StatuteText?article={code}&section={section}&enactments=false"
     lines = html_lines(get(url).read_bytes(), "//*[@id='StatuteText']", "//*[@id='StatuteText']//div[contains(@class, 'row')]")
     return None if not lines or "File Not Found" in " ".join(lines) else (url, lines)
+
+
+def _virginia(get: Get) -> Iterator[Page]:
+    """The state publishes its constitution as one table, a row for each section."""
+    site = "https://law.lis.virginia.gov"
+    article = None
+    with get(f"{site}/CSV/Constitution.csv").open(encoding="utf-8-sig", newline="") as table:
+        for row in csv.DictReader(table):
+            lines = [] if row["ArticleId"] == article else [f"@{row['Article'].strip(' .')} {row['ArticleName']}"]
+            article = row["ArticleId"]
+            if row["SectionName"]:
+                lines.append(f"@{row['SectionName'].strip()} {row['SectionTitle']}")
+            number = row["SectionName"].strip(" .").removeprefix("Section ").lower()
+            page = f"{site}/constitution/article{article}/section{number}/" if number else f"{site}/constitution/"
+            yield Page(page, lines + html_lines(f"<div>{row['SectionText']}</div>".encode(), "/*"))
+
+
+def _virginia_cite(s: Section) -> str:
+    return f"Schedule, § {s.number}" if s.article == "Schedule" else _cite(s)
 
 
 def _connecticut(get: Get) -> Iterator[Page]:
@@ -714,6 +734,15 @@ SITES: dict[str, Site] = {
         stop="The Vermont General Assembly$",
         cite=_vermont,
         sections=98,
+    ),
+    "VA": Site(
+        "Virginia Code Commission",
+        "https://law.lis.virginia.gov/constitution/",
+        _virginia,
+        article=r"@(?:Article )?(?P<num>[IVX]+|Schedule)\s*(?P<name>.*)$",
+        section=r"@Section (?P<num>\d+(?:-[A-Z])?)\.\s*(?P<rest>.*)$",
+        cite=_virginia_cite,
+        sections=130,
     ),
     "WA": Site(
         "Washington State Code Reviser",

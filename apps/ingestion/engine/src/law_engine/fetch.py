@@ -15,16 +15,17 @@ _HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; law-engine)"}
 
 
 def fetch(url: str, dest: Path, *, attempts: int = 6, accept: str = "*/*",
-          fresh: bool = False) -> Path:
+          fresh: bool = False, body: object = None) -> Path:
     """Returns dest, downloading it if absent (always if `fresh`: pages that
-    say which release is current). The file appears only whole."""
+    say which release is current). The file appears only whole. Some sites take
+    the question for a page as a small JSON `body` instead of in its address."""
     if dest.exists() and not fresh:
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
     partial = dest.with_name(dest.name + ".part")
     for attempt in range(1, attempts + 1):
         try:
-            with httpx.stream("GET", url, headers=_HEADERS | {"Accept": accept}, timeout=120, follow_redirects=True) as r:
+            with httpx.stream("GET" if body is None else "POST", url, json=body, headers=_HEADERS | {"Accept": accept}, timeout=120, follow_redirects=True) as r:
                 r.raise_for_status()
                 with partial.open("wb") as out:
                     for chunk in r.iter_bytes():

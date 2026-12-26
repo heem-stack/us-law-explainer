@@ -17,6 +17,8 @@ _OPENS_A_LIST = re.compile(r"(?::|—|\bif|\bfollowing|\bthat)$")
 _ENDS_A_SENTENCE = re.compile(r"[.!?][”\"’')\]]*$")
 # Publishers' notes on a law's history are not part of the law.
 _NOTE = re.compile(r"Note:|Section\s\w+\.$|History:")
+# Some publishers' text runs on from item to item: "...as follows: 1.A person ... or b.The unit ...".
+_RUN_ON_ITEM = re.compile(r"(?:(?<=[.;:])|(?<=[.;:]\s)|(?<=; and )|(?<=; or ))(?=(?:\d{1,2}|[a-z])\.[A-Z])")
 _HISTORY = re.compile(r"\s*\[(?:\d{4} c\.|Amended|Formerly|L\. ?\d{4}|Added)[^\]]*\]\s*$")
 
 
@@ -63,6 +65,9 @@ def _pack(pieces: list[str], glue: str, may_cut=lambda last: True) -> list[str]:
 
 def _lines(text: str, heading: str) -> list[str]:
     text = re.sub(r"''|``", '"', text.replace("\r", ""))  # how some publishers write quotation marks
+    if re.match(r"\s*1\.[A-Z]", text):
+        text = _RUN_ON_ITEM.sub("\n", text)
+        text = re.sub(r"(?m)^\s*(\d{1,2}|[a-z])\.(?=[A-Z])", r"\1. ", text)
     text = re.sub(r"(?<=[\w,;)\"])\n(?=[a-z\"“])", " ", text)  # lines broken in mid-sentence
     text = re.sub(r"(?m)^(\(\w+\))\s*\n", r"\1 ", text)
     text = re.sub(r"\b(The|Any|As)\n", r"\1 ", text)

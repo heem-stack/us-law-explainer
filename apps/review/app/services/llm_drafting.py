@@ -12,8 +12,10 @@ works on one part at a time (law_parts.py):
 1. It rewrites the part, with everyday wording for the legal terms from a list
    written by hand (legal_words.py).
 2. Rules that need no model (summary_rules.py), and then the model in a separate
-   request, compare the rewrite with the part.
-3. Anything they find goes back to the writer, up to MAX_TRIES versions.
+   request, compare the rewrite with the part. The model complains too easily, so it
+   is then asked which of its complaints would really mislead a reader.
+3. What is wrong goes back to the writer, up to MAX_TRIES versions. A right version
+   that is hard to read is reworded once, and kept as it was if that spoils it.
 4. A part that still does not pass is written once more, closer to the law's wording.
    If that fails too, the part is shown in the law's own words, marked as such.
 
@@ -98,18 +100,32 @@ def _ask(client: httpx.Client, system: str, user: str, *, max_tokens: int) -> st
     return text if finished == "stop" and "<think>" not in text else ""
 
 
-def _problems(client: httpx.Client, law: tuple[str, str, str], part: str, rewrite: str) -> list[str]:
+def _wrong(client: httpx.Client, law: tuple[str, str, str], part: str, rewrite: str) -> list[str]:
+    """What the rewrite gets wrong. Empty when nothing was found."""
     if not rewrite:
         return ["nothing was written"]
-    found = summary_rules.problems(part, rewrite)
-    if legalese := [w for w in legal_words.legalese(rewrite) if w in part.lower()]:
-        found.append("hard words that need everyday wording: " + ", ".join(legalese))
-    verdict = _ask(client, draft_prompts.CHECKER, draft_prompts.check(law, part, rewrite), max_tokens=400)
+    question = draft_prompts.check(law, part, rewrite)
+    verdict = _ask(client, draft_prompts.CHECKER, question + "\n\nCompare them.", max_tokens=400)
     lines = [line.strip(" -*") for line in verdict.split("\n")]
-    reported = [line[len("PROBLEM"):].strip(" :*") for line in lines if line.upper().startswith("PROBLEM")]
-    if not reported and "SAME" not in verdict:
-        reported = [f"unclear answer: {verdict[:300]}"]  # no clear "same" is not a pass
-    return found + reported
+    complaints = [line[len("PROBLEM"):].strip(" :*") for line in lines if line.upper().startswith("PROBLEM")]
+    if not complaints and "SAME" not in verdict:
+        complaints = [f"unclear answer: {verdict[:300]}"]  # no clear "same" is not a pass
+    elif complaints:
+        complaints = _real(client, question, complaints)
+    return summary_rules.problems(part, rewrite) + complaints
+
+
+def _real(client: httpx.Client, question: str, complaints: list[str]) -> list[str]:
+    """The complaints that the model does not take back when it looks at each again."""
+    numbered = "\n".join(f"{n}. {complaint}" for n, complaint in enumerate(complaints, 1))
+    verdict = _ask(client, draft_prompts.JUDGE, f"{question}\n\nComplaints:\n{numbered}", max_tokens=600)
+    withdrawn = {int(n) for n in re.findall(r"(?m)^\W*(\d+)\..*\bNOT REAL\W*$", verdict)}
+    return [complaint for n, complaint in enumerate(complaints, 1) if n not in withdrawn]
+
+
+def _hard_to_read(part: str, rewrite: str) -> list[str]:
+    legalese = [w for w in legal_words.legalese(rewrite) if w in part.lower()]
+    return (["hard words that need everyday wording: " + ", ".join(legalese)] if legalese else []) + _long_sentences(rewrite)
 
 
 def _plain(text: str) -> str:
@@ -118,39 +134,35 @@ def _plain(text: str) -> str:
 
 def _write(client: httpx.Client, law: tuple[str, str, str], part: str, rejected: str = "", problems: list[str] | None = None,
            *, system: str = draft_prompts.WRITER) -> str:
-    return _ask(client, system, draft_prompts.write(law, part, rejected, problems), max_tokens=1500)
+    rewrite = _ask(client, system, draft_prompts.write(law, part, rejected, problems), max_tokens=1500)
+    return rewrite.removeprefix(law_parts.label(part)).strip()  # _put_together adds the label
 
 
 def _long_sentences(rewrite: str) -> list[str]:
     sentences = re.split(r"(?<=[.:;?!])\s+|\n", rewrite)
     return [
-        f'this sentence is long; say the same thing in two or more short sentences: "{s}"'
+        "this sentence is long; say the same thing in two or more short sentences, and keep every condition and "
+        f'exception in the same sentence as the rule it limits: "{s}"'
         for s in sentences if len(s.split()) > LONG_SENTENCE
     ]
 
 
 def _best_version(client: httpx.Client, law: tuple[str, str, str], part: str, rewrite: str) -> str | None:
-    """`rewrite`, corrected until it is right and easy to read. Failing that, the last
-    version that was right, then a version closer to the law's wording, then None."""
-    tried, right = set(), None
-    while True:
-        problems = _problems(client, law, part, rewrite)
-        if not problems:
-            # Asked for shorter sentences once: that rarely helps a second time.
-            problems = _long_sentences(rewrite) if right is None else []
-            right = rewrite
-        if not problems:
-            return rewrite
+    """`rewrite`, corrected until nothing is wrong and then made easier to read. Failing
+    that, a version closer to the law's wording, or None if that is wrong too."""
+    tried = set()
+    while problems := _wrong(client, law, part, rewrite):
         tried.add(_plain(rewrite))
-        if len(tried) == MAX_TRIES:
-            break
-        rewrite = _write(client, law, part, rewrite, problems)
-        if _plain(rewrite) in tried:
-            break  # the writer is going round in circles
-    if right is not None:
-        return right
-    close = _write(client, law, part, system=draft_prompts.CLOSE_WRITER)
-    return None if _problems(client, law, part, close) else close
+        if len(tried) < MAX_TRIES:
+            rewrite = _write(client, law, part, rewrite, problems)
+        if _plain(rewrite) in tried:  # no tries left, or the writer is going round in circles
+            close = _write(client, law, part, system=draft_prompts.CLOSE_WRITER)
+            return None if _wrong(client, law, part, close) else close
+    if hard := _hard_to_read(part, rewrite):
+        easier = _write(client, law, part, rewrite, hard)
+        if len(_hard_to_read(part, easier)) < len(hard) and not _wrong(client, law, part, easier):
+            return easier
+    return rewrite
 
 
 def _put_together(parts: list[str], rewrites: list[str | None]) -> str:

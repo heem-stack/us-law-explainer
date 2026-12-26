@@ -4,7 +4,8 @@
                                     U.S. Code and CFR) or 'all', fetching whatever is not
                                     in --data yet; or one part: US-constitution,
                                     US-statutes, US-regulations, CA-constitution,
-                                    CA-statutes; or 'constitutions' for every state's
+                                    CA-statutes, IA-regulations; or 'constitutions' or
+                                    'regulations' for every state's
   law-engine download [CODES...]    only fetch the state codes, checksum-verified
   law-engine coverage               rebuild the coverage ledger and print it
 """
@@ -27,6 +28,7 @@ from law_engine.sources import open_state_codes
 from law_engine.sources.ecfr import ECFR
 from law_engine.sources.open_state_codes import OpenStateCodes
 from law_engine.sources.state_constitutions import SITES, StateConstitution
+from law_engine.sources.state_regulations import BOOKS, StateRegulations
 from law_engine.sources.us_constitution import USConstitution
 from law_engine.sources.uscode import USCode
 
@@ -45,16 +47,21 @@ def source(root: Path, job: str):
     if job in FEDERAL:
         return FEDERAL[job](root / job)
     code, _, body = job.partition("-")
-    return StateConstitution(root / job, code) if body == "constitution" else OpenStateCodes(root, code)
+    if body == "constitution":
+        return StateConstitution(root / job, code)
+    return StateRegulations(root / job, code) if body == "regulations" else OpenStateCodes(root, code)
 
 
 def jobs_for(codes: list[str]) -> tuple[list[str], list[str]]:
     """The jobs that a list of codes asks for, and the codes that name none."""
-    everything = [*FEDERAL, *(f"{c}-statutes" for c in coverage.state_codes()), *(f"{c}-constitution" for c in SITES)]
+    everything = [*FEDERAL, *(f"{c}-statutes" for c in coverage.state_codes()), *(f"{c}-constitution" for c in SITES),
+                  *(f"{c}-regulations" for c in BOOKS)]
     named = {j.upper(): [j] for j in everything}
     for j in everything:
         named.setdefault(j.partition("-")[0], []).append(j)
-    named["ALL"], named["CONSTITUTIONS"] = everything, [j for j in everything if j.endswith("-constitution") and j not in FEDERAL]
+    named["ALL"] = everything
+    for group, body in (("CONSTITUTIONS", "-constitution"), ("REGULATIONS", "-regulations")):
+        named[group] = [j for j in everything if j.endswith(body) and j not in FEDERAL]
     wanted = {j for c in codes for j in named.get(c.upper(), [])}
     return [j for j in everything if j in wanted], [c for c in codes if c.upper() not in named]
 

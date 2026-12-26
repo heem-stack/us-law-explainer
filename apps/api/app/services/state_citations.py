@@ -68,3 +68,13 @@ def read_state_citation(raw: str) -> tuple[str, str] | None:
         if m := pattern.search(raw):
             return state, form.format(*(part.lower().rstrip(".-") for part in m.groups()))
     return None
+
+
+def all_state_citations(text: str) -> list[tuple[int, str]]:
+    """Every citation in a text: where it starts, and the citation as we write it, in lowercase."""
+    return [
+        (m.start(), form.format(*(part.lower().rstrip(".-") for part in m.groups())))
+        for pattern, _, form in _PATTERNS
+        for m in pattern.finditer(text)
+        if m[0][0].isdigit() or m[0][0].isupper() and not re.match(r"[Oo]r\b", m[0])  # "or s. 775.083" is not ORS
+    ]

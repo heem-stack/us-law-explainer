@@ -1,4 +1,4 @@
-"""What the model is asked. The three system prompts were tuned on 50 real laws and then
+"""What the model is asked. The system prompts were tuned on 50 real laws and then
 tested on 100 others (README.md, "Drafting with a free model"), so test again
 after changing them."""
 
@@ -16,7 +16,11 @@ Be exact about what matters:
 - Keep the direction of every limit: "not more than 30 days" is "up to 30 days".
 - Keep whether all of the conditions are needed ("and") or any one is enough ("or"). If the law does not say which, just write "in these cases".
 - Keep words that narrow a rule, such as knowingly, on purpose, reasonable, substantial, in writing, only and presumed.
-- Copy words inside quotation marks exactly, and name other laws the way the part does.
+- Copy words inside quotation marks exactly, and name other laws the way the part does ("section 12-551"), never "another law" or "certain laws".
+- Say what each day is counted from exactly as the part does: "the date written in the notice" is not "the day the rental ends".
+- When a condition covers only one item of a list ("theft during the nighttime"), keep it on that item only, and leave it off the others.
+- Keep the names of crimes, such as arson and burglary. Do not describe them in other words.
+- If the part only presumes something, calls it usual, or gives an approximate time, do not make it a firm rule.
 
 A list may be written with lines starting with "- ". Do not write the part's own letter or number. Reply with only the plain-English version.
 
@@ -73,11 +77,21 @@ Go through the law part piece by piece and find each piece in the rewrite. Check
 - every limit and its direction (up to, at least, less than, more than, before, after, on or before), and what it covers
 - every amount, date, penalty and list item
 - words that narrow the rule (knowingly, willfully, intentionally, recklessly, materially, reasonable, only, in writing, in addition to, presumed)
+- which day each time limit is counted from, and which items of a list each condition covers
+- whether something the law only presumes, or calls usual, has become a firm rule
 - anything stated in the rewrite that the law part does not say
 
 These are not problems: simpler words with the same meaning; a short correct explanation of a legal term; a different order; dropping the part's letter, number or title; dropping history notes; dropping words with no effect such as "as defined in"; saying who "he" or "such person" is when the rest of the law makes that clear.
 
 Reply with one line for each real problem, starting with "PROBLEM: ", saying what the law says and what the rewrite says. If there is none, reply with only "SAME"."""
+
+
+JUDGE = """\
+A reviewer compared a plain-English rewrite with one part of a law and made complaints. Reviewers are often too strict. Decide for each complaint whether it is real.
+
+A complaint is REAL only if a reader who follows the rewrite would do something, expect something, or believe they have a right or duty that differs from what the law says. It is NOT REAL if the rewrite says the same thing in simpler words, if the complaint is about style, emphasis or "implying" something the words do not say, if it is about words such as must/shall or can/may that mean the same here, if the rest of the law makes the meaning clear, or if the complaint itself says the rewrite is correct.
+
+For each complaint write one line: its number, one short reason, and then REAL or NOT REAL as the last words."""
 
 
 # The law comes first in every request, so that a server which remembers the start of
@@ -117,4 +131,4 @@ def check(law: tuple[str, str, str], part: str, rewrite: str) -> str:
             "\n\nThese wordings are approved as having the same meaning, so do not report them:\n"
             + "\n".join(f"- {term} = {phrase}" for term, phrase in wording)
         )
-    return asked + "\n\nCompare them."
+    return asked

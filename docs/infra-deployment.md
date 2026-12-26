@@ -127,17 +127,24 @@ The "Load laws" GitHub workflow runs `apps/ingestion/engine` against the live
 database, by hand or monthly for federal law. Nothing else can reach that
 database, so this is the way in.
 
-1. Give the database room. The full set (2.1 million sections) needs about
-   9 GB; Neon's Free plan stops at 1 GB per project
+1. Give the database room. The full set (2.5 million sections, state
+   regulations included) needs about 12 GB; Neon's Free plan stops at 1 GB per project
    (https://neon.com/docs/introduction/plans, read 2026-12-25), after which
    writes fail and reads keep working.
 2. Add the repository secret `LAW_DATABASE_URL`: the direct (not pooled)
    connection string, with a role that may write.
-3. Run the workflow with `all`. On the Free plan, `US-constitution US-statutes`
+3. Run the workflow with `all` the first time. On the Free plan, `US-constitution US-statutes`
    is what fits; set the repository variable `LAW_MONTHLY_CODES` to the same. `GET /coverage` then shows what loaded.
 
 The last step fills `law_meaning`, which search by meaning reads (about 0.4 GB
 for the full set). `python apps/api/scripts/build_meaning.py` does the same.
+
+`regulations` loads the state regulations. They come page by page from each
+state's site, so they are slow: some states take an hour or more, and Virginia, which asks
+for 10 seconds between pages, about 6 hours. Name a few states at a time, and load
+Virginia by itself (`VA-regulations`). The step stops after 5 hours
+and keeps the pages it fetched; run the same places again with "carry_on" ticked
+to finish. Because of this, prefer naming places over `all`.
 
 It can be repeated or stopped at any point: each place loads whole or not at
 all, and laws already held stay as they are.

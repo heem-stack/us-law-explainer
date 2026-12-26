@@ -24,6 +24,7 @@ from urllib.request import urlopen
 from zipfile import ZipFile
 
 from law_engine.model import Jurisdiction, LawRecord, Level, Release, Source
+from law_engine.sources.state_supplements import SITES, Supplement
 
 EDITION = "51-jurisdictions-2026-Q4"
 BASE = f"https://github.com/mpersinger87/mayaclerk-open-law/releases/download/{EDITION}"
@@ -160,29 +161,50 @@ class OpenStateCodes:
             scope=f"{code}:",
             expected_sections=m["section_count"],
         )
+        self.extra: Supplement | None = None
+        self.missing: list[str] = []
+        if code in SITES:
+            held = {row["section_number"].lower(): _path(row) for row in self._rows()}
+            self.extra = extra = Supplement(root / f"{code}-statutes", code, held)
+            self.missing = extra.missing
+            self.release.more_sources = (extra.source,)
+            self.release.expected_sections += extra.found + len(extra.missing)
+
+    def _rows(self) -> Iterator[dict]:
+        with gzip.open(self.dir / "data.jsonl.gz", "rt", encoding="utf-8") as fh:
+            yield from map(json.loads, fh)
 
     def records(self) -> Iterator[LawRecord]:
+        if not self.extra:
+            yield from self._ours()
+            return
+        yield from self.extra.records(None)
+        for r in self._ours():
+            yield r
+            yield from self.extra.records((r.section_number or "").lower())
+        for left in list(self.extra.after):  # those that follow a row that failed its checksum
+            yield from self.extra.records(left)
+
+    def _ours(self) -> Iterator[LawRecord]:
         with gzip.open(self.dir / "sections.jsonl.gz", "rt", encoding="utf-8") as fh:
             published = {r["public_id"]: r["sha256"] for r in map(json.loads, fh)}
-        with gzip.open(self.dir / "data.jsonl.gz", "rt", encoding="utf-8") as fh:
-            for line in fh:
-                row = json.loads(line)
-                if published.get(row["public_id"]) != canonical_hash(row):
-                    self.hash_failed += 1
-                    continue
-                self.hash_verified += 1
-                heading = _clean_name(row["heading"])
-                if heading.endswith(f"§ {row['section_number']}"):
-                    heading = ""  # South Dakota withholds headings; this is only the citation again
-                effective = row["effective_date"]
-                yield LawRecord(
-                    identifier=row["public_id"],
-                    citation=row["citation"],
-                    section_number=row["section_number"],
-                    heading=heading or None,
-                    text=row["text"],
-                    path=_path(row),
-                    source_url=row["source_url"],
-                    raw_format="open_state_codes",
-                    effective_date=date.fromisoformat(effective) if effective else None,
-                )
+        for row in self._rows():
+            if published.get(row["public_id"]) != canonical_hash(row):
+                self.hash_failed += 1
+                continue
+            self.hash_verified += 1
+            heading = _clean_name(row["heading"])
+            if heading.endswith(f"§ {row['section_number']}"):
+                heading = ""  # South Dakota withholds headings; this is only the citation again
+            effective = row["effective_date"]
+            yield LawRecord(
+                identifier=row["public_id"],
+                citation=row["citation"],
+                section_number=row["section_number"],
+                heading=heading or None,
+                text=row["text"],
+                path=_path(row),
+                source_url=row["source_url"],
+                raw_format="open_state_codes",
+                effective_date=date.fromisoformat(effective) if effective else None,
+            )

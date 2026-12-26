@@ -153,3 +153,11 @@ def test_download_retries_a_busy_site_and_never_leaves_half_a_file(monkeypatch, 
                         lambda method, url, **kw: httpx.Client(transport=transport).stream(method, url))
     assert fetching.fetch("https://x.test/a", tmp_path / "a").read_bytes() == b"law"
     assert [p.name for p in tmp_path.iterdir()] == ["a"]
+
+
+def test_a_site_that_takes_its_question_as_json_gets_it(monkeypatch, tmp_path):
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, content=request.method.encode() + b" " + request.content))
+    monkeypatch.setattr(fetching.httpx, "stream",
+                        lambda method, url, json, **kw: httpx.Client(transport=transport).stream(method, url, json=json))
+    assert fetching.fetch("https://x.test/a", tmp_path / "a", body={"kind": "rules"}).read_text() == 'POST {"kind":"rules"}'
+    assert fetching.fetch("https://x.test/b", tmp_path / "b").read_text() == "GET "

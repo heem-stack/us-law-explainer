@@ -91,7 +91,7 @@ CREATE TEMP TABLE stage_node (
 ) ON COMMIT DROP;
 CREATE TEMP TABLE stage_text (
     identifier text, effective_date date, basis text, status text, raw_text text, raw_format text,
-    source_hash text
+    source_hash text, source_id text
 ) ON COMMIT DROP;
 """
 
@@ -100,7 +100,8 @@ def _stage(cur: psycopg.Cursor, release: Release, records: Iterable[LawRecord], 
     j = release.jurisdiction.code
     screens = Screens()
     containers: dict[str, tuple] = {}
-    as_of = release.source.retrieved_on
+    main = release.source.id
+    copied = {source.id: source.retrieved_on for source in (release.source, *release.more_sources)}
     # Two COPY streams cannot share a connection, so text goes straight to the
     # server and the much smaller node rows wait in memory.
     sections: list[tuple] = []
@@ -129,9 +130,10 @@ def _stage(cur: psycopg.Cursor, release: Release, records: Iterable[LawRecord], 
                 r.section_number and r.section_number.translate(_DASHES), _heading(r.heading),
                 _heading(" › ".join(trail)) or None, n, r.source_url,
             ))
+            source_id = r.source_id or main
             copy.write_row((
-                r.identifier, r.effective_date or as_of, "source" if r.effective_date else "as_of_copy",
-                r.status, r.text, r.raw_format, text_hash(r.text),
+                r.identifier, r.effective_date or copied[source_id], "source" if r.effective_date else "as_of_copy",
+                r.status, r.text, r.raw_format, text_hash(r.text), source_id,
             ))
     with cur.copy("COPY stage_node FROM STDIN") as copy:
         for row in (*containers.values(), *sections):
@@ -148,12 +150,13 @@ def load(
     """Loads one release. The caller commits or rolls back."""
     result = LoadResult()
     with conn.cursor() as cur:
-        upsert_source(cur, release.source)
+        for source in (release.source, *release.more_sources):
+            upsert_source(cur, source)
         jid = _jurisdiction_id(cur, release.jurisdiction)
         cur.execute(_STAGE)
         _stage(cur, release, records, result)
         params = {"j": jid, "scope": release.scope.replace("%", r"\%").replace("_", r"\_") + "%",
-                  "as_of": release.source.retrieved_on, "source": release.source.id}
+                  "as_of": release.source.retrieved_on}
 
         def run(name: str, sql: str) -> None:
             cur.execute(sql, params)
@@ -222,13 +225,14 @@ def load(
               AND (v.source_hash, v.status) IS DISTINCT FROM (t.source_hash, t.status)""")
         # A row an older loader wrote with the same text keeps its history and
         # gains the provenance it lacked.
-        run("", """UPDATE statute_version v SET source_id = %(source)s
-                   FROM stage_node s WHERE v.code_node_id = s.id AND v.end_date IS NULL
-                     AND v.source_id IS DISTINCT FROM %(source)s""")
+        run("", """UPDATE statute_version v SET source_id = t.source_id
+                   FROM stage_text t JOIN stage_node s USING (identifier)
+                   WHERE v.code_node_id = s.id AND v.end_date IS NULL
+                     AND v.source_id IS DISTINCT FROM t.source_id""")
         run("versions_new", """
             INSERT INTO statute_version (code_node_id, effective_date, effective_date_basis, status, raw_text,
                                          raw_format, source_hash, source_id)
-            SELECT s.id, t.effective_date, t.basis, t.status, t.raw_text, t.raw_format, t.source_hash, %(source)s
+            SELECT s.id, t.effective_date, t.basis, t.status, t.raw_text, t.raw_format, t.source_hash, t.source_id
             FROM stage_text t JOIN stage_node s USING (identifier)
             WHERE NOT EXISTS (SELECT 1 FROM statute_version v
                               WHERE v.code_node_id = s.id AND v.end_date IS NULL)""")

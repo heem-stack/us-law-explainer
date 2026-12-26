@@ -10,8 +10,12 @@ on:
   workflow_dispatch:
     inputs:
       codes:
-        description: "all, US, US-constitution, US-statutes, US-regulations, constitutions, CA-constitution, or states such as: CA TX DC"
-        default: all
+        description: "all, US, US-constitution, US-statutes, US-regulations, constitutions, regulations, CA-constitution, IA-regulations, or states such as: CA TX DC"
+        default: US
+      carry_on:
+        description: "Use the pages that an unfinished run already fetched (for a run of the same places that ran out of time)"
+        type: boolean
+        default: false
   schedule:
     - cron: "17 7 2 * *" # monthly: federal law; state codes come out quarterly
 
@@ -41,14 +45,31 @@ jobs:
         if: steps.ready.outputs.yes
         with:
           python-version: "3.12"
+      - name: Take up the pages of the unfinished run
+        if: steps.ready.outputs.yes && inputs.carry_on
+        uses: actions/cache/restore@v5
+        with:
+          path: data
+          key: laws-${{ github.run_id }}
+          restore-keys: laws-
       - name: Load
+        id: load
+        # State regulations are read page by page, slowly where a state asks for it
+        # (Virginia: 10 seconds a page, about 6 hours). Stop in time to keep the pages.
+        timeout-minutes: 300
         if: steps.ready.outputs.yes
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils antiword libwpd-tools
           pip install -q ./apps/ingestion/engine
           read -ra codes <<< "$CODES"
           law-engine load "${codes[@]}" --jobs 2
           law-engine coverage
+      - name: Keep the pages of an unfinished run
+        if: ${{ !cancelled() && steps.load.outcome == 'failure' }}
+        uses: actions/cache/save@v5
+        with:
+          path: data
+          key: laws-${{ github.run_id }}
       - name: Prepare search by meaning
         # Also after a load that stopped partway: each place loads whole or not at all.
         if: steps.ready.outputs.yes && !cancelled()

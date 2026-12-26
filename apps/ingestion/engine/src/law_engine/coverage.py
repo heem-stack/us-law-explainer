@@ -50,7 +50,7 @@ def record(conn: psycopg.Connection, release: Release, result, hash_verified: in
     short = (release.expected_sections or result.sections) - result.sections
     if short > 0:
         whole = False
-        gaps.append(f"{short:,} sections of the source failed our checks and were not loaded.")
+        gaps.append(f"{short:,} sections that the source lists had no text we could read, or failed our checks.")
     status = "complete" if whole and result.sections else "partial" if result.sections else "missing"
     conn.execute(
         """INSERT INTO law_coverage (jurisdiction_code, jurisdiction_name, corpus, status, source_id,

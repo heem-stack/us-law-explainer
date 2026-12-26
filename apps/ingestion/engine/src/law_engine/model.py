@@ -48,6 +48,7 @@ class LawRecord:
     effective_date: date | None = None  # only when the source states one
     status: str = "active"
     citations_out: list[str] = field(default_factory=list)
+    source_id: str | None = None  # only when it is one of the release's more_sources
 
 
 @dataclass(slots=True, frozen=True)
@@ -82,6 +83,7 @@ class Release:
     # How one of its titles is cited, e.g. "{} U.S.C.", where "Title 18" alone
     # could be another body's.
     title_form: str = "Title {}"
+    more_sources: tuple[Source, ...] = ()  # others that some of its records come from
 
 
 def text_hash(text: str) -> str:

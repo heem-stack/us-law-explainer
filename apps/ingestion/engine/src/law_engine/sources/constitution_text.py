@@ -42,20 +42,36 @@ class Section:
     url: str
 
 
+def _struck_out(el) -> bool:
+    """Words the law no longer has, which some sites still show with a line through them."""
+    return el.tag in ("del", "s", "strike") or bool(re.search(r"text-decoration[^;]*line-through", el.get("style") or ""))
+
+
+def mark_struck_out(page: html.HtmlElement) -> html.HtmlElement:
+    """Writes a style sheet's line-through onto the words it strikes, for `_struck_out` to see."""
+    for sheet in page.xpath("//style[contains(., 'line-through')]"):
+        for selector, rule in re.findall(r"([^{}]+)\{([^{}]*)\}", sheet.text or ""):
+            if re.search(r"text-decoration[^;]*line-through", rule):
+                for name in re.findall(r"\.([\w-]+)", selector):
+                    for el in page.xpath("//*[contains(concat(' ', normalize-space(@class), ' '), $c)]", c=f" {name} "):
+                        el.set("style", "text-decoration: line-through")
+    return page
+
+
 def html_lines(raw: bytes, root: str = "//body", skip: str | None = None) -> list[str]:
     """One line per block element of the first (or every) match of `root`."""
     try:
         page = raw.decode("utf-8")
     except UnicodeDecodeError:
         page = raw.decode("cp1252", "replace")
-    tree = html.fromstring(re.sub(r"^\s*<\?xml[^>]*>", "", page))
+    tree = mark_struck_out(html.fromstring(re.sub(r"^\s*<\?xml[^>]*>", "", page)))
     if skip:
         for el in tree.xpath(skip):
             el.drop_tree()
     out: list[str] = []
 
     def walk(el) -> None:
-        if isinstance(el.tag, str) and el.tag not in _IGNORED:
+        if isinstance(el.tag, str) and el.tag not in _IGNORED and not _struck_out(el):
             if el.tag in _BLOCKS:
                 out.append("\n")
             preformatted = any(e.tag == "pre" for e in (el, *el.iterancestors()))

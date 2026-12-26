@@ -19,7 +19,7 @@ def with_model(monkeypatch):
 def fake_draft(monkeypatch, result):
     calls = []
 
-    def draft(statute_text, *, citation):
+    def draft(statute_text, *, citation, heading):
         calls.append((statute_text, citation))
         if isinstance(result, Exception):
             raise result

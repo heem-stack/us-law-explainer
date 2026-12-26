@@ -11,7 +11,7 @@ service layer, so no route can accidentally bypass it.
 import uuid
 from datetime import date
 
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.models import (
@@ -22,6 +22,7 @@ from app.models import (
     PlainLanguageSummary,
     StatuteVersion,
 )
+from app.services.references import mentioned
 
 
 def get_current_statute_version(db: Session, code_node_id: uuid.UUID) -> StatuteVersion | None:
@@ -176,9 +177,32 @@ def get_ancestors(db: Session, code_node: CodeNode) -> list[CodeNode]:
     return chain[::-1]
 
 
-def get_related_laws(db: Session, code_node_id: uuid.UUID, limit: int = 50) -> list[dict]:
-    """Laws this one cites, then laws that cite it (citation_edge)."""
-    related: list[dict] = []
+def _mentioned_laws(db: Session, node: CodeNode, text: str) -> list[dict]:
+    """The laws this one's own words name (references.py), of those we hold."""
+    names = mentioned(text, node.citation) if node.node_type == "section" else []
+    if not names:
+        return []
+    held: dict[str, CodeNode] = {}
+    for other in db.query(CodeNode).filter(func.lower(CodeNode.citation).collate("C").in_(names), CodeNode.id != node.id):
+        held.setdefault(other.citation.lower(), other)
+    return [_related(held[name], "references", "outgoing") for name in names if name in held]
+
+
+def _related(node: CodeNode, edge_type: str, direction: str) -> dict:
+    return {
+        "id": node.id,
+        "node_type": node.node_type,
+        "citation": node.citation,
+        "heading": node.heading,
+        "edge_type": edge_type,
+        "direction": direction,
+    }
+
+
+def get_related_laws(db: Session, node: CodeNode, text: str = "", limit: int = 50) -> list[dict]:
+    """Laws this one mentions, then links that were stored by hand or by a loader (citation_edge)."""
+    related = _mentioned_laws(db, node, text)
+    code_node_id = node.id
     for direction, here, other in (
         ("outgoing", CitationEdge.from_node_id, CitationEdge.to_node_id),
         ("incoming", CitationEdge.to_node_id, CitationEdge.from_node_id),
@@ -191,15 +215,6 @@ def get_related_laws(db: Session, code_node_id: uuid.UUID, limit: int = 50) -> l
             .limit(limit)
             .all()
         )
-        related += [
-            {
-                "id": node.id,
-                "node_type": node.node_type,
-                "citation": node.citation,
-                "heading": node.heading,
-                "edge_type": edge_type,
-                "direction": direction,
-            }
-            for node, edge_type in rows
-        ]
+        known = {(r["id"], r["direction"]) for r in related}
+        related += [_related(other, edge_type, direction) for other, edge_type in rows if (other.id, direction) not in known]
     return related

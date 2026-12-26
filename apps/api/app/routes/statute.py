@@ -54,7 +54,7 @@ def get_statute(
         plain_language_summary=get_reviewed_summary(db, shown.id) if shown else None,
         judicial_treatment=get_verified_judicial_treatment(db, [code_node_id], shown_ids)[code_node_id],
         demographic_impact_annotations=get_demographic_annotations(db, code_node_id),
-        related_laws=get_related_laws(db, code_node_id),
+        related_laws=get_related_laws(db, code_node, shown.raw_text if shown else ""),
     )
 
 

@@ -19,6 +19,7 @@ import { describeStart, formatDate, shortCitation } from "@/lib/format";
 import { outsideToday } from "@/lib/legal-status";
 import { href, pageParam, param, type SearchParams } from "@/lib/params";
 import { lawDescription, lawJsonLd, lawTitle, pageMetadata } from "@/lib/seo";
+import { CONTACT_EMAIL, SITE_URL } from "@/lib/site";
 
 const FOLD_ABOVE_CHARS = 400;
 
@@ -112,6 +113,9 @@ export default async function LawPage(props: Props) {
           <span className="flex flex-wrap items-center gap-x-6 gap-y-3 print:hidden">
             {law.sourceUrl && <ExternalLink href={law.sourceUrl}>See the source</ExternalLink>}
             <CopyCitationButton citation={law.citation} />
+            <a href={reportHref(law)} className="link">
+              Report a mistake
+            </a>
           </span>
         </div>
       </header>
@@ -168,6 +172,13 @@ export default async function LawPage(props: Props) {
       )}
     </div>
   );
+}
+
+/** An email that already says which page it is about. */
+function reportHref({ id, citation }: Law) {
+  const subject = `Mistake on the page for ${citation}`;
+  const body = `Page: ${SITE_URL}/statute/${id}\n\nWhat is wrong:\n\nWhere the right answer is published, if you know:\n`;
+  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 /** What the law's own words say about when it applies, and the other laws printed under its number. */

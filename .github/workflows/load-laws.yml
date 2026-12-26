@@ -12,12 +12,15 @@ on:
       codes:
         description: "all, US, US-constitution, US-statutes, US-regulations, constitutions, regulations, CA-constitution, IA-regulations, or states such as: CA TX DC"
         default: US
+      edition:
+        description: "A newer edition of the state codes, such as 51-jurisdictions-2027-Q1 (empty: the one in the code)"
+        default: ""
       carry_on:
         description: "Use the pages that an unfinished run already fetched (for a run of the same places that ran out of time)"
         type: boolean
         default: false
   schedule:
-    - cron: "17 7 2 * *" # monthly: federal law; state codes come out quarterly
+    - cron: "17 7 2 * *" # monthly: federal law; new-state-edition.yml watches for state codes
 
 permissions:
   contents: read
@@ -32,6 +35,7 @@ jobs:
     env:
       API_DATABASE_URL: ${{ secrets.LAW_DATABASE_URL }}
       CODES: ${{ inputs.codes || vars.LAW_MONTHLY_CODES || 'US' }}
+      LAW_EDITION: ${{ inputs.edition }}
     steps:
       - name: Check for the database secret
         id: ready

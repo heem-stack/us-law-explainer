@@ -15,6 +15,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import os
 import re
 from collections.abc import Iterator
 from datetime import date
@@ -26,7 +27,8 @@ from zipfile import ZipFile
 from law_engine.model import Jurisdiction, LawRecord, Level, Release, Source
 from law_engine.sources.state_supplements import SITES, Supplement
 
-EDITION = "51-jurisdictions-2026-Q4"
+# The edition these rules were checked against. LAW_EDITION loads a newer one.
+EDITION = os.environ.get("LAW_EDITION") or "51-jurisdictions-2026-Q4"
 BASE = f"https://github.com/mpersinger87/mayaclerk-open-law/releases/download/{EDITION}"
 MEMBERS = ("data.jsonl.gz", "sections.jsonl.gz", "MANIFEST.json")
 

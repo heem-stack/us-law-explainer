@@ -69,12 +69,15 @@ def law_text(heading: str | None, breadcrumb: str | None, body: str) -> str:
     return f"{heading or ''} {' - '.join(chapters)}. {body[:TEXT_CHARS]}"
 
 
-def question_vector(question: str, legal: list[str]) -> np.ndarray:
-    """Their own words and the law's words for the same thing count equally."""
-    if not legal:
-        return embed([question])[0]
-    vector = embed([question, " ".join(legal)]).sum(axis=0)
-    return vector / max(np.linalg.norm(vector), 1e-9)
+def question_vector(question: str, bare: str, legal: list[str]) -> np.ndarray:
+    """What they typed, the same without its filler, and the law's words for
+    it. The law's words count as much as theirs."""
+    typed, plain, law = embed([question, bare, " ".join(legal)])
+    return _unit(_unit(typed + law) + _unit(plain + law))
+
+
+def _unit(vector: np.ndarray) -> np.ndarray:
+    return vector / max(float(np.linalg.norm(vector)), 1e-9)
 
 
 # The closest by sign alone, with the words `closest_first` reads.

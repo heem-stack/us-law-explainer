@@ -43,7 +43,9 @@ PLAIN_TO_LEGAL: dict[str, list[str]] = {
     "eviction": ["evict", "unlawful detainer", "summary ejectment", "forcible entry and detainer", "summary process"],
     "evict": ["unlawful detainer", "summary ejectment", "forcible entry and detainer", "summary process"],
     "evicted": ["evict", "unlawful detainer", "summary ejectment", "forcible entry and detainer", "summary process"],
-    "landlord": ["lessor"], "tenant": ["lessee", "renter"], "renter": ["tenant", "lessee"],
+    # Not "lessor" or "lessee": those are mostly about leasing goods.
+    "landlord": [], "tenant": ["renter"], "renter": ["tenant"],
+    "lease": ["rental agreement", "residential tenancy"], "apartment": ["dwelling unit", "residential premises", "rental unit"],
     "rent increase": ["increase in rent", "increase rent", "raise the rent", "rental increase"],
     "raise my rent": ["increase in rent", "increase rent", "rent increase", "rental increase"],
     "raise the rent": ["increase in rent", "increase rent", "rent increase", "rental increase"],
@@ -152,11 +154,13 @@ PLAIN_TO_LEGAL: dict[str, list[str]] = {
     "bed bugs": ["bedbug", "bedbugs", "bedbug infestation"], "roaches": ["vermin", "infestation", "pests"],
     "mold": ["fit premises", "habitable"], "no heat": ["essential services", "heat", "habitable"],
     "withhold rent": ["rent withholding", "repair and deduct"], "stop paying rent": ["rent withholding", "repair and deduct"],
+    "breaking a lease": ["early termination", "termination of rental agreement", "termination of lease"],
     "break my lease": ["early termination", "termination of rental agreement", "termination of lease"],
     "break a lease": ["early termination", "termination of rental agreement", "termination of lease"],
     "changed the locks": ["lockout", "unlawful ouster", "exclusion of tenant", "prohibited practices"],
     "locked me out": ["lockout", "unlawful ouster", "exclusion of tenant", "prohibited practices"],
     "deposit back": ["return of deposit", "security deposit", "tenant deposit"], "kept my deposit": ["security deposit", "return of deposit"],
+    "turned off": ["diminution of services", "interruption of services", "termination of utility service"],
     "shut off my": ["diminution of services", "interruption of services", "termination of utility service"],
     "foreclosed": ["foreclosure", "foreclosure sale"], "roommate": ["cotenant", "occupant", "guest"],
     "neighbor's tree": ["line trees", "encroaching", "boundary trees"], "fence": ["partition fence", "division fence"],
@@ -168,6 +172,7 @@ PLAIN_TO_LEGAL: dict[str, list[str]] = {
     "prove paternity": ["paternity", "parentage"], "dna test": ["genetic testing", "paternity"],
     "see my kids": ["parenting time", "possession of child", "visitation"], "visitation": ["parenting time", "possession of or access to"],
     "grandparents": ["grandparent", "grandparenting time", "grandparent visitation"],
+    "unfit mother": ["unfit parent", "termination of parental rights"], "unfit parent": ["termination of parental rights"],
     "full custody": ["sole custody", "custody of child", "parental responsibility"],
     "adopt my stepchild": ["stepparent adoption", "adoption by stepparent"], "stepchild": ["stepparent", "stepparent adoption"],
     "emancipation": ["emancipation of minor", "removal of disabilities"],
@@ -180,7 +185,8 @@ PLAIN_TO_LEGAL: dict[str, list[str]] = {
     "break time": ["rest period", "meal period"], "lunch break": ["meal period", "rest period"], "breaks": ["meal period", "rest period"],
     "nursing mothers": ["express milk", "expressing milk", "lactation"], "breastfeeding": ["express milk", "breast-feeding", "lactation"],
     "pump at work": ["express milk", "expressing milk", "lactation"],
-    "tips": ["gratuities", "tip credit"], "off the clock": ["hours worked", "unpaid wages", "overtime compensation"],
+    "pto": ["vacation pay", "accrued vacation", "paid time off"], "paid time off": ["vacation pay", "accrued vacation"],
+    "tipout": ["tip pooling", "gratuities", "tip credit"], "tips": ["gratuities", "tip credit"], "off the clock": ["hours worked", "unpaid wages", "overtime compensation"],
     "laid off": ["layoff", "mass layoff", "plant closing"], "pregnant": ["pregnancy", "pregnant workers"],
     "lie detector": ["polygraph"], "drug test": ["drug testing", "controlled substance test"],
     "background check": ["criminal history record", "consumer report"], "work permit": ["employment certificate", "employment of minors"],
@@ -209,7 +215,8 @@ PLAIN_TO_LEGAL: dict[str, list[str]] = {
     "drug possession": ["possession of controlled substance"], "cocaine": ["controlled substance", "narcotic drug"], "heroin": ["controlled substance", "narcotic drug"],
     "meth": ["methamphetamine", "controlled substance"], "fentanyl": ["controlled substance", "narcotic drug"],
     "drug dealing": ["delivery of controlled substance", "distribution of controlled substance"],
-    "prescription pills": ["controlled substance", "prescription drug"], "nude photos": ["intimate image", "private images", "nonconsensual dissemination"],
+    "prescription pills": ["controlled substance", "prescription drug"], "nudes": ["intimate image", "private images", "nonconsensual dissemination"],
+    "nude photos": ["intimate image", "private images", "nonconsensual dissemination"],
     "sexting": ["electronic transmission of images", "sexually explicit image"], "statutory rape": ["unlawful sexual conduct with minor", "age of consent", "sexual assault of a child"],
     "arrested": ["arrest"], "public defender": ["appointment of counsel", "indigent defendant"], "jury duty": ["juror", "jury service"],
     "probation": ["community supervision", "conditions of probation"], "parole": ["supervised release"], "ankle monitor": ["electronic monitoring"],
@@ -237,7 +244,7 @@ PLAIN_TO_LEGAL: dict[str, list[str]] = {
     "deportation": ["removal", "deportable aliens"], "overstayed": ["unlawful presence", "nonimmigrant"], "visa": ["nonimmigrant"],
     "citizenship test": ["naturalization", "understanding of english language history principles"], "social security": ["old-age survivors disability insurance"],
     "across the border": ["import", "importation"], "wheelchair ramp": ["architectural barriers", "accessibility", "public accommodations"],
-    "copy music": ["copyright infringement"], "pirated": ["copyright infringement"], "airline lost my": ["baggage liability"], "flight cancelled": ["airline refunds", "cancelled flights"],
+    "copyrighted": ["copyright registration"], "copy music": ["copyright infringement"], "pirated": ["copyright infringement"], "airline lost my": ["baggage liability"], "flight cancelled": ["airline refunds", "cancelled flights"],
     "women's sports": ["sex discrimination athletics", "athletics"], "bullied": ["harassment intimidation or bullying"], "voter id": ["voter identification", "proof of identification"],
     "absentee ballot": ["absentee voting", "vote by mail", "mail ballot"], "vote by mail": ["absentee ballot", "mail ballot"],
     "rainwater": ["precipitation", "rain barrel", "rainwater collection"], "metal detecting": ["archaeological resources", "treasure"],
@@ -330,7 +337,10 @@ _NOISE = frozenset(
     means much must my need needs new no not of off on one or our out over please put regarding right rights rule rules
     say says should so some someone somebody something state states statute statutes take tell than that the their them
     then there they thing things this to too under up us use used want was we were what whats when where which while who
-    whom whose why will with without would you your""".split()
+    whom whose why will with without would you your
+    actually advice county current currently didnt doesnt due even friend guy help im isnt issue issues ive next option
+    options people person please problem problems question questions really said says situation steps still telling thing
+    today told tried trying wanted wants wondering wont yesterday""".split()
 )
 
 # Words around a section number that name no particular code.
@@ -391,9 +401,24 @@ _VETERANS_AFFAIRS = re.compile(
     r"\bva(?= (?:disability|disabled|benefits?|(?:home )?loans?|hospitals?|pension|claims?|rating|medical|health|appeals?|compensation)\b)", re.I)
 
 
+# "Washington County, Oregon" is not in Washington.
+_COUNTY = re.compile(r"\bcounty of [a-z]+|\b[a-z]+ county\b", re.I)
+_SET_APART = re.compile(r"[\[(]([^\])]+)[\])]")
+
+
 def _find_jurisdiction(raw: str, names: list[str]) -> tuple[str | None, str]:
     """Returns the jurisdiction the text names, and the text without it."""
     raw = _VETERANS_AFFAIRS.sub("veterans", raw)
+    raw = _COUNTY.sub(" ", raw)
+    # "[MI] Can I keep my car registered in Illinois": the one set apart is theirs.
+    for m in _SET_APART.finditer(raw):
+        name, rest = _place_in(m[1], names)
+        if name:
+            return name, f"{raw[: m.start()]} {rest} {raw[m.end():]}"
+    return _place_in(raw, names)
+
+
+def _place_in(raw: str, names: list[str]) -> tuple[str | None, str]:
     options = [(n.lower(), n) for n in names] + [(a, n) for a, n in _ALIASES.items() if n in names]
     for needle, name in sorted(options, key=lambda o: -len(o[0])):
         m = re.search(rf"(?<![\w.]){re.escape(needle)}(?![\w])(?:'s)?", raw, re.I)
@@ -506,6 +531,11 @@ def in_law(question: str) -> list[str]:
     """What the law calls the everyday words in `question`."""
     said = f" {' '.join(words(question))} "
     return [legal for plain, phrases in PLAIN_TO_LEGAL.items() if f" {plain} " in said for legal in phrases]
+
+
+def bare(question: str) -> str:
+    """`question` without the words that carry no meaning in it."""
+    return " ".join(w for w in words(question) if w not in _NOISE)
 
 
 def compile_tsquery(groups: list[Group], weights: str = "") -> str:

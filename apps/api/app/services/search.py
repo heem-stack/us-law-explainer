@@ -7,7 +7,7 @@ the text, reviewed summaries, and words anywhere. Well-known federal laws come
 first when no state is chosen. Every step is an index lookup on `law_search`
 or `code_node`; none scans a table. `scripts/check_search.py` measures it.
 
-The sections closest in meaning (`meaning.py`) then get half a vote, so laws
+The sections closest in meaning (`meaning.py`) then get an equal vote, so laws
 that say it in other words are found too. When no words match, meaning answers
 alone only if the question has several real words: every text is close to
 something, and "zzzqqq" must return nothing.
@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models import CodeNode, Jurisdiction, LawSource, StatuteVersion
 from app.services import meaning
-from app.services.query import Group, Plan, compile_tsquery, in_law, landmarks, parse
+from app.services.query import Group, Plan, bare, compile_tsquery, in_law, landmarks, parse
 from app.services.statutes import get_reviewed_summaries_by_version_ids
 
 MAX_RESULTS = 200
@@ -44,8 +44,8 @@ PLACES_LAST = 600  # seconds
 HEAD_LIMIT = 50000
 # How fast a step's vote fades with rank; small, so the first few count most.
 RANK_CONSTANT = 10
-# Words against meaning: a law needs both to rank high, or to lead in one.
-MEANING_WEIGHT = 0.5
+# Words and meaning count equally: a law needs both to rank high, or to lead in one.
+MEANING_WEIGHT = 1.0
 MEANING_RANK_CONSTANT = 60
 WORDS_FOR_MEANING_ALONE = 3
 # Without a chosen jurisdiction, near-identical state laws would fill the page.
@@ -286,7 +286,7 @@ def _run(search: _Search, plan: Plan, place: str | None) -> list[uuid.UUID]:
             search.federal_headings(_either(plan.alternatives, ""))
         if known := landmarks(plan.said, place):
             search.lead_with(known)
-    vector = meaning.question_vector(plan.question, in_law(plan.question)) if plan.question else None
+    vector = meaning.question_vector(plan.question, bare(plan.question), in_law(plan.question)) if plan.question else None
     if vector is not None and vector.any():
         search.closest(vector)
     search.run()

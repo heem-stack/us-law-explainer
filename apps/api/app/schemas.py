@@ -107,6 +107,9 @@ class StatuteVersionSummaryOut(BaseModel):
     raw_format: str
     ingested_at: datetime
     source: LawSourceOut | None
+    # The day the law's own words say it starts or stops applying (services/in_force.py).
+    stated_start: date | None = None
+    stated_end: date | None = None
 
 
 class CodeNodeLinkOut(BaseModel):
@@ -121,6 +124,11 @@ class CodeNodeLinkOut(BaseModel):
 class RelatedLawOut(CodeNodeLinkOut):
     edge_type: str
     direction: Literal["outgoing", "incoming"]
+
+
+class SameCitationOut(CodeNodeLinkOut):
+    stated_start: date | None
+    stated_end: date | None
 
 
 class StatuteDetailOut(BaseModel):
@@ -145,6 +153,9 @@ class StatuteDetailOut(BaseModel):
     judicial_treatment: list[CaseStatuteImpactOut]
     demographic_impact_annotations: list[DemographicImpactAnnotationOut]
     related_laws: list[RelatedLawOut]
+    # Other sections printed under this very number: the words before or after a
+    # change that is on its way, or two laws that were given one number.
+    same_citation: list[SameCitationOut] = []
 
 
 class StatuteHistoryEntryOut(BaseModel):
@@ -164,6 +175,8 @@ class SearchResultOut(BaseModel):
     code_node: CodeNodeOut
     jurisdiction: JurisdictionOut
     status: str
+    stated_start: date | None = None
+    stated_end: date | None = None
     judicial_treatment: list[CaseStatuteImpactOut]
     citation: str
     heading: str | None

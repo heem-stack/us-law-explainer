@@ -23,7 +23,7 @@ test("results have a second page", async ({ page }) => {
   await page.goto("/search?topic=school");
   const first = await page.getByRole("main").getByRole("heading", { level: 2 }).first().innerText();
   await page.getByRole("link", { name: "Next page" }).click();
-  await expect(page.getByText("Page 2")).toBeVisible();
+  await expect(page.getByText("Page 2", { exact: true })).toBeVisible();
   await expect(page.getByRole("main").getByRole("heading", { level: 2 }).first()).not.toHaveText(first);
   await page.getByRole("link", { name: "Previous page" }).click();
   await expect(page.getByRole("main").getByRole("heading", { level: 2 }).first()).toHaveText(first);
@@ -147,7 +147,7 @@ test("on a phone, long text under a summary unfolds", async ({ page, isMobile })
 });
 
 test("no page scrolls sideways", async ({ page }) => {
-  for (const path of ["/", "/search?topic=school", "/search?jurisdiction=ca", "/local-law", "/coverage", "/terms", "/privacy", "/credits"]) {
+  for (const path of ["/", "/topics", "/topics/overtime", "/search?topic=school", "/search?jurisdiction=ca", "/local-law", "/coverage", "/terms", "/privacy", "/credits"]) {
     await page.goto(path);
     await expect(page.getByRole("main").getByRole("heading").first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
@@ -244,4 +244,27 @@ test("a typing slip is mended, and the page says so", async ({ page }) => {
 test("a search about a territory says we don't hold its laws", async ({ page }) => {
   await page.goto("/search?q=school+in+Guam");
   await expect(page.getByText("We don't have Guam's own laws yet")).toBeVisible();
+});
+
+test("a law about to change says when, and leads to its other wording", async ({ page }) => {
+  await page.goto("/search?q=kite+permit");
+  const hits = page.getByRole("main").getByRole("link", { name: /Changing Code § 5/ });
+  await expect(hits.first()).toContainText("current rule");
+  await expect(page.getByRole("main")).toContainText("Not in effect until");
+  await hits.first().click();
+  await expect(page.getByText(/This law says it ends on .+ unless lawmakers change that date/)).toBeVisible();
+  await page.getByRole("link", { name: "Kite permits, later rule" }).click();
+  await expect(page.getByText(/This law is not in effect yet\. It says it starts on/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Kite permits, current rule" })).toBeVisible();
+});
+
+test("the topic list leads to the main law on a topic in each state", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "All topics" }).click();
+  await page.getByRole("link", { name: "Overtime", exact: true }).click();
+  await expect(heading(page, "Overtime")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Texas" })).toHaveAttribute("href", "/search?q=Overtime&jurisdiction=tx");
+  await page.getByRole("link", { name: "Overtime pay (made up)" }).click();
+  await expect(heading(page, "Text of the law")).toBeVisible();
+  expect((await page.goto("/topics/nope"))?.status()).toBe(404);
 });

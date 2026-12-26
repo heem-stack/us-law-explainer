@@ -22,6 +22,7 @@ from app.models import (
     PlainLanguageSummary,
     StatuteVersion,
 )
+from app.services.in_force import stated_dates
 from app.services.references import mentioned
 
 
@@ -175,6 +176,33 @@ def get_ancestors(db: Session, code_node: CodeNode) -> list[CodeNode]:
         chain.append(parent)
         parent_id = parent.parent_id
     return chain[::-1]
+
+
+def get_same_citation(db: Session, node: CodeNode) -> list[dict]:
+    """Other sections in the latest copy of the code with this one's number."""
+    if node.node_type != "section":
+        return []
+    rows = (
+        db.query(CodeNode, StatuteVersion.raw_text)
+        .join(StatuteVersion, StatuteVersion.code_node_id == CodeNode.id)
+        .filter(
+            func.lower(CodeNode.citation).collate("C") == node.citation.lower(),
+            CodeNode.jurisdiction_id == node.jurisdiction_id,
+            CodeNode.node_type == "section",
+            CodeNode.id != node.id,
+            StatuteVersion.end_date.is_(None),
+        )
+        .order_by(CodeNode.sort_order)
+        .limit(10)
+    )
+    same = []
+    for other, text in rows:
+        stated = stated_dates(other.heading, text)
+        same.append({
+            "id": other.id, "node_type": other.node_type, "citation": other.citation, "heading": other.heading,
+            "stated_start": stated.starts, "stated_end": stated.ends,
+        })
+    return same
 
 
 def _mentioned_laws(db: Session, node: CodeNode, text: str) -> list[dict]:

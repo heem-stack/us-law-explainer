@@ -47,6 +47,13 @@ def test_every_topic_is_known_by_its_name():
     ("[Michigan] My boss keeps cutting my hours and now won't give me my last paycheck", "mich. comp. laws § 408.475"),
     ("Georgia: no heat in our apartment for two weeks and the landlord ignores us", "o.c.g.a. § 44-7-13"),
     ("What can I do about my copyright being used in Texas", "17 u.s.c. § 501"),  # only federal law covers it
+    ("abortion Texas", "tex. health & safety code § 170a.002"),
+    ("gay marriage Texas", "tex. fam. code § 6.204"),
+    ("gay marriage", "28 u.s.c. § 1738c"),
+    ("trans rights", "42 u.s.c. § 2000e-2"),
+    ("do I need an id to vote in Georgia", "o.c.g.a. § 21-2-417"),
+    ("can felons vote in Michigan", "mich. comp. laws § 168.758b"),
+    ("absentee ballot Georgia", "o.c.g.a. § 21-2-380"),
     ("my dog likes the park in Texas", None),
 ])
 def test_a_story_is_recognised_by_its_ideas(raw, law):

@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.models import CodeNode, Jurisdiction, LawSource, StatuteVersion
 from app.services import meaning
+from app.services.in_force import TAIL, TOP, stated_dates
 from app.services.query import Group, Plan, bare, compile_tsquery, in_law, landmarks, parse
 from app.services.statutes import get_reviewed_summaries_by_version_ids
 
@@ -330,6 +331,19 @@ def places_by_name(db: Session) -> dict[str, uuid.UUID]:
     return places
 
 
+def _in_force_first(results: list[dict], in_force: list[bool]) -> list[dict]:
+    """Where the page lists several laws with one number, the one that applies
+    today takes the first of their places. Nothing else moves."""
+    places: dict[tuple, list[int]] = {}
+    for i, r in enumerate(results):
+        places.setdefault((r["jurisdiction"].id, r["citation"].lower()), []).append(i)
+    ordered = list(results)
+    for group in places.values():
+        for i, j in zip(group, sorted(group, key=lambda k: not in_force[k])):
+            ordered[i] = {**results[j], "score": results[i]["score"]}
+    return ordered
+
+
 def hybrid_search(
     db: Session, query: str, limit: int = 20, jurisdiction_id: uuid.UUID | None = None, offset: int = 0,
 ) -> list[dict]:
@@ -359,6 +373,7 @@ def hybrid_search(
             ),
             func.length(StatuteVersion.raw_text),
             func.left(StatuteVersion.raw_text, 400),
+            func.right(StatuteVersion.raw_text, TAIL),
             StatuteVersion.status,
             LawSource.attribution,
         )
@@ -372,9 +387,11 @@ def hybrid_search(
     # One place decides whether a summary is fit to show, batched for the page.
     summaries = get_reviewed_summaries_by_version_ids(db, page)
 
-    results = []
+    results: list[dict] = []
+    in_force: list[bool] = []
     for position, version_id in enumerate(page, start=offset + 1):
-        _, node, passage, length, begins, status, attribution = versions[version_id]
+        _, node, passage, length, begins, tail, status, attribution = versions[version_id]
+        stated = stated_dates(node.heading, tail if length <= TAIL else f"{begins[:TOP]}\n{tail}")
         summary = summaries.get(version_id)
         passage = " ".join(passage.split())
         # A passage from the middle of a law must not read as its beginning.
@@ -385,6 +402,8 @@ def hybrid_search(
                 "code_node": node,
                 "jurisdiction": node.jurisdiction,
                 "status": status,
+                "stated_start": stated.starts,
+                "stated_end": stated.ends,
                 "attribution": attribution,
                 "citation": node.citation,
                 "heading": node.heading,
@@ -393,4 +412,5 @@ def hybrid_search(
                 "score": 1.0 / position,
             }
         )
-    return results
+        in_force.append(stated.in_force)
+    return _in_force_first(results, in_force)

@@ -48,7 +48,7 @@ export function SearchHitList({ hits }: { hits: SearchHit[] }) {
               <LinkPending />
               <span className="mt-1 block text-[15px] text-ink-500">
                 <span className="font-serif text-[16px] text-ink-900">{hit.citation}</span> · {hit.jurisdictionName} ·{" "}
-                {statusLabel(hit.status, hit.rulings)}
+                {statusLabel(hit.status, hit.rulings, hit)}
               </span>
               <p className="mt-2 line-clamp-3 max-w-[62ch]">{hit.excerpt}</p>
             </Link>

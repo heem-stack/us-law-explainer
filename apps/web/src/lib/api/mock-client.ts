@@ -39,6 +39,8 @@ export const mockApiClient: LawExplainerApiClient = {
         excerpt: law.summary,
         attribution: null,
         status: "active",
+        statedStart: null,
+        statedEnd: null,
         rulings: rulingsOf(law),
       })),
       hasMore: false,
@@ -55,6 +57,14 @@ export const mockApiClient: LawExplainerApiClient = {
     return []; // a few samples are not a body of law
   },
 
+  async getTopics() {
+    return []; // nor enough for a list of topics
+  },
+
+  async getTopic() {
+    return null;
+  },
+
   async getLaw(id, versionId) {
     const law = SAMPLE_LAWS.find((l) => l.id === id);
     if (!law || (versionId && versionId !== law.id)) return null;
@@ -67,6 +77,8 @@ export const mockApiClient: LawExplainerApiClient = {
       version: {
         ...versionOf(law),
         status: "active",
+        statedStart: null,
+        statedEnd: null,
         text: law.text,
         isCurrent: true,
         droppedFromSource: false,
@@ -77,6 +89,7 @@ export const mockApiClient: LawExplainerApiClient = {
       rulings: rulingsOf(law),
       disparityFindings: law.disparityFindings ?? [],
       relatedLaws: [],
+      sameNumber: [],
     };
   },
 

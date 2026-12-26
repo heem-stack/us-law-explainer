@@ -28,6 +28,12 @@ export function TopicList() {
           </li>
         ))}
       </ul>
+      <p className="border-t border-border-subtle pt-4">
+        <Link href="/topics" className="link text-[18px] font-semibold">
+          All topics
+        </Link>
+        <span className="mt-1 block">Rent, pay, divorce, tickets and more, with the main law on each in every state we cover</span>
+      </p>
     </Section>
   );
 }

@@ -6,6 +6,9 @@ import type {
   LawVersion,
   RelatedLaw,
   RulingType,
+  StatedDates,
+  TopicGroup,
+  TopicLaws,
   StatuteStatus,
 } from "./types";
 
@@ -54,6 +57,8 @@ interface ApiSearchResponse {
     code_node: LawLink;
     jurisdiction: { name: string };
     status: StatuteStatus;
+    stated_start?: string | null;
+    stated_end?: string | null;
     judicial_treatment: ApiRuling[];
     snippet: string | null;
     attribution: string | null;
@@ -81,6 +86,8 @@ interface ApiLaw {
         status: StatuteStatus;
         raw_text: string;
         end_reason: string | null;
+        stated_start?: string | null;
+        stated_end?: string | null;
         source: {
           name: string;
           publisher: string;
@@ -104,6 +111,7 @@ interface ApiLaw {
     population_studied: string;
   }[];
   related_laws: RelatedLaw[];
+  same_citation?: (LawLink & { stated_start: string | null; stated_end: string | null })[];
 }
 
 interface ApiCoverageItem {
@@ -119,6 +127,12 @@ interface ApiCoverageItem {
 }
 
 const toLink = ({ id, citation, heading }: LawLink): LawLink => ({ id, citation, heading });
+
+// Absent from an API older than this page.
+const toStated = (v: { stated_start?: string | null; stated_end?: string | null }): StatedDates => ({
+  statedStart: v.stated_start ?? null,
+  statedEnd: v.stated_end ?? null,
+});
 
 const toVersion = (v: ApiVersion): LawVersion => ({
   id: v.id,
@@ -153,6 +167,7 @@ export const realApiClient: LawExplainerApiClient = {
         excerpt: hit.plain_language_summary ?? hit.snippet ?? "",
         attribution: hit.attribution,
         status: hit.status,
+        ...toStated(hit),
         rulings: hit.judicial_treatment.map(toRuling),
       })),
       hasMore: data.has_more && offset + SEARCH_PAGE_SIZE <= SEARCH_MAX_OFFSET,
@@ -164,6 +179,13 @@ export const realApiClient: LawExplainerApiClient = {
   async getJurisdictions() {
     const data = await fetchJson<ApiJurisdiction[]>("/jurisdictions");
     return data.map((j) => ({ id: j.id, name: j.name, abbreviation: j.abbreviation, hasLaws: j.has_laws }));
+  },
+
+  getTopics: () => fetchJson<TopicGroup[]>("/topics"),
+
+  async getTopic(slug) {
+    const topic = await fetchOrNull<TopicLaws>(`/topics/${encodeURIComponent(slug)}`);
+    return topic && { ...topic, places: topic.places.map((p) => ({ ...p, laws: p.laws.map(toLink) })) };
   },
 
   async getCoverage() {
@@ -194,6 +216,7 @@ export const realApiClient: LawExplainerApiClient = {
       version: version && {
         ...toVersion(version),
         status: version.status,
+        ...toStated(version),
         text: version.raw_text,
         isCurrent: law.is_current,
         droppedFromSource: version.end_reason === "absent_from_source",
@@ -219,6 +242,7 @@ export const realApiClient: LawExplainerApiClient = {
         populationStudied: a.population_studied,
       })),
       relatedLaws: law.related_laws.map((r) => ({ ...toLink(r), direction: r.direction })),
+      sameNumber: (law.same_citation ?? []).map((s) => ({ ...toLink(s), ...toStated(s) })),
     };
   },
 

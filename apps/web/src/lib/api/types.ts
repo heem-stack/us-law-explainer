@@ -47,6 +47,25 @@ export interface DisparityFinding {
 export const TOPICS = ["voting", "school", "work", "family", "police"] as const;
 export type Topic = (typeof TOPICS)[number];
 
+/** A topic with a page of its own: the main law on it in each place. */
+export interface TopicLink {
+  slug: string;
+  title: string;
+}
+
+export interface TopicGroup {
+  title: string;
+  topics: TopicLink[];
+}
+
+export interface TopicLaws extends TopicLink {
+  group: string;
+  /** What the reader must know that the laws' own words don't say. */
+  note: string | null;
+  /** Federal first, then the states we hold a law for. */
+  places: { place: string; laws: LawLink[] }[];
+}
+
 export interface LawLink {
   id: string;
   citation: string;
@@ -57,7 +76,16 @@ export interface RelatedLaw extends LawLink {
   direction: "outgoing" | "incoming";
 }
 
-export interface SearchHit extends LawLink {
+/** The day the law's own words say it starts or stops applying, if they say one. */
+export interface StatedDates {
+  statedStart: string | null;
+  statedEnd: string | null;
+}
+
+/** Another section that the code prints under the same number. */
+export interface SameNumber extends LawLink, StatedDates {}
+
+export interface SearchHit extends LawLink, StatedDates {
   jurisdictionName: string;
   excerpt: string;
   /** The credit the source of this text asks for. Show it with the results. */
@@ -88,7 +116,7 @@ export interface LawSource {
   currencyNote: string | null;
 }
 
-export interface CurrentText extends LawVersion {
+export interface CurrentText extends LawVersion, StatedDates {
   status: StatuteStatus;
   text: string;
   isCurrent: boolean;
@@ -122,6 +150,7 @@ export interface Law extends LawLink {
   rulings: CourtRuling[];
   disparityFindings: DisparityFinding[];
   relatedLaws: RelatedLaw[];
+  sameNumber: SameNumber[];
 }
 
 export interface Page<T> {
@@ -149,6 +178,9 @@ export interface LawExplainerApiClient {
   search(request: SearchRequest): Promise<SearchResults>;
   getJurisdictions(): Promise<Jurisdiction[]>;
   getCoverage(): Promise<CoverageItem[]>;
+  getTopics(): Promise<TopicGroup[]>;
+  /** Null when there is no such topic. */
+  getTopic(slug: string): Promise<TopicLaws | null>;
   /** Null when there is no such law or version. Throws when the API fails. */
   getLaw(id: string, versionId?: string): Promise<Law | null>;
   /** Newest first. */

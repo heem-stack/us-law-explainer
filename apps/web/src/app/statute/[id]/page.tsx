@@ -14,8 +14,9 @@ import { Pager } from "@/components/Pager";
 import { PlainLanguagePanel } from "@/components/PlainLanguagePanel";
 import { StatuteTextPanel } from "@/components/StatuteTextPanel";
 import { apiClient } from "@/lib/api/client";
-import type { CurrentText, Law, LawVersion, RelatedLaw } from "@/lib/api/types";
+import type { CurrentText, Law, LawVersion, RelatedLaw, SameNumber } from "@/lib/api/types";
 import { describeStart, formatDate, shortCitation } from "@/lib/format";
+import { outsideToday } from "@/lib/legal-status";
 import { href, pageParam, param, type SearchParams } from "@/lib/params";
 import { lawDescription, lawJsonLd, lawTitle, pageMetadata } from "@/lib/seo";
 
@@ -78,6 +79,8 @@ export default async function LawPage(props: Props) {
         </p>
       )}
 
+      {version?.isCurrent && <ItsOwnDates version={version} sameNumber={law.sameNumber} />}
+
       <header className="border-b-2 border-ink-900 pb-6">
         <h1 className="font-serif text-[30px] font-bold leading-[38px] text-ink-900 sm:text-[40px] sm:leading-[48px]">
           {law.heading ?? law.citation}
@@ -90,7 +93,7 @@ export default async function LawPage(props: Props) {
             </>
           )}
           {law.jurisdiction.name}
-          {version && (
+          {version && !outsideToday(version) && (
             <>
               {" · "}
               <span>{describeStart(version)}</span>
@@ -103,6 +106,7 @@ export default async function LawPage(props: Props) {
               status={version.status}
               rulings={law.rulings}
               droppedFromSource={version.droppedFromSource}
+              stated={version}
             />
           )}
           <span className="flex flex-wrap items-center gap-x-6 gap-y-3 print:hidden">
@@ -164,6 +168,47 @@ export default async function LawPage(props: Props) {
       )}
     </div>
   );
+}
+
+/** What the law's own words say about when it applies, and the other laws printed under its number. */
+function ItsOwnDates({ version, sameNumber }: { version: CurrentText; sameNumber: SameNumber[] }) {
+  const { statedStart, statedEnd } = version;
+  const today = new Date().toISOString().slice(0, 10);
+  const words = [
+    statedStart && statedStart > today && `This law is not in effect yet. It says it starts on ${formatDate(statedStart)}.`,
+    statedEnd &&
+      (statedEnd <= today
+        ? `This law says it ended on ${formatDate(statedEnd)}. Check the source to see if that date was changed.`
+        : `This law says it ends on ${formatDate(statedEnd)}, unless lawmakers change that date.`),
+  ].filter(Boolean);
+  if (words.length === 0 && sameNumber.length === 0) return null;
+  return (
+    <div className="mb-8 bg-surface-2 p-4 text-[18px] leading-[28px] text-ink-900">
+      {words.length > 0 && <p>{words.join(" ")}</p>}
+      {sameNumber.length > 0 && (
+        <>
+          <p>{sameNumber.length === 1 ? "Another law has" : "Other laws have"} the same number:</p>
+          <ul className="list-disc pl-6">
+            {sameNumber.map((law) => (
+              <li key={law.id}>
+                <Link href={`/statute/${law.id}`} className="link">
+                  {law.heading ?? law.citation}
+                </Link>
+                {describeStated(law)}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+function describeStated(law: SameNumber): string {
+  const outside = outsideToday(law);
+  if (outside) return ` (${outside[0].toLowerCase()}${outside.slice(1)})`;
+  if (law.statedEnd) return ` (in effect until ${formatDate(law.statedEnd)})`;
+  return law.statedStart ? ` (in effect since ${formatDate(law.statedStart)})` : "";
 }
 
 function Breadcrumb({ law }: { law: Law }) {

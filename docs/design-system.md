@@ -294,7 +294,7 @@ Baseline: **WCAG 2.2 AA**, verified, not assumed (§3.4 shows the math). Beyond 
 
 This is an information-architecture and interaction commitment, not a vibe:
 
-1. **Three entry points, no more, on the homepage:** search bar, jurisdiction browser (federal + state list/map), and a plain-language topic list (voting, school, work, family, police — per `research-report.md`'s own framing of how a fourth grader should be able to use this). No fourth "feature" competes for homepage attention.
+1. **Three entry points, no more, on the homepage:** search bar, jurisdiction browser (federal + state list/map), and a plain-language topic list (voting, school, work, family, police — per `research-report.md`'s own framing of how a fourth grader should be able to use this). No fourth "feature" competes for homepage attention. The topic list ends with one link to `/topics`, the full list in groups; each topic's page gives the main law in every place, federal first.
 2. **Plain navigation labels, never clever ones.** "Search," "Browse by State," "Browse by Topic," "Text of the law," "Plain-Language Summary," "Legal Status," "Enforcement Disparities" — every label says exactly what it is. No "Explore," no "Discover," no "Insights."
 3. **One primary action per screen.** The search results page's primary action is "open a result"; a statute page has no competing primary action (the reading-level toggle and read-aloud button are explicitly secondary, styled accordingly in §6.1/§7.3).
 4. **Minimum choices per screen.** The jurisdiction picker defaults to a flat list, not a multi-step wizard; the reading-level toggle is binary, not a slider with many steps (§7.3); search has exactly one input, no advanced-search panel exposed by default.

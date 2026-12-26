@@ -4,7 +4,7 @@ import { sitemapResponse } from "@/lib/sitemap";
 
 export const dynamic = "force-dynamic";
 
-const PAGES = ["/", "/coverage", "/local-law", "/credits", "/contact", "/terms", "/privacy", "/accessibility"];
+const PAGES = ["/", "/topics", "/coverage", "/local-law", "/credits", "/contact", "/terms", "/privacy", "/accessibility"];
 const MAX_LISTS = 20;
 
 /**
@@ -14,7 +14,14 @@ const MAX_LISTS = 20;
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ name: string }> }) {
   const code = (await params).name.replace(/\.xml$/, "");
-  if (code === "pages") return sitemapResponse("urlset", [...PAGES, ...TOPICS.map((t) => `/search?topic=${t}`)]);
+  if (code === "pages") {
+    const topics = (await apiClient.getTopics()).flatMap((group) => group.topics);
+    return sitemapResponse("urlset", [
+      ...PAGES,
+      ...TOPICS.map((t) => `/search?topic=${t}`),
+      ...topics.map((t) => `/topics/${t.slug}`),
+    ]);
+  }
 
   const place = (await apiClient.getJurisdictions()).find((j) => j.hasLaws && j.abbreviation?.toLowerCase() === code);
   if (!place) return new Response("Not found", { status: 404 });

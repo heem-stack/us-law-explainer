@@ -107,10 +107,13 @@ def _stage(cur: psycopg.Cursor, release: Release, records: Iterable[LawRecord], 
                 identifier = f"{parent or release.scope}/{level.key}"
                 trail.append(level.label if level.label == level.name or not level.name else f"{level.label}: {level.name}")
                 known = containers.get(identifier)
+                names = [lv.label for lv in r.path[: depth + 1]]
+                if depth == 0 and level.kind == "title" and level.num:
+                    names = [release.title_form.format(level.num)]
                 if known is None or (level.name and not known[7]):
                     containers[identifier] = (
                         node_uuid(j, identifier), identifier, parent, depth, level.kind,
-                        f"{release.jurisdiction.name} › " + " › ".join(lv.label for lv in r.path[: depth + 1]),
+                        f"{release.jurisdiction.name} › " + " › ".join(names),
                         None, level.name or None, " › ".join(trail[:-1]) or None,
                         known[9] if known else len(containers), None,
                     )

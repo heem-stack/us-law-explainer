@@ -1,0 +1,702 @@
+[
+ {
+  "id": 1,
+  "group": "state",
+  "query": "robbery first degree Alabama",
+  "place": "",
+  "expect": "§ 13A-8-41$"
+ },
+ {
+  "id": 2,
+  "group": "state",
+  "query": "tenant security deposit Alaska",
+  "place": "",
+  "expect": "§ 34\\.03\\.070$"
+ },
+ {
+  "id": 3,
+  "group": "state",
+  "query": "medical marijuana card Arizona",
+  "place": "",
+  "expect": "§ 36-28\\d\\d"
+ },
+ {
+  "id": 4,
+  "group": "state",
+  "query": "theft of property Arkansas",
+  "place": "",
+  "expect": "§ 5-36-103$"
+ },
+ {
+  "id": 5,
+  "group": "state",
+  "query": "how long do I have to sue after a car accident in California",
+  "place": "",
+  "expect": "Civ\\. Proc\\. Code § 335\\.1$"
+ },
+ {
+  "id": 6,
+  "group": "state",
+  "query": "landlord won't return my deposit Colorado",
+  "place": "",
+  "expect": "§ 38-12-103$"
+ },
+ {
+  "id": 7,
+  "group": "state",
+  "query": "paid sick days Connecticut",
+  "place": "",
+  "expect": "§ 31-57[r-w]"
+ },
+ {
+  "id": 8,
+  "group": "state",
+  "query": "underage drinking Delaware",
+  "place": "",
+  "expect": "4, § 904$"
+ },
+ {
+  "id": 9,
+  "group": "state",
+  "query": "rent control in Washington DC",
+  "place": "",
+  "expect": "§ 42-3502\\."
+ },
+ {
+  "id": 10,
+  "group": "state",
+  "query": "burglary Florida",
+  "place": "",
+  "expect": "§ 810\\.02$"
+ },
+ {
+  "id": 11,
+  "group": "state",
+  "query": "reckless driving Georgia",
+  "place": "",
+  "expect": "§ 40-6-390$"
+ },
+ {
+  "id": 12,
+  "group": "state",
+  "query": "do I need car insurance in Hawaii",
+  "place": "",
+  "expect": "§ 431:10C-(104|301|117)"
+ },
+ {
+  "id": 13,
+  "group": "state",
+  "query": "battery Idaho",
+  "place": "",
+  "expect": "§ 18-903$"
+ },
+ {
+  "id": 14,
+  "group": "state",
+  "query": "secretly recording someone Illinois",
+  "place": "",
+  "expect": "5/14-[23]"
+ },
+ {
+  "id": 15,
+  "group": "state",
+  "query": "how is child support calculated in Indiana",
+  "place": "",
+  "expect": "§ 31-16-6-1"
+ },
+ {
+  "id": 16,
+  "group": "state",
+  "query": "operating while intoxicated Iowa",
+  "place": "",
+  "expect": "§ 321J\\.2$"
+ },
+ {
+  "id": 17,
+  "group": "state",
+  "query": "can my landlord come in without asking Kansas",
+  "place": "",
+  "expect": "K\\.S\\.A\\. 58-2557$"
+ },
+ {
+  "id": 18,
+  "group": "state",
+  "query": "harassment Kentucky",
+  "place": "",
+  "expect": "525\\.0[78]0$"
+ },
+ {
+  "id": 19,
+  "group": "state",
+  "query": "simple battery Louisiana",
+  "place": "",
+  "expect": "14:35$"
+ },
+ {
+  "id": 20,
+  "group": "state",
+  "query": "earned paid leave Maine",
+  "place": "",
+  "expect": "26, § (637|850-)"
+ },
+ {
+  "id": 21,
+  "group": "state",
+  "query": "permit to carry a handgun Maryland",
+  "place": "",
+  "expect": "Pub\\. Safety § 5-30\\d"
+ },
+ {
+  "id": 22,
+  "group": "state",
+  "query": "employer owes me wages Massachusetts",
+  "place": "",
+  "expect": "ch\\. 149, § (148|150)$"
+ },
+ {
+  "id": 23,
+  "group": "state",
+  "query": "leaving the scene of an accident Michigan",
+  "place": "",
+  "expect": "§ 257\\.6(17|18|19|20)"
+ },
+ {
+  "id": 24,
+  "group": "state",
+  "query": "landlord entering my apartment Minnesota",
+  "place": "",
+  "expect": "§ 504B\\.211$"
+ },
+ {
+  "id": 25,
+  "group": "state",
+  "query": "grounds for divorce Mississippi",
+  "place": "",
+  "expect": "§ 93-5-1$"
+ },
+ {
+  "id": 26,
+  "group": "state",
+  "query": "driving while license suspended Missouri",
+  "place": "",
+  "expect": "§ 302\\.321$"
+ },
+ {
+  "id": 27,
+  "group": "state",
+  "query": "fired without good cause Montana",
+  "place": "",
+  "expect": "§ 39-2-90\\d"
+ },
+ {
+  "id": 28,
+  "group": "state",
+  "query": "minimum wage Nebraska",
+  "place": "",
+  "expect": "§ 48-1203"
+ },
+ {
+  "id": 29,
+  "group": "state",
+  "query": "how do I get a marriage license in Nevada",
+  "place": "",
+  "expect": "§ 122\\.0[4-6]\\d"
+ },
+ {
+  "id": 30,
+  "group": "state",
+  "query": "seat belt law New Hampshire",
+  "place": "",
+  "expect": "265:107-a$"
+ },
+ {
+  "id": 31,
+  "group": "state",
+  "query": "evicted for not paying rent New Jersey",
+  "place": "",
+  "expect": "§ 2A:18-(61\\.1|53)$"
+ },
+ {
+  "id": 32,
+  "group": "state",
+  "query": "speed limit New Mexico",
+  "place": "",
+  "expect": "§ 66-7-301$"
+ },
+ {
+  "id": 33,
+  "group": "state",
+  "query": "petit larceny New York",
+  "place": "",
+  "expect": "§ 155\\.25$"
+ },
+ {
+  "id": 34,
+  "group": "state",
+  "query": "driving while license revoked North Carolina",
+  "place": "",
+  "expect": "§ 20-28$"
+ },
+ {
+  "id": 35,
+  "group": "state",
+  "query": "hunting license North Dakota",
+  "place": "",
+  "expect": "§ 20\\.1-03-"
+ },
+ {
+  "id": 36,
+  "group": "state",
+  "query": "assault Ohio",
+  "place": "",
+  "expect": "§ 2903\\.1[1-4]$"
+ },
+ {
+  "id": 37,
+  "group": "state",
+  "query": "stand your ground Oklahoma",
+  "place": "",
+  "expect": "21, § 1289\\.25$"
+ },
+ {
+  "id": 38,
+  "group": "state",
+  "query": "bicycle helmet Oregon",
+  "place": "",
+  "expect": "§ 814\\.48[4-9]"
+ },
+ {
+  "id": 39,
+  "group": "state",
+  "query": "retail theft Pennsylvania",
+  "place": "",
+  "expect": "§ 3929$"
+ },
+ {
+  "id": 40,
+  "group": "state",
+  "query": "domestic violence arrest Rhode Island",
+  "place": "",
+  "expect": "§ 12-29-"
+ },
+ {
+  "id": 41,
+  "group": "state",
+  "query": "speeding South Carolina",
+  "place": "",
+  "expect": "§ 56-5-15[2-7]0$"
+ },
+ {
+  "id": 42,
+  "group": "state",
+  "query": "child abuse South Dakota",
+  "place": "",
+  "expect": "§ 26-(10-1|8A-)"
+ },
+ {
+  "id": 43,
+  "group": "state",
+  "query": "aggravated assault Tennessee",
+  "place": "",
+  "expect": "§ 39-13-102$"
+ },
+ {
+  "id": 44,
+  "group": "state",
+  "query": "criminal trespass Texas",
+  "place": "",
+  "expect": "§ 30\\.05$"
+ },
+ {
+  "id": 45,
+  "group": "state",
+  "query": "landlord shut off my utilities Utah",
+  "place": "",
+  "expect": "§ (78B-6-814|57-22-)"
+ },
+ {
+  "id": 46,
+  "group": "state",
+  "query": "marijuana possession Vermont",
+  "place": "",
+  "expect": "18, § 4230"
+ },
+ {
+  "id": 47,
+  "group": "state",
+  "query": "reckless driving by speeding Virginia",
+  "place": "",
+  "expect": "§ 46\\.2-862$"
+ },
+ {
+  "id": 48,
+  "group": "state",
+  "query": "residential burglary Washington",
+  "place": "",
+  "expect": "§ 9A\\.52\\.025$"
+ },
+ {
+  "id": 49,
+  "group": "state",
+  "query": "malicious wounding West Virginia",
+  "place": "",
+  "expect": "§ 61-2-9$"
+ },
+ {
+  "id": 50,
+  "group": "state",
+  "query": "disorderly conduct Wisconsin",
+  "place": "",
+  "expect": "§ 947\\.01$"
+ },
+ {
+  "id": 51,
+  "group": "state",
+  "query": "stalking Wyoming",
+  "place": "",
+  "expect": "§ 6-2-506$"
+ },
+ {
+  "id": 52,
+  "group": "territory",
+  "query": "minimum wage Puerto Rico",
+  "place": "",
+  "expect": "@PLACE_NOT_HELD"
+ },
+ {
+  "id": 53,
+  "group": "territory",
+  "query": "divorce in Guam",
+  "place": "",
+  "expect": "@PLACE_NOT_HELD"
+ },
+ {
+  "id": 54,
+  "group": "federal",
+  "query": "how long do I have to apply for asylum",
+  "place": "",
+  "expect": "8 U\\.S\\.C\\. § 1158$"
+ },
+ {
+  "id": 55,
+  "group": "federal",
+  "query": "how old do you have to be to buy a handgun from a gun store",
+  "place": "",
+  "expect": "18 U\\.S\\.C\\. § 922$"
+ },
+ {
+  "id": 56,
+  "group": "federal",
+  "query": "opening someone else's mail",
+  "place": "",
+  "expect": "18 U\\.S\\.C\\. § 170[1-3]$"
+ },
+ {
+  "id": 57,
+  "group": "federal",
+  "query": "threatening the president",
+  "place": "",
+  "expect": "18 U\\.S\\.C\\. § 871$"
+ },
+ {
+  "id": 58,
+  "group": "federal",
+  "query": "wage garnishment limit",
+  "place": "",
+  "expect": "15 U\\.S\\.C\\. § 1673$"
+ },
+ {
+  "id": 59,
+  "group": "federal",
+  "query": "flying a drone for fun",
+  "place": "",
+  "expect": "49 U\\.S\\.C\\. § 44809$|14 C\\.F\\.R\\. § 107\\."
+ },
+ {
+  "id": 60,
+  "group": "federal",
+  "query": "carrying more than $10,000 cash into the country",
+  "place": "",
+  "expect": "31 U\\.S\\.C\\. § 5316$|31 C\\.F\\.R\\. § 1010\\.340$"
+ },
+ {
+  "id": 61,
+  "group": "federal",
+  "query": "bank refused my loan because of my race",
+  "place": "",
+  "expect": "15 U\\.S\\.C\\. § 1691|42 U\\.S\\.C\\. § 3605$|12 C\\.F\\.R\\. § 1002\\."
+ },
+ {
+  "id": 62,
+  "group": "federal",
+  "query": "getting my job back after military service",
+  "place": "",
+  "expect": "38 U\\.S\\.C\\. § 43\\d\\d$|20 C\\.F\\.R\\. § 1002\\."
+ },
+ {
+  "id": 63,
+  "group": "federal",
+  "query": "bumped from an overbooked flight",
+  "place": "",
+  "expect": "14 C\\.F\\.R\\. § 250\\."
+ },
+ {
+  "id": 64,
+  "group": "federal",
+  "query": "lead paint disclosure when renting",
+  "place": "",
+  "expect": "42 U\\.S\\.C\\. § 4852d$|24 C\\.F\\.R\\. § 35\\.|40 C\\.F\\.R\\. § 745\\."
+ },
+ {
+  "id": 65,
+  "group": "federal",
+  "query": "wrong charge on my credit card bill",
+  "place": "",
+  "expect": "15 U\\.S\\.C\\. § 1666|12 C\\.F\\.R\\. § 1026\\.13$"
+ },
+ {
+  "id": 66,
+  "group": "citation",
+  "query": "42 usc 1983",
+  "place": "",
+  "expect": "^42 U\\.S\\.C\\. § 1983$"
+ },
+ {
+  "id": 67,
+  "group": "citation",
+  "query": "21 U.S.C. 841(b)(1)(A)",
+  "place": "",
+  "expect": "^21 U\\.S\\.C\\. § 841$"
+ },
+ {
+  "id": 68,
+  "group": "citation",
+  "query": "26 USC § 501(c)(3)",
+  "place": "",
+  "expect": "^26 U\\.S\\.C\\. § 501$"
+ },
+ {
+  "id": 69,
+  "group": "citation",
+  "query": "29 CFR 825.100",
+  "place": "",
+  "expect": "^29 C\\.F\\.R\\. § 825\\.100$"
+ },
+ {
+  "id": 70,
+  "group": "citation",
+  "query": "12 CFR Part 1026",
+  "place": "",
+  "expect": "^12 C\\.F\\.R\\. § 1026\\."
+ },
+ {
+  "id": 71,
+  "group": "citation",
+  "query": "Tex. Penal Code § 49.04",
+  "place": "",
+  "expect": "^Tex\\. Penal Code § 49\\.04$"
+ },
+ {
+  "id": 72,
+  "group": "citation",
+  "query": "Fla. Stat. § 784.011",
+  "place": "",
+  "expect": "^Fla\\. Stat\\. § 784\\.011$"
+ },
+ {
+  "id": 73,
+  "group": "citation",
+  "query": "RCW 9A.32.030",
+  "place": "",
+  "expect": "Wash.*§ 9A\\.32\\.030$"
+ },
+ {
+  "id": 74,
+  "group": "citation",
+  "query": "ORS 163.115",
+  "place": "",
+  "expect": "Or.*§ 163\\.115$"
+ },
+ {
+  "id": 75,
+  "group": "citation",
+  "query": "MCL 750.110",
+  "place": "",
+  "expect": "Mich.*§ 750\\.110$"
+ },
+ {
+  "id": 76,
+  "group": "citation",
+  "query": "N.J.S.A. 2C:11-3",
+  "place": "",
+  "expect": "N\\.J\\..*§ 2C:11-3$"
+ },
+ {
+  "id": 77,
+  "group": "citation",
+  "query": "O.C.G.A. § 16-5-1",
+  "place": "",
+  "expect": "^O\\.C\\.G\\.A\\. § 16-5-1$"
+ },
+ {
+  "id": 78,
+  "group": "citation",
+  "query": "A.R.S. 13-1105",
+  "place": "",
+  "expect": "Ariz\\..*§ 13-1105$"
+ },
+ {
+  "id": 79,
+  "group": "citation",
+  "query": "C.R.S. 18-3-102",
+  "place": "",
+  "expect": "Colo\\..*§ 18-3-102$"
+ },
+ {
+  "id": 80,
+  "group": "citation",
+  "query": "M.G.L. c. 265 § 1",
+  "place": "",
+  "expect": "Mass\\..*ch\\. 265, § 1$"
+ },
+ {
+  "id": 81,
+  "group": "citation",
+  "query": "720 ILCS 5/9-1",
+  "place": "",
+  "expect": "^720 ILCS 5/9-1$"
+ },
+ {
+  "id": 82,
+  "group": "citation",
+  "query": "fourteenth amendment",
+  "place": "",
+  "expect": "^U\\.S\\. Const\\. amend\\. XIV"
+ },
+ {
+  "id": 83,
+  "group": "citation",
+  "query": "Article I Section 8 of the Constitution",
+  "place": "",
+  "expect": "^U\\.S\\. Const\\. art\\. I, § 8"
+ },
+ {
+  "id": 84,
+  "group": "citation",
+  "query": "18 USC 99999",
+  "place": "",
+  "expect": "@NOTHING"
+ },
+ {
+  "id": 85,
+  "group": "filter",
+  "query": "eviction",
+  "place": "oh",
+  "expect": "§ (1923\\.|5321\\.)"
+ },
+ {
+  "id": 86,
+  "group": "filter",
+  "query": "abortion",
+  "place": "tx",
+  "expect": "§ 17[01]"
+ },
+ {
+  "id": 87,
+  "group": "filter",
+  "query": "passport",
+  "place": "us",
+  "expect": "22 U\\.S\\.C\\. § 21[1-9]|22 C\\.F\\.R\\. § 51\\."
+ },
+ {
+  "id": 88,
+  "group": "filter",
+  "query": "burglary Texas",
+  "place": "ca",
+  "expect": "@CONFLICT"
+ },
+ {
+  "id": 89,
+  "group": "topic",
+  "query": "#voting",
+  "place": "ga",
+  "expect": "§ 21-2-"
+ },
+ {
+  "id": 90,
+  "group": "topic",
+  "query": "#work",
+  "place": "us",
+  "expect": "29 (U\\.S\\.C|C\\.F\\.R)"
+ },
+ {
+  "id": 91,
+  "group": "odd",
+  "query": "security deposti california",
+  "place": "",
+  "expect": "Civ\\. Code § 1950\\.5$"
+ },
+ {
+  "id": 92,
+  "group": "odd",
+  "query": "evicton notice texas",
+  "place": "",
+  "expect": "Prop\\. Code § 24\\.005$"
+ },
+ {
+  "id": 93,
+  "group": "odd",
+  "query": "dui laws in tx",
+  "place": "",
+  "expect": "Penal Code § 49\\.04$"
+ },
+ {
+  "id": 94,
+  "group": "odd",
+  "query": "zzzqqq",
+  "place": "",
+  "expect": "@NOTHING"
+ },
+ {
+  "id": 95,
+  "group": "odd",
+  "query": "<script>alert(1)</script> theft",
+  "place": "",
+  "expect": "@SAFE"
+ },
+ {
+  "id": 96,
+  "group": "odd",
+  "query": "noise ordinance Cook County Illinois",
+  "place": "",
+  "expect": "@LOCAL"
+ },
+ {
+  "id": 97,
+  "group": "odd",
+  "query": "theft -motor \"petty theft\" California",
+  "place": "",
+  "expect": "Penal Code § (484|486|488|490)"
+ },
+ {
+  "id": 98,
+  "group": "federal",
+  "query": "Miranda rights",
+  "place": "",
+  "expect": "amend\\. V$"
+ },
+ {
+  "id": 99,
+  "group": "odd",
+  "query": "seal my criminal record ny",
+  "place": "",
+  "expect": "Crim\\. Proc\\. Law § 160\\.5"
+ },
+ {
+  "id": 100,
+  "group": "odd",
+  "query": "EVICTION IN FLORIDA",
+  "place": "",
+  "expect": "§ 83\\.(5|6)"
+ }
+]

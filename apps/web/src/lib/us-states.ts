@@ -75,3 +75,7 @@ const TERRITORIES = [
 export function findState(code: string): Omit<StateEntry, "codeUrl"> & { codeUrl?: string } | undefined {
   return [...STATES, ...TERRITORIES].find((s) => s.code === code.toUpperCase());
 }
+
+/** The name of the territory a search mentions. */
+export const territoryIn = (query: string) =>
+  TERRITORIES.find((t) => query.toLowerCase().includes(t.name.replace("U.S. ", "").toLowerCase()))?.name;

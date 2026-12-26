@@ -1,7 +1,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import exists, select
+from sqlalchemy import case, exists, select
 from sqlalchemy.orm import Session, aliased
 
 from app.db import get_db
@@ -18,7 +18,11 @@ FULL_TREE_MAX_NODES = 5000
 @router.get("/jurisdictions", response_model=list[JurisdictionListOut])
 def list_jurisdictions(db: Session = Depends(get_db)) -> list[JurisdictionListOut]:
     """Flat list of all jurisdictions, each saying whether any law is loaded."""
-    has_laws = exists(select(CodeNode.id).where(CodeNode.jurisdiction_id == Jurisdiction.id))
+    # Every body of law has a top. Asking for one uses the index; asking for any
+    # row at all made Postgres read the whole table, seconds on every search.
+    has_laws = exists(
+        select(CodeNode.id).where(CodeNode.jurisdiction_id == Jurisdiction.id, CodeNode.parent_id.is_(None))
+    )
     rows = db.query(Jurisdiction, has_laws).order_by(Jurisdiction.level.asc(), Jurisdiction.name.asc()).all()
     return [
         JurisdictionListOut(**JurisdictionOut.model_validate(j).model_dump(), has_laws=loaded) for j, loaded in rows
@@ -64,10 +68,13 @@ def get_jurisdiction_code_tree(
     if db.get(Jurisdiction, jurisdiction_id) is None:
         raise HTTPException(status_code=404, detail="Jurisdiction not found")
 
+    # Each body of law numbers its own titles: the constitution first, then
+    # laws, then regulations.
+    body = case((CodeNode.source_identifier.like("const:%"), 0), (CodeNode.source_identifier.like("cfr:%"), 2), else_=1)
     query = (
         db.query(CodeNode)
         .filter(CodeNode.jurisdiction_id == jurisdiction_id)
-        .order_by(CodeNode.sort_order.asc().nullslast(), CodeNode.citation, CodeNode.id)
+        .order_by(body, CodeNode.sort_order.asc().nullslast(), CodeNode.citation, CodeNode.id)
     )
 
     if parent is None and depth is None:

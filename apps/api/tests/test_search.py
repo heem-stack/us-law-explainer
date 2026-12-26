@@ -1,7 +1,9 @@
 import pytest
 
-from app.services.query import parse
+from app.services.query import landmarks, parse
 from app.services.search import hybrid_search
+from app.services.spelling import mend
+from app.services.state_citations import read_state_citation
 from tests.factories import make_code_node, make_jurisdiction, make_statute_version
 
 NAMES = ["United States", "California", "Texas", "New York", "West Virginia", "Virginia", "Oregon"]
@@ -110,8 +112,18 @@ def test_a_federal_citation_we_do_not_hold_finds_nothing(db_session, laws):
 
 
 def test_a_well_known_federal_law_leads_unless_a_place_is_chosen():
-    assert parse("can police search my car", NAMES).landmarks == ["u.s. const. amend. iv"]
-    assert parse("canada goose hunting", NAMES).landmarks == []  # "ada" only as a whole word
+    said = parse("can police search my car", NAMES).said
+    assert landmarks(said, None) == ["u.s. const. amend. iv"]
+    assert landmarks(said, "Texas") == []
+    assert landmarks(parse("canada goose hunting", NAMES).said, None) == []  # "ada" only as a whole word
+
+
+def test_california_leads_with_the_section_people_ask_for(db_session):
+    j = make_jurisdiction(db_session, level="state", name="California")
+    _law(db_session, j, "Cal. Civ. Code § 1950.5", "Hiring of Real Property", "Security for a rental agreement.")
+    _law(db_session, j, "Cal. Gov't Code § 16533", "Security deposit", "A security deposit.")
+    assert _citations(db_session, "security deposit California")[0] == "Cal. Civ. Code § 1950.5"
+    assert _citations(db_session, "security deposit", jurisdiction_id=j.id)[0] == "Cal. Civ. Code § 1950.5"
 
 
 def test_the_first_page_is_the_same_whatever_page_follows(db_session, laws):
@@ -129,3 +141,76 @@ def test_place_in_query_limits_results(db_session, laws):
 @pytest.mark.parametrize("query", ["'", "a & b | !", "((", '"unclosed', "\\", "-", "%", "§", "OR", "x" * 5000, "don't :* <-> y"])
 def test_odd_input_never_errors(db_session, laws, query):
     hybrid_search(db_session, query)
+
+
+@pytest.mark.parametrize(
+    "query, citation",
+    [
+        ("RCW 9A.32.030", "wash. rev. code § 9a.32.030"),
+        ("A.R.S. § 13-1105(A)", "ariz. rev. stat. § 13-1105"),
+        ("OCGA 16-5-1", "o.c.g.a. § 16-5-1"),
+        ("M.G.L. c. 265 § 1", "mass. gen. laws ch. 265, § 1"),
+        ("302.321 RSMo", "mo. rev. stat. § 302.321"),
+        ("18 V.S.A. § 4230", "vt. stat. ann. tit. 18, § 4230"),
+        ("21 O.S. § 1289.25", "okla. stat. tit. 21, § 1289.25"),
+        ("18 Pa.C.S.A. § 3929", "18 pa. c.s. § 3929"),
+        ("26 M.R.S. § 637", "me. rev. stat. tit. 26, § 637"),
+        ("work 40 hrs 2 days a week", None),
+        ("18 USC 1001", None),
+    ],
+)
+def test_a_states_own_short_names_are_read(query, citation):
+    assert (read_state_citation(query) or (None, None))[1] == citation
+
+
+def test_a_short_name_finds_that_states_law_and_no_other(db_session):
+    for name, citation in (("Arizona", "Ariz. Rev. Stat. § 13-1105"), ("Nebraska", "Neb. Rev. Stat. § 13-1105")):
+        _law(db_session, make_jurisdiction(db_session, level="state", name=name), citation, "A heading", "A rule.",
+             section_number="13-1105")
+    assert _citations(db_session, "A.R.S. 13-1105") == ["Ariz. Rev. Stat. § 13-1105"]
+    assert _citations(db_session, "A.R.S. 13-9999") == []
+    assert _citations(db_session, "ARS 13-11") == []
+
+
+@pytest.mark.parametrize(
+    "query, place",
+    [
+        ("dui laws in tx", "Texas"),
+        ("eviction in or", None),
+        ("la casa", None),
+        ("nj eviction", "New Jersey"),
+        ("move to pa", None),
+        ("dui in pa?", "Pennsylvania"),
+        ("VA disability benefits", None),
+        ("burglary VA", "Virginia"),
+    ],
+)
+def test_a_state_code_in_small_letters_counts_when_it_is_clear(query, place):
+    assert parse(query, [*NAMES, "New Jersey", "Pennsylvania", "Louisiana", "Virginia"]).jurisdiction == place
+
+
+def test_a_typing_slip_is_mended_and_said(client, db_session, laws):
+    body = client.get("/search", params={"q": "unlawful detaner"}).json()
+    assert body["searched_for"] == "unlawful detainer"
+    assert [r["citation"] for r in body["results"]][:1] == ["Search. Prop. Code § 9.1"]
+    assert client.get("/search", params={"q": '"unlawful detaner"'}).json()["searched_for"] is None
+
+
+def test_a_word_many_laws_use_is_not_a_slip(db_session):
+    j = make_jurisdiction(db_session, name="Oldland")
+    assert mend(db_session, "evicton") == "eviction"
+    for n in range(20):
+        _law(db_session, j, f"Old. Code § {n}", "Evicton", "An evicton is an old thing.")
+    assert mend(db_session, "evicton") == "evicton"
+
+
+def test_the_answer_says_which_place_the_search_named(client, laws):
+    assert client.get("/search", params={"q": "widgets in Searchland"}).json()["named_place"] == "Searchland"
+    assert client.get("/search", params={"q": "widgets"}).json()["named_place"] is None
+
+
+def test_a_passage_from_the_middle_says_so(db_session):
+    j = make_jurisdiction(db_session, name="Longland")
+    _law(db_session, j, "Long. Code § 1", "Fences", "Opening words. " + "Filler sentence here. " * 80 + "A zebra needs a fence.")
+    assert hybrid_search(db_session, "zebra fence")[0]["snippet"].startswith("...")
+    assert hybrid_search(db_session, "Long. Code § 1")[0]["snippet"].startswith("Opening words.")

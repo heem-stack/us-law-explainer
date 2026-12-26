@@ -73,7 +73,7 @@ class USCode:
                 retrieved_on=day, currency_note=currency,
             ),
             jurisdiction=Jurisdiction("US", "United States", "federal"),
-            corpus="statutes", scope="usc:", expected_sections=None,
+            corpus="statutes", scope="usc:", expected_sections=None, title_form="{} U.S.C.",
         )
 
     def records(self) -> Iterator[LawRecord]:

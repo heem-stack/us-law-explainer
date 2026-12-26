@@ -27,6 +27,7 @@ class CaseCandidateCreate(BaseModel):
     court: str = Field(..., min_length=1)
     decision_date: date
     impact_type: IMPACT_TYPES
+    explanation: str = Field(..., min_length=1)
     notes: str = ""
 
     @field_validator("decision_date")

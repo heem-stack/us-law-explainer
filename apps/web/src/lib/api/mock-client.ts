@@ -13,7 +13,7 @@ function matches(law: SampleLaw, query: string): boolean {
 }
 
 const rulingsOf = (law: SampleLaw): CourtRuling[] =>
-  law.strikeDown ? [{ id: law.id, ...law.strikeDown, type: "struck_down_whole", aboutCurrentText: true }] : [];
+  law.strikeDown ? [{ id: law.id, ...law.strikeDown, type: "struck_down_whole", explanation: null, aboutCurrentText: true }] : [];
 
 const versionOf = (law: SampleLaw): LawVersion => ({
   id: law.id,

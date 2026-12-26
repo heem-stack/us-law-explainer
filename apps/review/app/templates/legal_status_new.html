@@ -23,6 +23,11 @@
     </select>
   </div>
   <div class="field">
+    <label for="explanation">What it means, for readers</label>
+    <textarea id="explanation" name="explanation" style="min-height:4rem" required>{{ values.explanation or "" }}</textarea>
+    <small>Shown on the site. Say in plain words which part of the law the court ruled on, and what still stands.</small>
+  </div>
+  <div class="field">
     <label for="notes">Notes for the reviewer (optional)</label>
     <textarea id="notes" name="notes" style="min-height:4rem">{{ values.notes or "" }}</textarea>
     <small>Quote the part of the opinion that supports this, with its page number.</small>

@@ -1,0 +1,720 @@
+[
+ {
+  "case_name": "Lawrence v. Texas",
+  "case_citation": "539 U.S. 558",
+  "decision_date": "2003-06-26",
+  "impact_type": "struck_down_whole",
+  "explanation": "Texas cannot punish adults for private, consensual sex with someone of the same sex. The words are still printed in the code, but the state cannot enforce them.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "Tex. Penal Code § 21.06",
+    "words": "deviate sexual intercourse with another individual of the same sex"
+   }
+  ]
+ },
+ {
+  "case_name": "Obergefell v. Hodges",
+  "case_citation": "576 U.S. 644",
+  "decision_date": "2015-06-26",
+  "impact_type": "struck_down_in_part",
+  "explanation": "The state must let same-sex couples marry on the same terms as everyone else, and must recognize their marriages from other states. The state cannot enforce the parts that say otherwise.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "Ky. Const. § 233A",
+    "words": "Only a marriage between one man and one woman"
+   },
+   {
+    "citation": "Mich. Const. art. I, § 25",
+    "words": "one man and one woman"
+   }
+  ]
+ },
+ {
+  "case_name": "Obergefell v. Hodges",
+  "case_citation": "576 U.S. 644",
+  "decision_date": "2015-06-26",
+  "impact_type": "struck_down_in_part",
+  "explanation": "The state must let same-sex couples marry on the same terms as everyone else, and must recognize their marriages from other states. The state cannot enforce the parts that say otherwise. The rules on age and close relatives were not part of the case.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "Ohio Rev. Code § 3101.01",
+    "words": "A marriage may only be entered into by one man and one woman"
+   }
+  ]
+ },
+ {
+  "case_name": "Edwards v. Aguillard",
+  "case_citation": "482 U.S. 578",
+  "decision_date": "1987-06-19",
+  "impact_type": "struck_down_whole",
+  "explanation": "Louisiana cannot make public schools that teach evolution also teach creation science. The Court said the law's purpose was to promote a religious belief.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "La. R.S. 17:286.1",
+    "words": null
+   },
+   {
+    "citation": "La. R.S. 17:286.2",
+    "words": null
+   },
+   {
+    "citation": "La. R.S. 17:286.3",
+    "words": null
+   },
+   {
+    "citation": "La. R.S. 17:286.4",
+    "words": "balanced treatment"
+   },
+   {
+    "citation": "La. R.S. 17:286.5",
+    "words": null
+   },
+   {
+    "citation": "La. R.S. 17:286.6",
+    "words": null
+   },
+   {
+    "citation": "La. R.S. 17:286.7",
+    "words": null
+   }
+  ]
+ },
+ {
+  "case_name": "Kennedy v. Louisiana",
+  "case_citation": "554 U.S. 407",
+  "decision_date": "2008-06-25",
+  "impact_type": "struck_down_in_part",
+  "explanation": "The state cannot use the death penalty for raping a child when the child did not die and the person did not mean to kill. The rest of the law still stands.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "La. R.S. 14:42",
+    "words": "punished by death"
+   }
+  ]
+ },
+ {
+  "case_name": "Brown v. Entertainment Merchants Ass'n",
+  "case_citation": "564 U.S. 786",
+  "decision_date": "2011-06-27",
+  "impact_type": "struck_down_whole",
+  "explanation": "California cannot ban selling or renting violent video games to people under 18, or make sellers put an \"18\" label on them. The Court said video games are protected by freedom of speech.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "Cal. Civ. Code § 1746",
+    "words": null
+   },
+   {
+    "citation": "Cal. Civ. Code § 1746.1",
+    "words": null
+   },
+   {
+    "citation": "Cal. Civ. Code § 1746.2",
+    "words": null
+   },
+   {
+    "citation": "Cal. Civ. Code § 1746.3",
+    "words": null
+   },
+   {
+    "citation": "Cal. Civ. Code § 1746.4",
+    "words": null
+   },
+   {
+    "citation": "Cal. Civ. Code § 1746.5",
+    "words": null
+   }
+  ]
+ },
+ {
+  "case_name": "American Ins. Ass'n v. Garamendi",
+  "case_citation": "539 U.S. 396",
+  "decision_date": "2003-06-23",
+  "impact_type": "struck_down_whole",
+  "explanation": "California cannot make insurance companies report policies they sold in Europe between 1920 and 1945. The Court said this got in the way of the President's dealings with other countries.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "Cal. Ins. Code § 13800",
+    "words": null
+   },
+   {
+    "citation": "Cal. Ins. Code § 13801",
+    "words": null
+   },
+   {
+    "citation": "Cal. Ins. Code § 13802",
+    "words": null
+   },
+   {
+    "citation": "Cal. Ins. Code § 13803",
+    "words": null
+   },
+   {
+    "citation": "Cal. Ins. Code § 13804",
+    "words": null
+   },
+   {
+    "citation": "Cal. Ins. Code § 13805",
+    "words": null
+   },
+   {
+    "citation": "Cal. Ins. Code § 13806",
+    "words": null
+   },
+   {
+    "citation": "Cal. Ins. Code § 13807",
+    "words": null
+   }
+  ]
+ },
+ {
+  "case_name": "Arizona v. United States",
+  "case_citation": "567 U.S. 387",
+  "decision_date": "2012-06-25",
+  "impact_type": "struck_down_whole",
+  "explanation": "Arizona cannot make it a state crime to be without immigration registration papers. Only the federal government can make rules about registering immigrants.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "Ariz. Rev. Stat. § 13-1509",
+    "words": "alien registration document"
+   }
+  ]
+ },
+ {
+  "case_name": "Arizona v. United States",
+  "case_citation": "567 U.S. 387",
+  "decision_date": "2012-06-25",
+  "impact_type": "struck_down_in_part",
+  "explanation": "Arizona cannot make it a state crime for a person without work papers to look for a job or to work (subsection C). This case was only about subsection C.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "Ariz. Rev. Stat. § 13-2928",
+    "words": "unauthorized alien to knowingly apply for work"
+   }
+  ]
+ },
+ {
+  "case_name": "Arizona v. United States",
+  "case_citation": "567 U.S. 387",
+  "decision_date": "2012-06-25",
+  "impact_type": "struck_down_in_part",
+  "explanation": "Arizona police cannot arrest a person without a warrant just because they think the person can be deported (subsection A, paragraph 5). The other reasons for an arrest still stand.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "Ariz. Rev. Stat. § 13-3883",
+    "words": "removable from the United States"
+   }
+  ]
+ },
+ {
+  "case_name": "Virginia v. Black",
+  "case_citation": "538 U.S. 343",
+  "decision_date": "2003-04-07",
+  "impact_type": "struck_down_in_part",
+  "explanation": "Virginia can still ban burning a cross to threaten people. But it cannot treat the burning alone as proof that the person meant to threaten someone.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "Va. Code Ann. § 18.2-423",
+    "words": "prima facie evidence"
+   }
+  ]
+ },
+ {
+  "case_name": "Sorrell v. IMS Health Inc.",
+  "case_citation": "564 U.S. 552",
+  "decision_date": "2011-06-23",
+  "impact_type": "struck_down_in_part",
+  "explanation": "Vermont cannot stop pharmacies from selling records of what each doctor prescribes, or stop drug companies from using those records to sell drugs (subsection d). The Court said this goes against freedom of speech.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "Vt. Stat. Ann. tit. 18, § 4631",
+    "words": "prescriber-identifiable information for marketing"
+   }
+  ]
+ },
+ {
+  "case_name": "Janus v. AFSCME, Council 31",
+  "case_citation": "585 U.S. 878",
+  "decision_date": "2018-06-27",
+  "impact_type": "struck_down_in_part",
+  "explanation": "Government workers who are not in the union cannot be made to pay it a fee. Money can come out of their pay only if they clearly agree first.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "5 ILCS 315/6",
+    "words": "pay their proportionate share"
+   }
+  ]
+ },
+ {
+  "case_name": "Wolford v. Lopez",
+  "case_citation": "No. 24-1046",
+  "decision_date": "2026-06-25",
+  "impact_type": "struck_down_in_part",
+  "explanation": "Hawaii cannot make people with a carry license get permission first before they bring a handgun into a private place that is open to the public, such as a store. The owner can still say no guns.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "Haw. Rev. Stat. § 134-9.5",
+    "words": "private property"
+   }
+  ]
+ },
+ {
+  "case_name": "303 Creative LLC v. Elenis",
+  "case_citation": "600 U.S. 570",
+  "decision_date": "2023-06-30",
+  "impact_type": "narrowed",
+  "explanation": "The law still bans discrimination by businesses open to the public. But Colorado cannot use it to make a website designer create messages the designer disagrees with.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "Colo. Rev. Stat. § 24-34-601",
+    "words": "discriminatory practice"
+   }
+  ]
+ },
+ {
+  "case_name": "United States v. Eichman",
+  "case_citation": "496 U.S. 310",
+  "decision_date": "1990-06-11",
+  "impact_type": "struck_down_in_part",
+  "explanation": "The government cannot punish a person for burning a U.S. flag as a protest. The Court said this is protected by freedom of speech.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "18 U.S.C. § 700",
+    "words": "burns"
+   }
+  ]
+ },
+ {
+  "case_name": "Dickerson v. United States",
+  "case_citation": "530 U.S. 428",
+  "decision_date": "2000-06-26",
+  "impact_type": "struck_down_in_part",
+  "explanation": "This law says a confession can be used in court as long as it was voluntary. The Court said that is not enough. Police must still give the Miranda warnings, such as the right to stay silent, before they question a person in custody.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "18 U.S.C. § 3501",
+    "words": "shall be admissible in evidence if it is voluntarily given"
+   }
+  ]
+ },
+ {
+  "case_name": "Shelby County v. Holder",
+  "case_citation": "570 U.S. 529",
+  "decision_date": "2013-06-25",
+  "impact_type": "struck_down_in_part",
+  "explanation": "The Court struck down the list of tests in subsection (b) that decided which states and counties needed federal approval before they changed voting rules. Places on that list no longer need approval. The nationwide ban on racial discrimination in voting still stands.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "52 U.S.C. § 10303",
+    "words": "maintained on November 1, 1964"
+   }
+  ]
+ },
+ {
+  "case_name": "Trump v. Slaughter",
+  "case_citation": "No. 25-332",
+  "decision_date": "2026-06-29",
+  "impact_type": "struck_down_in_part",
+  "explanation": "The President can fire members of the Federal Trade Commission without giving a reason. The words that limited this no longer count.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "15 U.S.C. § 41",
+    "words": "removed by the President for inefficiency"
+   }
+  ]
+ },
+ {
+  "case_name": "Seila Law LLC v. Consumer Financial Protection Bureau",
+  "case_citation": "591 U.S. 197",
+  "decision_date": "2020-06-29",
+  "impact_type": "struck_down_in_part",
+  "explanation": "The President can fire the head of the Consumer Financial Protection Bureau without giving a reason. The bureau itself, and the rest of the law, still stand.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "12 U.S.C. § 5491",
+    "words": "The President may remove the Director for inefficiency"
+   }
+  ]
+ },
+ {
+  "case_name": "Collins v. Yellen",
+  "case_citation": "594 U.S. 220",
+  "decision_date": "2021-06-23",
+  "impact_type": "struck_down_in_part",
+  "explanation": "The President can fire the head of the Federal Housing Finance Agency without giving a reason. The words \"for cause\" no longer count.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "12 U.S.C. § 4512",
+    "words": "for cause by the President"
+   }
+  ]
+ },
+ {
+  "case_name": "Free Enterprise Fund v. Public Company Accounting Oversight Bd.",
+  "case_citation": "561 U.S. 477",
+  "decision_date": "2010-06-28",
+  "impact_type": "struck_down_in_part",
+  "explanation": "The Securities and Exchange Commission can remove members of this board without having to show a good reason. The board itself still stands.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "15 U.S.C. § 7211",
+    "words": "for good cause shown"
+   }
+  ]
+ },
+ {
+  "case_name": "United States v. Arthrex, Inc.",
+  "case_citation": "594 U.S. 1",
+  "decision_date": "2021-06-21",
+  "impact_type": "narrowed",
+  "explanation": "The Director of the Patent Office must be able to review the board's final decisions on challenges to patents that were already granted. The law cannot be used to stop that.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "35 U.S.C. § 6",
+    "words": "Only the Patent Trial and Appeal Board may grant rehearings"
+   }
+  ]
+ },
+ {
+  "case_name": "McCutcheon v. Federal Election Commission",
+  "case_citation": "572 U.S. 185",
+  "decision_date": "2014-04-02",
+  "impact_type": "struck_down_in_part",
+  "explanation": "The government cannot limit the total a person gives to all federal candidates and groups put together (subsection (a)(3)). The limit on how much a person can give to each one was not part of this case.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "52 U.S.C. § 30116",
+    "words": "no individual may make contributions aggregating more than"
+   }
+  ]
+ },
+ {
+  "case_name": "Federal Election Commission v. Ted Cruz for Senate",
+  "case_citation": "596 U.S. 289",
+  "decision_date": "2022-05-16",
+  "impact_type": "struck_down_in_part",
+  "explanation": "Candidates who lend money to their own campaign can be paid back with money raised after the election, even above $250,000 (subsection (j)).",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "52 U.S.C. § 30116",
+    "words": "Limitation on repayment of personal loans"
+   }
+  ]
+ },
+ {
+  "case_name": "National Republican Senatorial Committee v. Federal Election Commission",
+  "case_citation": "No. 24-621",
+  "decision_date": "2026-06-30",
+  "impact_type": "struck_down_in_part",
+  "explanation": "The government cannot limit how much a political party spends in cooperation with its own candidates (subsection (d)).",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "52 U.S.C. § 30116",
+    "words": "national committee of a political party"
+   }
+  ]
+ },
+ {
+  "case_name": "Citizens United v. Federal Election Commission",
+  "case_citation": "558 U.S. 310",
+  "decision_date": "2010-01-21",
+  "impact_type": "struck_down_in_part",
+  "explanation": "The government cannot stop companies and unions from spending their own money to speak for or against a candidate, as long as they do it on their own and not together with the candidate. The Court did not rule on the ban on giving money directly to candidates.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "52 U.S.C. § 30118",
+    "words": "contribution or expenditure"
+   }
+  ]
+ },
+ {
+  "case_name": "Federal Election Commission v. National Conservative Political Action Committee",
+  "case_citation": "470 U.S. 480",
+  "decision_date": "1985-03-18",
+  "impact_type": "struck_down_in_part",
+  "explanation": "The government cannot limit how much independent political groups spend to help elect a presidential candidate who takes public campaign money (subsection (f)).",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "26 U.S.C. § 9012",
+    "words": "incur expenditures"
+   }
+  ]
+ },
+ {
+  "case_name": "National Federation of Independent Business v. Sebelius",
+  "case_citation": "567 U.S. 519",
+  "decision_date": "2012-06-28",
+  "impact_type": "narrowed",
+  "explanation": "The government cannot take away a state's existing Medicaid money because the state refuses to join the Medicaid expansion from the 2010 health care law. It can still hold back the money for the expansion itself.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "42 U.S.C. § 1396c",
+    "words": "further payments will not be made"
+   }
+  ]
+ },
+ {
+  "case_name": "Barr v. American Ass'n of Political Consultants, Inc.",
+  "case_citation": "591 U.S. 610",
+  "decision_date": "2020-07-06",
+  "impact_type": "struck_down_in_part",
+  "explanation": "The ban on robocalls to cell phones still stands. The Court removed only the exception for calls to collect money owed to the government, so those calls are banned too.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "47 U.S.C. § 227",
+    "words": "solely to collect a debt owed to or guaranteed by the United States"
+   }
+  ]
+ },
+ {
+  "case_name": "United States v. Playboy Entertainment Group, Inc.",
+  "case_citation": "529 U.S. 803",
+  "decision_date": "2000-05-22",
+  "impact_type": "struck_down_whole",
+  "explanation": "The government cannot make cable companies fully block adult channels, or show them only late at night. The Court said there are ways to protect children that limit speech less, such as blocking a channel when a customer asks.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "47 U.S.C. § 561",
+    "words": "sexually explicit adult programming"
+   }
+  ]
+ },
+ {
+  "case_name": "Rubin v. Coors Brewing Co.",
+  "case_citation": "514 U.S. 476",
+  "decision_date": "1995-04-19",
+  "impact_type": "struck_down_in_part",
+  "explanation": "The government cannot stop beer makers from printing how much alcohol is in the beer on the label. The rest of the law still stands.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "27 U.S.C. § 205",
+    "words": "alcoholic content of malt beverages are prohibited"
+   }
+  ]
+ },
+ {
+  "case_name": "Bolger v. Youngs Drug Products Corp.",
+  "case_citation": "463 U.S. 60",
+  "decision_date": "1983-06-24",
+  "impact_type": "narrowed",
+  "explanation": "The government cannot use subsection (e)(2) to stop a company from mailing truthful ads and information about birth control to people who did not ask for them.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "39 U.S.C. § 3001",
+    "words": "Any unsolicited advertisement of matter which is designed, adapted, or intended for preventing conception"
+   }
+  ]
+ },
+ {
+  "case_name": "Matal v. Tam",
+  "case_citation": "582 U.S. 218",
+  "decision_date": "2017-06-19",
+  "impact_type": "struck_down_in_part",
+  "explanation": "The government cannot refuse to register a trademark because it may insult a person or a group.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "15 U.S.C. § 1052",
+    "words": "may disparage"
+   }
+  ]
+ },
+ {
+  "case_name": "Iancu v. Brunetti",
+  "case_citation": "588 U.S. 388",
+  "decision_date": "2019-06-24",
+  "impact_type": "struck_down_in_part",
+  "explanation": "The government cannot refuse to register a trademark because it is \"immoral\" or \"scandalous.\" It can still refuse one that is deceptive.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "15 U.S.C. § 1052",
+    "words": "immoral, deceptive, or scandalous matter"
+   }
+  ]
+ },
+ {
+  "case_name": "Sessions v. Dimaya",
+  "case_citation": "584 U.S. 148",
+  "decision_date": "2018-04-17",
+  "impact_type": "struck_down_in_part",
+  "explanation": "Part (b) of this law is too vague to use when deciding whether a person can be deported for a crime. Part (a) still stands.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "18 U.S.C. § 16",
+    "words": "substantial risk that physical force"
+   }
+  ]
+ },
+ {
+  "case_name": "Johnson v. United States",
+  "case_citation": "576 U.S. 591",
+  "decision_date": "2015-06-26",
+  "impact_type": "struck_down_in_part",
+  "explanation": "A judge cannot give a longer sentence because a past crime had \"a serious potential risk of physical injury.\" Those words, in subsection (e)(2)(B), are too vague. The rest of the definition still stands.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "18 U.S.C. § 924",
+    "words": "serious potential risk of physical injury to another"
+   }
+  ]
+ },
+ {
+  "case_name": "United States v. Davis",
+  "case_citation": "588 U.S. 445",
+  "decision_date": "2019-06-24",
+  "impact_type": "struck_down_in_part",
+  "explanation": "Part of the meaning of \"crime of violence\" is too vague to use: the words about a \"substantial risk\" of force in subsection (c)(3)(B). The part about crimes that use or threaten force still stands.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "18 U.S.C. § 924",
+    "words": "by its nature, involves a substantial risk that physical force"
+   }
+  ]
+ },
+ {
+  "case_name": "United States v. Booker",
+  "case_citation": "543 U.S. 220",
+  "decision_date": "2005-01-12",
+  "impact_type": "struck_down_in_part",
+  "explanation": "Federal judges do not have to follow the sentencing guidelines. They must look at the guidelines, but they can choose a different sentence. The Court removed subsection (b)(1), which made them binding.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "18 U.S.C. § 3553",
+    "words": "shall impose a sentence of the kind, and within the range"
+   }
+  ]
+ },
+ {
+  "case_name": "United States v. Booker",
+  "case_citation": "543 U.S. 220",
+  "decision_date": "2005-01-12",
+  "impact_type": "struck_down_in_part",
+  "explanation": "Federal judges do not have to follow the sentencing guidelines. They must look at the guidelines, but they can choose a different sentence. The Court removed subsection (e) of this law, on how appeals courts review a sentence, because it depended on the guidelines being binding.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "18 U.S.C. § 3742",
+    "words": "Upon review of the record, the court of appeals shall determine whether the sentence"
+   }
+  ]
+ },
+ {
+  "case_name": "United States v. Morrison",
+  "case_citation": "529 U.S. 598",
+  "decision_date": "2000-05-15",
+  "impact_type": "struck_down_in_part",
+  "explanation": "Victims of violence based on gender cannot use this law to sue the attacker in federal court. The Court said Congress did not have the power to create that right (subsection (c)). State laws may still let a victim sue.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "34 U.S.C. § 12361",
+    "words": "shall be liable to the party injured"
+   }
+  ]
+ },
+ {
+  "case_name": "Boumediene v. Bush",
+  "case_citation": "553 U.S. 723",
+  "decision_date": "2008-06-12",
+  "impact_type": "struck_down_in_part",
+  "explanation": "People held at Guantanamo Bay have the right to ask a federal court to decide if they are being held legally. The words in subsection (e)(1) that took this away do not stop them.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "28 U.S.C. § 2241",
+    "words": "determined by the United States to have been properly detained as an enemy combatant"
+   }
+  ]
+ },
+ {
+  "case_name": "Murphy v. National Collegiate Athletic Ass'n",
+  "case_citation": "584 U.S. 453",
+  "decision_date": "2018-05-14",
+  "impact_type": "struck_down_whole",
+  "explanation": "The federal government cannot stop states from allowing sports betting. Each state now decides for itself whether sports betting is legal.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "28 U.S.C. § 3702",
+    "words": "operate, advertise, promote"
+   },
+   {
+    "citation": "28 U.S.C. § 3701",
+    "words": null
+   },
+   {
+    "citation": "28 U.S.C. § 3703",
+    "words": null
+   },
+   {
+    "citation": "28 U.S.C. § 3704",
+    "words": null
+   }
+  ]
+ },
+ {
+  "case_name": "Allen v. Cooper",
+  "case_citation": "589 U.S. 248",
+  "decision_date": "2020-03-23",
+  "impact_type": "struck_down_in_part",
+  "explanation": "A person cannot use this law to sue a state for money in federal court for copying their work without permission, unless the state agrees to be sued.",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "17 U.S.C. § 511",
+    "words": "shall not be immune"
+   }
+  ]
+ },
+ {
+  "case_name": "Agency for International Development v. Alliance for Open Society International, Inc.",
+  "case_citation": "570 U.S. 205",
+  "decision_date": "2013-06-20",
+  "impact_type": "struck_down_in_part",
+  "explanation": "The government cannot make a U.S. group adopt a policy against prostitution to get this money (subsection (f)).",
+  "court": "Supreme Court of the United States",
+  "laws": [
+   {
+    "citation": "22 U.S.C. § 7631",
+    "words": "policy explicitly opposing prostitution"
+   }
+  ]
+ }
+]

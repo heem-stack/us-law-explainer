@@ -42,6 +42,12 @@
     {% if impact.verification_status == "ai_candidate" %}<p>Read the opinion above, then confirm or reject.</p>{% endif %}
 
     <form method="post" action="/review/legal-status/{{ impact.id }}">
+      {% if impact.verification_status == "ai_candidate" %}
+      <div class="field">
+        <label for="explanation">What it means, for readers (shown on the site)</label>
+        <textarea id="explanation" name="explanation" style="min-height:4rem">{{ explanation }}</textarea>
+      </div>
+      {% elif explanation %}<p><strong>Shown to readers:</strong> {{ explanation }}</p>{% endif %}
       <div class="field">
         <label for="notes">Notes</label>
         <textarea id="notes" name="notes" style="min-height:4rem">{{ notes }}</textarea>

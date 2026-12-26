@@ -70,6 +70,7 @@ test("a struck-down law says so in the list, the badge and the rulings", async (
   await page.getByRole("link", { name: /Illustrative Court Ruling.*data\) \(2003\)/ }).click();
   await expect(heading(page, "Court Rulings")).toBeInViewport();
   await expect(page.getByText("September 1, 2003")).toBeVisible();
+  await expect(page.getByText("The state cannot enforce this law.")).toBeVisible();
 });
 
 test("an earlier version can be read, and its ruling is explained", async ({ page }) => {

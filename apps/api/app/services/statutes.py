@@ -131,6 +131,7 @@ def get_verified_judicial_treatment(
                 "court": impact.court,
                 "decision_date": impact.decision_date,
                 "impact_type": impact.impact_type,
+                "explanation": impact.explanation,
                 "courtlistener_id": impact.courtlistener_id,
                 "reviewed_at": impact.reviewed_at,
                 "applies_to_current_version": impact.statute_version_id in current_version_ids,

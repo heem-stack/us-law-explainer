@@ -9,7 +9,7 @@ NEW = "/review/legal-status/new"
 CASE = {
     "citation": "18 usc 1382", "case_name": "United States v. Albertini", "case_citation": "472 U.S. 675",
     "court": "Supreme Court of the United States", "decision_date": "1985-06-28", "impact_type": "upheld",
-    "notes": "Upheld a conviction under this law.",
+    "explanation": "The law still stands.", "notes": "Upheld a conviction under this law.",
 }
 
 
@@ -40,13 +40,13 @@ def test_added_case_still_needs_courtlistener(client, db_session, add_law, monke
     url = f"/review/legal-status/{row.id}"
     for status in ("not_found", "ambiguous", "error"):
         monkeypatch.setattr("app.routers.legal_status.lookup_citation", lookup(status))
-        response = client.post(url, data={"decision": "verify", "notes": "Keep these notes"})
+        response = client.post(url, data={"decision": "verify", "explanation": "What it means.", "notes": "Keep these notes"})
         assert response.status_code == 422
         assert "<form" in response.text and "Keep these notes" in response.text
         db_session.refresh(row)
         assert row.verification_status == "ai_candidate"
     monkeypatch.setattr("app.routers.legal_status.lookup_citation", lookup("found"))
-    client.post(url, data={"decision": "verify"})
+    client.post(url, data={"decision": "verify", "explanation": "What it means."})
     db_session.refresh(row)
     assert row.verification_status == "human_verified" and row.reviewed_by == "editor1"
 
@@ -100,14 +100,26 @@ def test_decided_cases_need_reopening(client, db_session, add_law, monkeypatch):
     client.post(url, data={"decision": "reject"})
     assert str(row.id) not in client.get("/review/legal-status").text
     assert str(row.id) in client.get("/review/legal-status?show=rejected").text
-    assert client.post(url, data={"decision": "verify"}).status_code == 409
+    assert client.post(url, data={"decision": "verify", "explanation": "What it means."}).status_code == 409
     db_session.refresh(row)
     assert row.verification_status == "rejected"
 
     client.post(url, data={"decision": "reopen"})
     db_session.refresh(row)
     assert (row.verification_status, row.reviewed_by, row.reviewed_at) == ("ai_candidate", None, None)
-    client.post(url, data={"decision": "verify"})
+    client.post(url, data={"decision": "verify", "explanation": "What it means."})
     client.post(url, data={"decision": "reject"})  # withdrawing a published case
     db_session.refresh(row)
     assert row.verification_status == "rejected"
+
+
+def test_a_ruling_is_not_published_without_words_for_readers(client, db_session, add_law, monkeypatch):
+    monkeypatch.setattr("app.routers.legal_status.lookup_citation", lookup("found"))
+    add_law()
+    url = client.post(NEW, data=CASE).url.path
+    assert client.post(url, data={"decision": "verify", "explanation": " "}).status_code == 422
+    row = db_session.query(CaseStatuteImpact).one()
+    assert row.verification_status == "ai_candidate"
+    client.post(url, data={"decision": "verify", "explanation": "Only part (b) was struck down."})
+    db_session.refresh(row)
+    assert (row.verification_status, row.explanation) == ("human_verified", "Only part (b) was struck down.")

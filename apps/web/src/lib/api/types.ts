@@ -30,6 +30,8 @@ export interface CourtRuling {
   court: string;
   decisionDate: string;
   type: RulingType;
+  /** Which part of the law it covers and what it means, in plain words. */
+  explanation: string | null;
   /** False when the court was looking at an earlier text of this law. */
   aboutCurrentText: boolean;
 }

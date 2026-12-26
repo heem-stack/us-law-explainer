@@ -113,7 +113,7 @@ def test_case_statute_impact_cannot_be_verified_without_citation_confirmation(
     # No COURTLISTENER_API_TOKEN configured in test settings -> must refuse to verify.
     resp = client.post(
         f"/review/legal-status/{impact_id}",
-        data={"decision": "verify", "notes": ""},
+        data={"decision": "verify", "explanation": "What it means.", "notes": ""},
         auth=("editor1", ACCOUNTS["editor1"]),
     )
     assert resp.status_code == 422
@@ -136,7 +136,7 @@ def test_case_statute_impact_cannot_be_verified_without_citation_confirmation(
 
     resp = client.post(
         f"/review/legal-status/{impact_id}",
-        data={"decision": "verify", "notes": ""},
+        data={"decision": "verify", "explanation": "What it means.", "notes": ""},
         auth=("editor1", ACCOUNTS["editor1"]),
     )
     assert resp.status_code == 422
@@ -156,7 +156,7 @@ def test_case_statute_impact_cannot_be_verified_without_citation_confirmation(
 
     resp = client.post(
         f"/review/legal-status/{impact_id}",
-        data={"decision": "verify", "notes": "Confirmed holding matches."},
+        data={"decision": "verify", "explanation": "What it means.", "notes": "Confirmed holding matches."},
         auth=("editor1", ACCOUNTS["editor1"]),
     )
     assert resp.status_code in (200, 303)
@@ -315,7 +315,7 @@ def test_ambiguous_citation_match_also_blocks_verification(db_session, client, m
 
     resp = client.post(
         f"/review/legal-status/{impact_id}",
-        data={"decision": "verify", "notes": ""},
+        data={"decision": "verify", "explanation": "What it means.", "notes": ""},
         auth=("editor1", ACCOUNTS["editor1"]),
     )
     assert resp.status_code == 422

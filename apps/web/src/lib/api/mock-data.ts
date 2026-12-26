@@ -58,12 +58,12 @@ export const SAMPLE_LAWS: SampleLaw[] = [
       {
         id: "ussc-2023-demographic-sentencing",
         findingText:
-          "In comparable federal cases, Black male defendants received prison sentences 13.4% longer, on average, than white male defendants. The Commission's own analysis notes its statistical model can show that this difference exists, but cannot establish why it exists.",
+          "Black men received federal sentences 13.4% longer than white men, after the study took into account details such as the crime and criminal history. Counting only people who were sent to prison, the prison terms were 4.7% longer. The study does not say what caused the difference.",
         sourceName: "U.S. Sentencing Commission",
         sourceUrl: "https://www.ussc.gov/research/research-reports/2023-demographic-differences-federal-sentencing",
         sourceYear: 2023,
         populationStudied:
-          "Federal criminal defendants sentenced in U.S. district courts, comparable-offense multivariate analysis.",
+          "People sentenced in federal court from fiscal year 2017 to 2021",
       },
     ],
   },

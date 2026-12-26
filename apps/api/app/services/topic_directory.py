@@ -73,6 +73,7 @@ GROUPS: dict[str, list[tuple[str, str]]] = {
     ],
     "Marriage and divorce": [
         ("Getting married", "getting married"),
+        ("Same-sex marriage", "same-sex marriage"),
         ("Prenuptial agreements", "prenuptial agreement"),
         ("Divorce", "divorce"),
         ("How long you must live in a state to divorce", "divorce residency requirement"),
@@ -203,9 +204,21 @@ GROUPS: dict[str, list[tuple[str, str]]] = {
         ("Trustees who won't show the records", "trustees who won't give an account"),
         ("Power of attorney", "power of attorney"),
     ],
-    "Health and animals": [
+    "Voting": [
+        ("Who can vote", "who can vote"),
+        ("Voter ID", "voter id"),
+        ("Voting by mail", "voting by mail"),
+        ("Voting after a felony", "voting after a felony"),
+        ("Unfair treatment in voting", ""),
+    ],
+    "Health and identity": [
+        ("Abortion", "abortion"),
+        ("Gender transition care for minors", "gender transition care for minors"),
+        ("Changing the sex on a birth certificate", "changing the sex on a birth certificate"),
         ("Emergency room care", ""),
         ("Privacy of medical records", ""),
+    ],
+    "Animals": [
         ("Service and support animals", "emotional support and service animals"),
         ("Dog bites", "dog bite"),
         ("Animal cruelty", "animal cruelty"),
@@ -225,6 +238,10 @@ FOLDED = {"city small claims": "small claims court"}
 
 # By the name readers see.
 FEDERAL_LAWS: dict[str, list[str]] = {
+    "Same-sex marriage": ["28 U.S.C. § 1738C", "1 U.S.C. § 7", "U.S. Const. amend. XIV"],
+    "Who can vote": ["52 U.S.C. § 20507", "52 U.S.C. § 21083"],
+    "Voting by mail": ["52 U.S.C. § 20302"],
+    "Unfair treatment in voting": ["52 U.S.C. § 10301"],
     "Unfair treatment in housing": ["42 U.S.C. § 3604"],
     "Pay taken to cover a debt": ["15 U.S.C. § 1673"],
     "Family and medical leave": ["29 U.S.C. § 2612"],
@@ -250,6 +267,22 @@ FEDERAL_LAWS: dict[str, list[str]] = {
     "Deportation": ["8 U.S.C. § 1227"],
     "Military members and leases": ["50 U.S.C. § 3955"],
     "Loans to military members": ["10 U.S.C. § 987"],
+}
+
+# Said above the laws, where the code alone would mislead. Checked 2026-12-26.
+NOTES: dict[str, str] = {
+    "Abortion": (
+        "Courts have stopped some abortion laws that states still print in their codes. We left out the ones we know "
+        "were stopped, but this can change fast. Check what applies in your state today before you act."
+    ),
+    "Same-sex marriage": (
+        "In 2015 the U.S. Supreme Court ruled in Obergefell v. Hodges that every state must let same-sex couples "
+        "marry. Some states still print older bans in their codes. They cannot enforce them."
+    ),
+    "Gender transition care for minors": (
+        "Courts have stopped some of these laws and allowed others, and cases are still open. We left out the ones we "
+        "know were stopped. Check what applies in your state today before you act."
+    ),
 }
 
 

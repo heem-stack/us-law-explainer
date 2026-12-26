@@ -128,8 +128,17 @@ The older `statute_version.embedding` column is empty and unused.
   Rulings recorded against an earlier version are kept and marked
   `applies_to_current_version: false`.
 - `GET /statute/:id/history`: all versions, newest first.
+- `GET /topics`: every topic with a page, in groups; `GET /topics/:slug`: the
+  main law on it in each place, federal first. Names, groups, federal laws and
+  the notes above some topics are in `app/services/topic_directory.py`; the
+  state laws are those search puts first (`main_laws.json`).
 - `GET /coverage`: what is held of each place's constitution, laws and
   regulations, and what is missing.
+
+`stated_start` and `stated_end` are the days a law's own words give for the
+whole section ("This section shall become operative on January 1, 2027"), read
+each time it is shown (`app/services/in_force.py`). `same_citation` on
+`/statute/:id` lists other sections printed under the same number.
 
 A version's `effective_date` is the day the law took effect only when
 `effective_date_basis` is `source`. When it is `as_of_copy` it is the day the

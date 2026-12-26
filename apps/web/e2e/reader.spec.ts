@@ -23,7 +23,7 @@ test("results have a second page", async ({ page }) => {
   await page.goto("/search?topic=school");
   const first = await page.getByRole("main").getByRole("heading", { level: 2 }).first().innerText();
   await page.getByRole("link", { name: "Next page" }).click();
-  await expect(page.getByText("Page 2")).toBeVisible();
+  await expect(page.getByText("Page 2", { exact: true })).toBeVisible();
   await expect(page.getByRole("main").getByRole("heading", { level: 2 }).first()).not.toHaveText(first);
   await page.getByRole("link", { name: "Previous page" }).click();
   await expect(page.getByRole("main").getByRole("heading", { level: 2 }).first()).toHaveText(first);

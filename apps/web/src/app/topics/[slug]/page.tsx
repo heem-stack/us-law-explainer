@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 const FEDERAL = "United States";
 
 export default async function TopicPage({ params }: Props) {
-  const { title, group, places } = await getTopic((await params).slug);
+  const { title, group, note, places } = await getTopic((await params).slug);
   const listed = new Set(places.map((p) => p.place));
   // A topic with only federal law, like bankruptcy, is not missing 50 states.
   const missing = [...listed].some((place) => place !== FEDERAL) ? STATES.filter((s) => !listed.has(s.name)) : [];
@@ -49,6 +49,8 @@ export default async function TopicPage({ params }: Props) {
         </Link>
         .
       </p>
+
+      {note && <p className="mt-6 max-w-[70ch] bg-surface-2 p-4 text-[18px] leading-[28px] text-ink-900">{note}</p>}
 
       {places.length > 0 && (
         <ul className="mt-8 divide-y divide-border-subtle border-y border-border-subtle">

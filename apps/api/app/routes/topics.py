@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.schemas import CodeNodeLinkOut
-from app.services.topic_directory import GROUPS, TOPICS, laws_on, slug
+from app.services.topic_directory import GROUPS, NOTES, TOPICS, laws_on, slug
 
 router = APIRouter(tags=["topics"])
 
@@ -26,6 +26,7 @@ class PlaceLawsOut(BaseModel):
 
 class TopicDetailOut(TopicOut):
     group: str
+    note: str | None
     places: list[PlaceLawsOut]
 
 
@@ -44,4 +45,4 @@ def topic(topic: str, db: Session = Depends(get_db)) -> TopicDetailOut:
     if topic not in TOPICS:
         raise HTTPException(status_code=404, detail="Unknown topic")
     group, title, _ = TOPICS[topic]
-    return TopicDetailOut(slug=topic, title=title, group=group, places=laws_on(db, topic))
+    return TopicDetailOut(slug=topic, title=title, group=group, note=NOTES.get(title), places=laws_on(db, topic))

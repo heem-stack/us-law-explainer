@@ -60,6 +60,8 @@ export interface TopicGroup {
 
 export interface TopicLaws extends TopicLink {
   group: string;
+  /** What the reader must know that the laws' own words don't say. */
+  note: string | null;
   /** Federal first, then the states we hold a law for. */
   places: { place: string; laws: LawLink[] }[];
 }

@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 
 from app.services.main_laws import STATE_LAWS
-from app.services.topic_directory import FEDERAL_LAWS, FOLDED, GROUPS, TOPICS, citations_of
+from app.services.topic_directory import FEDERAL_LAWS, FOLDED, GROUPS, NOTES, TOPICS, citations_of
 from tests.factories import make_code_node, make_jurisdiction, make_statute_version
 
 
@@ -11,7 +11,7 @@ def test_every_topic_search_knows_has_one_page_and_every_page_has_laws():
     assert len(names) == len(set(names))
     assert set(names) | FOLDED.keys() == STATE_LAWS.keys()
     assert len(TOPICS) == len(listed), "two titles make the same address"
-    assert FEDERAL_LAWS.keys() <= {title for title, _ in listed}
+    assert FEDERAL_LAWS.keys() | NOTES.keys() <= {title for title, _ in listed}
     assert all(citations_of(topic) for topic in TOPICS)
 
 

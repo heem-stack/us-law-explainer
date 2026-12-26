@@ -977,11 +977,52 @@ IDEAS: dict[str, list[str]] = {
         "vaccin*|immuniz* school|student*|child*|kid|kids|daycare|college|parent*|exemption*",
         "school_vaccines",
     ],
+    "abortion": [
+        "abortion*|abort",
+        "terminate|terminating|end|ending|termination_of a_pregnancy|my_pregnancy|her_pregnancy|the_pregnancy|pregnancy_at|pregnancy_after",
+        "roe_v_wade|dobbs",
+        "mifepristone|misoprostol",
+    ],
+    "same-sex marriage": [
+        "same_sex|gay|lesbian*|homosexual* marriage|marri*|marry|wedding|spouse*|couple*",
+        "marriage_equality",
+        "two men|women marry|marriage|married",
+    ],
+    "gender transition care for minors": [
+        "gender_transition*|gender_affirming*|puberty_blocker*|gender_reassign*|cross_sex_hormone*",
+        "trans care|healthcare|hormone*|surgery|treatment*|minor*|teen*|youth|@KID|rights",
+        "transgender",
+    ],
+    "changing the sex on a birth certificate": [
+        "chang*|correct*|amend*|update* gender|sex|gender_marker birth_certificate*|id|license",
+        "chang* gender_marker|legal_sex|legal_gender|sex_marker",
+        "trans|transgender birth_certificate*|id|passport|marker|name|rights",
+    ],
+    "who can vote": [
+        "who|eligib*|qualif*|old|age|regist*|right vote|voting|voter*",
+        "can|may|do i_vote|you_vote|he_vote|she_vote|they_vote|someone_vote|citizens_vote|noncitizens_vote",
+        "voter_registration",
+    ],
+    "voter id": [
+        "id|identification|photo_id|license|licence vote|voting|voter*|polls|polling|ballot",
+    ],
+    "voting by mail": [
+        "mail|mailed|absentee|early|drop_box* vote|voting|ballot*|voter*",
+        "absentee",
+    ],
+    "voting after a felony": [
+        "felon|felons|felony|felonies|convict*|prison|jail|parole|probation|ex_con vote|voting|voter*|ballot",
+    ],
 }
 
 # Federal laws, told the same way. `EVERYWHERE` are matters only federal law
 # decides, so they answer a question that names a state too.
 FEDERAL: list[tuple[list[str], list[str]]] = [
+    (["same_sex|gay|lesbian*|homosexual* marriage|marri*|marry", "marriage_equality"], ["28 U.S.C. § 1738C", "1 U.S.C. § 7", "U.S. Const. amend. XIV"]),
+    (["trans|transgender rights|job|work|fired|@EMP|discriminat*|law|laws"], ["42 U.S.C. § 2000e-2"]),
+    (["voting|vote discriminat*|race|language|rights", "voting_rights_act"], ["52 U.S.C. § 10301"]),
+    (["regist* vote|voter*", "voter_registration"], ["52 U.S.C. § 20507", "52 U.S.C. § 21083"]),
+    (["overseas|military|abroad|deployed vote|voting|ballot*"], ["52 U.S.C. § 20302"]),
     (["military|deployed|deployment|navy|army|marine*|pcs|servicemember* lease"], ["50 U.S.C. § 3955"]),
     (["take|taken|taking|garnish* paycheck*|wages|pay|check"], ["15 U.S.C. § 1673"]),
     (["record* call|calls|conversation*"], ["18 U.S.C. § 2511"]),

@@ -111,16 +111,33 @@ under "Words to know" come from the lists in `app/services/legal_words.py`, whic
 editor can add to. A part that does not pass the checks is shown "In the law's own
 words", so a doubtful rewrite is never presented as if it were right.
 
-Accuracy so far, on laws that were not used to build the method: a test of 100 was
-under way when this was written, and its first 49 were each read against the law by one
-reader (Claude, not a lawyer). Of these, 46 (94%) got an accurate summary. One was
-wrong: it cut the words a warning sign must show, which the rules now check. For two the
-tool saved nothing and asked for a summary written by hand. Eight of the 47 summaries
-show at least one part in the law's own words. The middle reading grade was 9.7, against
-16.5 for the laws. With 49 laws the true rate could be several points higher or lower.
-The laws were up to about 3,400 characters long; longer ones are not tested. A draft took
-about 4 minutes on a 4-core computer. The test ran the model file inside Python, not
-through the server command above. So a person must still compare every draft with its law.
+Accuracy, on 100 laws that were not used to build the method, each read against the law
+by one reader (Claude, not a lawyer):
+
+| Result | Laws |
+|---|---|
+| Accurate, nothing to change | 71 |
+| Accurate, wording or layout could be better | 21 |
+| Wrong or misleading | 4 |
+| Nothing saved, write the summary by hand | 4 |
+
+So 92 of 100 laws got an accurate summary, or 92 of the 96 that were written (96%). The
+goal was 97 of 100, and this misses it. With 100 laws the true rate could be anywhere from
+about 85% to 96%. The four wrong ones:
+
+- the words a warning sign must show were cut (the rules now check this; the model was not
+  run again after that change);
+- a ban on part of a repair lien was given as a ban on all of it;
+- "except as otherwise provided" was dropped, so a time limit read as fixed;
+- the right to answer as if a sealed arrest never happened was given only as a right to
+  answer questions about it.
+
+The rules do not catch the last three kinds, so a person must compare every draft with its
+law. Thirteen of the 96 summaries show at least one part in the law's own words. The middle
+reading grade was 11.3, against 18.1 for the laws. The longest law was about 3,400
+characters; longer ones are not tested. A draft took 3 to 4 minutes on average, and up to 14,
+on a 4-core computer. The test ran the model file inside Python, not through the server
+command above.
 
 The review page also compares the numbers in a summary with those in the law
 (`app/services/summary_check.py`) and lists any that do not match.

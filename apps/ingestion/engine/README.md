@@ -25,11 +25,11 @@ monthly for federal law. See `docs/infra-deployment.md`.
 | U.S. Code, court rules, reorganization plans | uscode.house.gov, all titles | yes |
 | Code of Federal Regulations | ecfr.gov, all titles | yes (the printed CFR is the legal edition) |
 | Constitutions of 39 states | each state's own site, listed in `state_constitutions.py` | yes (Connecticut: its revisors' working text) |
-| Regulations of 23 states: Alaska, Delaware, Florida, Idaho, Indiana, Iowa, Kansas, Kentucky, Louisiana, Michigan, Minnesota, Missouri, Montana, Nebraska, Nevada, North Dakota, Rhode Island, South Carolina, South Dakota, Utah, Virginia, Washington and West Virginia | each state's own site, listed in `state_regulations.py` | yes, unless its `Book` says otherwise (South Carolina calls its online copy unofficial) |
+| Regulations of 24 states: Alaska, Arkansas, Delaware, Florida, Idaho, Indiana, Iowa, Kansas, Kentucky, Louisiana, Michigan, Minnesota, Missouri, Montana, Nebraska, Nevada, North Dakota, Rhode Island, South Carolina, South Dakota, Utah, Virginia, Washington and West Virginia | each state's own site, listed in `state_regulations.py` | yes, unless its `Book` says otherwise (South Carolina calls its online copy unofficial) |
 | Codes of 50 states and DC | MayaClerk Open Law, 2026-Q4, CC BY 4.0 | no; credit is required and shown |
 | Sections of those codes that MayaClerk holds back, for Hawaii, Idaho, Kansas, Kentucky, Nebraska, Nevada, North Dakota, Rhode Island and South Dakota | each state's own site, listed in `state_supplements.py` | yes |
 
-**Not covered:** 11 state constitutions, the regulations of 27 states and DC, the five territories,
+**Not covered:** 11 state constitutions, the regulations of 26 states and DC, the five territories,
 local law, court opinions, session laws not yet codified, and the state sections
 the publisher holds back and we have not read from the state. `src/law_engine/catalog.json` lists the gaps for each
 place, and `GET /coverage` serves them.

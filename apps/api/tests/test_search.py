@@ -214,3 +214,12 @@ def test_a_passage_from_the_middle_says_so(db_session):
     _law(db_session, j, "Long. Code § 1", "Fences", "Opening words. " + "Filler sentence here. " * 80 + "A zebra needs a fence.")
     assert hybrid_search(db_session, "zebra fence")[0]["snippet"].startswith("...")
     assert hybrid_search(db_session, "Long. Code § 1")[0]["snippet"].startswith("Opening words.")
+
+
+def test_a_citation_that_ends_in_a_note_is_still_found(db_session):
+    j = make_jurisdiction(db_session, name="Oklahoma")
+    _law(db_session, j, "Okla. Stat. tit. 47, § 11-901 (Rule 2)", "Reckless driving", "No one may drive recklessly.")
+    _law(db_session, j, "Okla. Stat. tit. 47, § 11-955", "Towing", "See section 11-902.")
+
+    assert _citations(db_session, "Okla. Stat. tit. 47, § 11-901") == ["Okla. Stat. tit. 47, § 11-901 (Rule 2)"]
+    assert _citations(db_session, "Okla. Stat. tit. 47, § 11-902") == []

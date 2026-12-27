@@ -62,6 +62,47 @@ _PATTERNS = [
 ]
 
 
+
+def _rules(*names: str) -> str:
+    return "(?:" + "|".join(_letters(n) if n.isupper() else rf"(?<![\w.]){n}" for n in names) + ")"
+
+
+_CODE = r"\s?admin(?:istrative)?\.?\s(?:code|rules?|r|regs?|regulations?)\b\.?(?:\s(?:r|rule)\b\.?)?"
+_SIGN = r"\s*,?\s*(?:§+|sections?|sec\.?|rules?|part|\s)*\s*"
+# Agency rules. Two states can share a short name: "NAC 449.364" is Nevada's and
+# "1 NAC 2-001" Nebraska's, so where the number stands tells them apart.
+_RULES = [
+    (re.compile(pattern, re.I), state, form)
+    for pattern, state, form in (
+        (_rules("WAC", r"wash(?:ington|\.)?" + _CODE) + _NUMBER, "Washington", "wash. admin. code § {}"),
+        (r"\b(\d+)\s*n\.?\s?a\.?\s?c\.?\s*(\d+-\d+\w*)", "Nebraska", "{} nac {}"),
+        (_rules("NAC", r"nev(?:ada|\.)?" + _CODE) + _NUMBER, "Nevada", "nev. admin. code § {}"),
+        (_rules("NDAC", r"(?:n\.\s?d\.|north dakota)" + _CODE) + _NUMBER, "North Dakota", "n.d. admin. code § {}"),
+        (_rules("ARSD", r"(?:s\.\s?d\.|south dakota)" + _CODE) + _SIGN + r"(\d+(?::\d[\w.]*)+)", "South Dakota", "s.d. admin. r. {}"),
+        (_rules("IAC", r"iowa" + _CODE) + _SIGN + r"(\d+-\d+(?:\.\d+)?)\b(?!-)", "Iowa", "iowa admin. code r. {}"),
+        (r"\b(\d+)\s*i\.?\s?a\.?\s?c\.?" + _SIGN + r"(\d+\.\d+)", "Iowa", "iowa admin. code r. {}-{}"),
+        (r"\b(\d+)\s*i\.?\s?a\.?\s?c\.?\s*(\d[\d.]*(?:-\d[\d.]*\b)+)", "Indiana", "{} iac {}"),
+        (_rules("LAC", r"(?:la\.|louisiana)" + _CODE + r"(?:\s?tit\.)?") + r"\s*(\d+:[IVXLC]+(?:\.\d+)?)\b", "Louisiana", "la. admin. code tit. {}"),
+        (r"\b(\d+)\s*a\.?\s?a\.?\s?c\.?" + _SIGN + r"(\d+(?:\.\d+)?)", "Alaska", "alaska admin. code tit. {} aac {}"),
+        (r"\b(\d+)\s*k\.?\s?a\.?\s?r\.?\s*(\d+:\d+\w*)", "Kentucky", "{} kar {}"),
+        (_rules("KAR", r"kan(?:sas|\.)?" + _CODE) + _NUMBER, "Kansas", "kan. admin. regs. § {}"),
+        (_rules("FAC", r"fla\.?" + _CODE, r"florida" + _CODE) + _NUMBER, "Florida", "fla. admin. code r. {}"),
+        (r"(?<![\w.-])(\d+\w*-\d[\w.]*\d)\s*,?\s*f\.?\s?a\.?\s?c\b", "Florida", "fla. admin. code r. {}"),
+        (_rules("IDAPA", r"idaho" + _CODE) + _SIGN + r"(\d\d\.\d\d\.\d\d(?:\.\d{3})?)\b", "Idaho", "idaho admin. code r. {}"),
+        (_rules("ARM", r"mont(?:ana|\.)?" + _CODE) + _SIGN + r"(\d+\.\d+\.\d+\w*)", "Montana", "mont. admin. r. {}"),
+        (_rules("UAC", r"utah" + _CODE) + _SIGN + r"(r\d+\w*(?:-\d+\w*)+)", "Utah", "utah admin. code r. {}"),
+        (_rules(r"mich(?:igan|\.)?" + _CODE) + _SIGN + r"(?:r\s*)?(\d+\.\d+\w*)", "Michigan", "mich. admin. code r {}"),
+        (_rules(r"minn(?:esota|\.)\s?r(?:ules?|\.)") + _SIGN + r"(\d{4}\.\d{4})", "Minnesota", "minn. r. {}"),
+        (r"\b(\d+)\s*c\.?\s?s\.?\s?r\.?\s*(\d+-\d+\.\d+\w*)", "Missouri", "{} csr {}"),
+        (r"\b(\d+)\s*c\.?\s?s\.?\s?r\.?\s*(\d+\w?-\d+)\b(?![.-])", "West Virginia", "w. va. code r. § {}-{}"),
+        (_rules(r"w\.?\s?va?\.?\s?(?:code r\.|c\.?\s?s\.?\s?r\b\.?)") + _NUMBER, "West Virginia", "w. va. code r. § {}"),
+        (r"\b(\d+)[\s-]*ricr[\s-]*(\d+-\d+-[\d.]*\d)", "Rhode Island", "{}-ricr-{}"),
+        (r"\b(\d{1,2})\s*v\.?\s?a\.?\s?c\.?\s*(\d+(?:-\d[\w.:]*)+)", "Virginia", "{}vac{}"),
+        (r"\b(\d+)\s*del?\.?\s*admin(?:istrative)?\.?\s*code\s*(\d+(?:-\d[\d.]*)?)", "Delaware", "{} del. admin. code {}"),
+        (_rules(r"(?:s\.\s?c\.|south carolina)\s?(?:code\s)?(?:ann\.\s)?regs?(?:ulations?)?\b\.?") + _NUMBER, "South Carolina", "s.c. code ann. regs. {}"),
+    )
+]
+
 # How we write each state's citations ourselves. Someone who copies one we do not
 # hold should hear that, not see laws that share its numbers.
 _OURS = {
@@ -89,7 +130,7 @@ def read_state_citation(raw: str) -> tuple[str, str] | None:
     for pattern, state in _WHOLE:
         if m := pattern.fullmatch(raw.strip()):
             return state, f"{m[1]} {'' if state in ('Illinois', 'Louisiana') else '§ '}{m[3]}".lower()
-    for pattern, state, form in _PATTERNS:
+    for pattern, state, form in (*_RULES, *_PATTERNS):
         if m := pattern.search(raw):
             return state, form.format(*(part.lower().rstrip(".-") for part in m.groups()))
     return None

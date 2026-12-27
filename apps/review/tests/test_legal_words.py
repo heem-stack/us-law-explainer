@@ -47,3 +47,15 @@ def test_a_term_used_in_another_sense_is_not_explained(text):
 
 def test_a_term_used_in_its_legal_sense_is_explained():
     assert [term for term, _ in words_to_know("The court enters a judgment against the estate.")] == ["judgment", "estate"]
+
+
+@pytest.mark.parametrize(
+    ("part", "phrase"),
+    [
+        ("The holder shall mail the lessee a document.", "person or business leasing"),
+        ("The lessee of the vehicle shall sign.", "person or business leasing"),
+        ("The lessee shall leave the premises clean.", "tenant"),
+    ],
+)
+def test_lessee_is_a_tenant_only_when_the_lease_is_of_property(part, phrase):
+    assert phrase in [wording for _, wording in everyday_wording(part)]

@@ -70,6 +70,7 @@ def _lines(text: str, heading: str) -> list[str]:
         text = _RUN_ON_ITEM.sub("\n", text)
         text = re.sub(r"(?m)^\s*(\d{1,2}|[a-z])\.(?=[A-Z])", r"\1. ", text)
     text = re.sub(r"(?<=[\w,;)\"])\n(?=[a-z\"“])", " ", text)  # lines broken in mid-sentence
+    text = re.sub(r"(\b[A-Z]\.S\.|§|\b(?:[Ss]ections?|under|and|or|to))\n(?=\d+[A-Z]?[-:.]\d)", r"\1 ", text)  # "W.S." / "23-2-306"
     text = re.sub(r"(?m)^(\(\w+\))\s*\n", r"\1 ", text)
     text = re.sub(r"\b(The|Any|As)\n", r"\1 ", text)
     lines = [line.strip() for line in text.split("\n") if line.strip()]

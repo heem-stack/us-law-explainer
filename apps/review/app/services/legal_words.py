@@ -29,8 +29,9 @@ EVERYDAY = [
     (r"holds? over without", "stays after the rental time ends without"),
     (r"premises", "property"),
     (r"dwelling unit|dwelling", "home"),
-    (r"lessee", "tenant (of a home, a building or land) / person leasing it (of a car or other goods)"),
-    (r"lessor", "landlord (of a home, a building or land) / owner leasing it out (of a car or other goods)"),
+    # everyday_wording swaps in "tenant" and "landlord" only where the lease is of property.
+    (r"lessee", "person or business leasing"),
+    (r"lessor", "owner leasing it out"),
     (r"notwithstanding|irrespective of", "even if ... says otherwise / regardless of"),
     (r"pursuant to", "under"),
     (r"in accordance with", "as required by / following / according to"),
@@ -224,8 +225,20 @@ _everyday = [(re.compile(rf"\b(?:{pattern})\b", re.I), phrase) for pattern, phra
 _defined = [(term, re.compile(rf"\b(?:{pattern})\b", re.I), meaning) for term, pattern, meaning in DEFINED]
 
 
+_LEASE_OF_PROPERTY = re.compile(
+    r"\b(?:premises|dwellings?|apartments?|buildings?|lands?|real (?:property|estate)|residential"
+    r"|tenants?|landlords?|housing|homes?)\b",
+    re.IGNORECASE,
+)
+_IF_PROPERTY = {
+    "person or business leasing": "tenant",
+    "owner leasing it out": "landlord",
+}
+
+
 def everyday_wording(part: str) -> list[tuple[str, str]]:
     """(words in the law, what to write instead)"""
+    of_property = bool(_LEASE_OF_PROPERTY.search(part))
     found: list[tuple[str, str]] = []
     taken: list[range] = []
     for pattern, phrase in _everyday:
@@ -233,6 +246,8 @@ def everyday_wording(part: str) -> list[tuple[str, str]]:
             if any(match.start() in span for span in taken):
                 continue
             taken.append(range(*match.span()))
+            if of_property:
+                phrase = _IF_PROPERTY.get(phrase, phrase)
             if phrase not in (p for _, p in found):
                 found.append((match[0].strip(), phrase))
     return found

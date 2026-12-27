@@ -3,7 +3,9 @@
 EVERYDAY: terms with a short everyday phrase that means the same. The model gets
 the ones in the part of the law it is rewriting.
 DEFINED: terms that stay in a summary because no short phrase is exact. The model
-is told to leave them alone, and code adds their meaning under the summary.
+is told to leave them alone, and code adds their meaning under the summary. The
+words around a term can rule it out: "in the judgment of the company" is not a
+court's judgment, and an "estate or interest" in land is not what a person leaves.
 
 To add a term, put the longer phrase above the shorter one it contains."""
 
@@ -27,8 +29,8 @@ EVERYDAY = [
     (r"holds? over without", "stays after the rental time ends without"),
     (r"premises", "property"),
     (r"dwelling unit|dwelling", "home"),
-    (r"lessee", "tenant"),
-    (r"lessor", "landlord"),
+    (r"lessee", "tenant (of a home, a building or land) / person leasing it (of a car or other goods)"),
+    (r"lessor", "landlord (of a home, a building or land) / owner leasing it out (of a car or other goods)"),
     (r"notwithstanding|irrespective of", "even if ... says otherwise / regardless of"),
     (r"pursuant to", "under"),
     (r"in accordance with", "as required by / following / according to"),
@@ -108,13 +110,13 @@ DEFINED = [
     ("jurisdiction", r"jurisdictions?", "the area or the kinds of cases a court or government has power over"),
     ("testamentary capacity", r"testamentary capacity", "being able to understand what making a will means"),
     ("plenary guardian", r"plenary guardian", "a guardian with full power over a person's affairs"),
-    ("judgment", r"judgments?|judgements?", "a court's final decision"),
+    ("judgment", r"(?<!in the )(?<!in its )(?<!in his )(?<!in her )(?<!in their )(?<!business )(?<!professional )(?:judgments?|judgements?)", "a court's final decision"),
     ("domicile", r"domicil\w+", "the place a person treats as their permanent home"),
     ("breach", r"breach(?:es|ed)?", "breaking an agreement or a duty"),
     ("codefendant", r"codefendants?", "another person accused or sued in the same case"),
     ("statutory", r"statut(?:e|es|ory)(?! of limit)", "written law passed by lawmakers"),
     ("due process", r"due process", "fair legal steps, such as notice and a hearing"),
-    ("administrative hearing", r"administrative (?:hearing|procedure|review)", "a hearing or review run by a government agency instead of a court"),
+    ("administrative hearing", r"administrative (?:hearing|procedure(?! act)|review)", "a hearing or review run by a government agency instead of a court"),
     ("subrogation", r"subrogat\w+", "taking over someone's right to collect money after paying them"),
     ("in kind", r"in[- ]kind", "in goods or services instead of money"),
     ("escrow", r"escrow", "money held by a third person until a condition is met"),
@@ -140,7 +142,7 @@ DEFINED = [
     ("bequest", r"bequests?|bequeath\w*|devise[sed]*", "property left to someone in a will"),
     ("descendants", r"descendants?", "children, grandchildren, great-grandchildren and so on"),
     ("executor or personal representative", r"executors?|personal representatives?", "the person in charge of settling the affairs of someone who died"),
-    ("estate", r"estate", "what a person owns and owes"),
+    ("estate", r"(?<!real )(?<!life )estate(?! or interest| in (?:land|property|real))", "what a person owns and owes"),
     ("probate", r"probate", "the court process for a will"),
     ("codicil", r"codicils?", "a change or addition to a will"),
     ("fiduciary", r"fiduciar(?:y|ies)", "a person who must act for someone else's benefit"),
@@ -179,7 +181,7 @@ DEFINED = [
     ("mitigate", r"mitigate|mitigation", "make a loss smaller"),
     ("indemnify", r"indemnif(?:y|ied|ies|ication)", "pay back, or protect from, a loss"),
     ("surety", r"suret(?:y|ies)", "someone who promises to pay if another person does not"),
-    ("bond", r"surety bond|bond", "a written promise to pay, often a set amount if a duty is not met"),
+    ("bond", r"(?:surety )?bond(?! (?:or|issues?|anticipation)\b)", "a written promise to pay, often a set amount if a duty is not met"),
     ("lien", r"liens?", "a legal claim on property until a debt is paid"),
     ("encumbrance", r"encumbrances?|encumbered", "a debt or claim attached to property"),
     ("mortgagee", r"mortgagees?", "the lender on a mortgage"),

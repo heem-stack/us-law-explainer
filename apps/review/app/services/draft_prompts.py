@@ -21,6 +21,8 @@ Be exact about what matters:
 - When a condition covers only one item of a list ("theft during the nighttime"), keep it on that item only, and leave it off the others.
 - Keep the names of crimes, such as arson and burglary. Do not describe them in other words.
 - If the part only presumes something, calls it usual, or gives an approximate time, do not make it a firm rule.
+- Words that say which people or things a rule covers stay inside the rule. "A passenger allowed on the bus may not be charged" is "A passenger who is allowed on the bus cannot be charged", never "A passenger is allowed on the bus."
+- Someone who "fails to do one thing and another" breaks the rule by missing either one. Write "does not do both of these", not "does not do any of these".
 
 A list may be written with lines starting with "- ". Do not write the part's own letter or number. Reply with only the plain-English version.
 
@@ -63,6 +65,8 @@ To keep the meaning:
 - Keep limiting words such as knowingly, on purpose, recklessly, important (material), reasonable, substantial, in good faith, in writing, in addition to, only, presumed, visible, actual.
 - Do not swap a word for a broader or narrower one ("rodents" is not "pests").
 - Copy words inside quotation marks exactly, for example what a sign or a notice must say.
+- Words that say which people or things a rule covers stay inside the rule. Never turn them into a statement of their own.
+- Someone who "fails to do one thing and another" breaks the rule by missing either one.
 - If the part names another law or section, name it the same way ("section 12-551"). Do not say what it says and do not say it is missing.
 
 Name the people ("the landlord", "the tenant", "a person") instead of "you". A list may be written with lines starting with "- ". Do not write the part's own letter or number. Reply with only the rewrite."""
@@ -79,9 +83,11 @@ Go through the law part piece by piece and find each piece in the rewrite. Check
 - words that narrow the rule (knowingly, willfully, intentionally, recklessly, materially, reasonable, only, in writing, in addition to, presumed)
 - which day each time limit is counted from, and which items of a list each condition covers
 - whether something the law only presumes, or calls usual, has become a firm rule
+- whether words that only say who or what the rule covers have become a statement of their own
+- if the law punishes failing "to do one thing and another", whether missing either one is still enough
 - anything stated in the rewrite that the law part does not say
 
-These are not problems: simpler words with the same meaning; a short correct explanation of a legal term; a different order; dropping the part's letter, number or title; dropping history notes; dropping words with no effect such as "as defined in"; saying who "he" or "such person" is when the rest of the law makes that clear.
+These are not problems: simpler words with the same meaning; "within 60 days", "up to 60 days" and "not more than 60 days", which mean the same; a short correct explanation of a legal term; a different order; dropping the part's letter, number or title; dropping history notes; dropping words with no effect such as "as defined in"; saying who "he" or "such person" is when the rest of the law makes that clear.
 
 Reply with one line for each real problem, starting with "PROBLEM: ", saying what the law says and what the rewrite says. If there is none, reply with only "SAME"."""
 

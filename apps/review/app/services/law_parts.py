@@ -64,6 +64,7 @@ def _pack(pieces: list[str], glue: str, may_cut=lambda last: True) -> list[str]:
 
 
 def _lines(text: str, heading: str) -> list[str]:
+    text = re.sub(r"\n\s*\[\d[\w.-]*, added \d{4}[^\]]*\]\s*$", "", text)  # Idaho's history note
     text = re.sub(r"''|``", '"', text.replace("\r", ""))  # how some publishers write quotation marks
     if re.match(r"\s*1\.[A-Z]", text):
         text = _RUN_ON_ITEM.sub("\n", text)
@@ -99,8 +100,8 @@ def split(text: str, heading: str = "") -> list[str]:
         title = before and len(before) == 1 and len(before[0]) < 70
         if before and not title and not _ENDS_A_SENTENCE.search(before[-1]):
             before += group
-        elif before and top == "1" and _level(group[0]) and not _level(before[0]) and re.search(r"(?::|—|\bfollowing \w+:?)$", before[0]):
-            before += group  # numbered items, each with its own full stop, under one opening line
+        elif before and top and not _level(before[0]) and re.search(r":$" if top != "1" else r"(?::|—|\bfollowing \w+:?)$", before[0]):
+            before += group  # items, each with its own full stop, under one opening line ("Nothing in this article shall:")
         else:
             whole.append(list(group))
 

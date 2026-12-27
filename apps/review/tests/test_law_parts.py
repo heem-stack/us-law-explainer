@@ -55,3 +55,12 @@ def test_label():
     assert label("(a)(1) A tenant") == "(a)(1)"
     assert label("2. A tenant") == "2."
     assert label("A tenant") == label("A person (b) may") == ""
+
+
+def test_items_with_their_own_full_stops_stay_under_their_opening_line():
+    law = "Nothing in this article shall:\n(a) Stop other agencies.\n(b) Limit the powers of the department."
+    assert split(law) == [law]
+
+
+def test_a_history_note_that_runs_over_two_lines_is_left_out():
+    assert split("A person is guilty.\n\n     [18-1405, added 1972, ch. 336; am. 1992, sec.\n3, p. 532.]") == ["A person is guilty."]

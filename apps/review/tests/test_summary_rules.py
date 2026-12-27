@@ -58,3 +58,20 @@ def test_a_changed_law_is_reported(law, rewrite, said):
 ])
 def test_a_faithful_rewrite_passes(law, rewrite):
     assert problems(law, rewrite) == []
+
+
+def test_a_list_needs_opening_words():
+    assert any("no opening words" in p for p in problems("(c) Limit any powers of the department.", "- limit any powers of the department."))
+    assert problems("The department may inspect or test.", "The department can do any of these:\n- inspect; or\n- test.") == []
+
+
+@pytest.mark.parametrize("law, wrong, right", [
+    ("The board shall vote upon the adoption of the plan.", "The board must vote to adopt the plan.", "The board must vote on whether to adopt the plan."),
+    ("The board may buy land for any of such purposes.", "The board can buy land for any purpose.", "The board can buy land for any of these purposes."),
+])
+def test_a_rule_is_not_made_wider(law, wrong, right):
+    assert problems(law, wrong) and problems(law, right) == []
+
+
+def test_item_numbers_inside_a_sentence_are_not_amounts():
+    assert problems("It is exempt if it is: 1.A boat of the state. 2.A lifeboat.", "It is exempt if it is:\n- a boat of the state; or\n- a lifeboat.") == []

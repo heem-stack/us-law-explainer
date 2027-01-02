@@ -75,13 +75,13 @@ _RULES = [
     (re.compile(pattern, re.I), state, form)
     for pattern, state, form in (
         (_rules("WAC", r"wash(?:ington|\.)?" + _CODE) + _NUMBER, "Washington", "wash. admin. code § {}"),
-        (r"\b(\d+)\s*n\.?\s?a\.?\s?c\.?\s*(\d+-\d+\w*)", "Nebraska", "{} nac {}"),
+        (r"\b(\d+)\s*n\.?\s?a\.?\s?c\.?\s*(\d+\w?(?:-\d+\w*)?)\b(?!\.\d)", "Nebraska", "{} nac {}"),
         (_rules("NAC", r"nev(?:ada|\.)?" + _CODE) + _NUMBER, "Nevada", "nev. admin. code § {}"),
         (_rules("NDAC", r"(?:n\.\s?d\.|north dakota)" + _CODE) + _NUMBER, "North Dakota", "n.d. admin. code § {}"),
         (_rules("ARSD", r"(?:s\.\s?d\.|south dakota)" + _CODE) + _SIGN + r"(\d+(?::\d[\w.]*)+)", "South Dakota", "s.d. admin. r. {}"),
+        (r"\b(\d+)\s*i\.?\s?a\.?\s?c\.?\s*(\d[\d.]*(?:-\d[\d.]*\b)+)", "Indiana", "{} iac {}"),
         (_rules("IAC", r"iowa" + _CODE) + _SIGN + r"(\d+-\d+(?:\.\d+)?)\b(?!-)", "Iowa", "iowa admin. code r. {}"),
         (r"\b(\d+)\s*i\.?\s?a\.?\s?c\.?" + _SIGN + r"(\d+\.\d+)", "Iowa", "iowa admin. code r. {}-{}"),
-        (r"\b(\d+)\s*i\.?\s?a\.?\s?c\.?\s*(\d[\d.]*(?:-\d[\d.]*\b)+)", "Indiana", "{} iac {}"),
         (_rules("LAC", r"(?:la\.|louisiana)" + _CODE + r"(?:\s?tit\.)?") + r"\s*(\d+:[IVXLC]+(?:\.\d+)?)\b", "Louisiana", "la. admin. code tit. {}"),
         (r"\b(\d+)\s*a\.?\s?a\.?\s?c\.?" + _SIGN + r"(\d+(?:\.\d+)?)", "Alaska", "alaska admin. code tit. {} aac {}"),
         (r"\b(\d+)\s*k\.?\s?a\.?\s?r\.?\s*(\d+:\d+\w*)", "Kentucky", "{} kar {}"),
@@ -91,14 +91,14 @@ _RULES = [
         (_rules("IDAPA", r"idaho" + _CODE) + _SIGN + r"(\d\d\.\d\d\.\d\d(?:\.\d{3})?)\b", "Idaho", "idaho admin. code r. {}"),
         (_rules("ARM", r"mont(?:ana|\.)?" + _CODE) + _SIGN + r"(\d+\.\d+\.\d+\w*)", "Montana", "mont. admin. r. {}"),
         (_rules("UAC", r"utah" + _CODE) + _SIGN + r"(r\d+\w*(?:-\d+\w*)+)", "Utah", "utah admin. code r. {}"),
-        (_rules(r"mich(?:igan|\.)?" + _CODE) + _SIGN + r"(?:r\s*)?(\d+\.\d+\w*)", "Michigan", "mich. admin. code r {}"),
+        (_rules(r"mich(?:igan|\.)?" + _CODE) + _SIGN + r"(?:r\s*)?(\d+(?:\.\d+\w*)+)", "Michigan", "mich. admin. code r {}"),
         (_rules(r"minn(?:esota|\.)\s?r(?:ules?|\.)") + _SIGN + r"(\d{4}\.\d{4})", "Minnesota", "minn. r. {}"),
         (r"\b(\d+)\s*c\.?\s?s\.?\s?r\.?\s*(\d+-\d+\.\d+\w*)", "Missouri", "{} csr {}"),
         (r"\b(\d+)\s*c\.?\s?s\.?\s?r\.?\s*(\d+\w?-\d+)\b(?![.-])", "West Virginia", "w. va. code r. § {}-{}"),
         (_rules(r"w\.?\s?va?\.?\s?(?:code r\.|c\.?\s?s\.?\s?r\b\.?)") + _NUMBER, "West Virginia", "w. va. code r. § {}"),
         (r"\b(\d+)[\s-]*ricr[\s-]*(\d+-\d+-[\d.]*\d)", "Rhode Island", "{}-ricr-{}"),
         (r"\b(\d{1,2})\s*v\.?\s?a\.?\s?c\.?\s*(\d+(?:-\d[\w.:]*)+)", "Virginia", "{}vac{}"),
-        (r"\b(\d+)\s*del?\.?\s*admin(?:istrative)?\.?\s*code\s*(\d+(?:-\d[\d.]*)?)", "Delaware", "{} del. admin. code {}"),
+        (r"\b(\d+)\s*del?\.?\s*admin(?:istrative)?\.?\s*code\s*((?:part\s|rule\s)?\d+(?:-\d[\d.]*)?)", "Delaware", "{} del. admin. code {}"),
         (_rules(r"(?:s\.\s?c\.|south carolina)\s?(?:code\s)?(?:ann\.\s)?regs?(?:ulations?)?\b\.?") + _NUMBER, "South Carolina", "s.c. code ann. regs. {}"),
     )
 ]

@@ -252,7 +252,7 @@ Fixed:
   says no matching law was found.
 - State regulations are found by the short names people use: "WAC 296-155-716", "NAC 449.364", "LAC 33:V.5117",
   "18 AAC 60.200", "K.A.R. 28-1-2", "Rule 64B8-9.007, F.A.C." and others, for the 23 states whose rules we load. Before,
-  these brought up unrelated federal rules. 1,894 of 1,895 rule citations taken from the live site are read back exactly.
+  these brought up unrelated federal rules. More than 3,000 rule citations taken from the live site, from all 23 states, are read back exactly (one is not).
   This part cannot be tried on real rules until it is live, because the local copy holds none.
 - Kansas numbers with a comma ("K.S.A. 58-25,108") were cut at the comma.
 

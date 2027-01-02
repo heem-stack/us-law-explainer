@@ -4,7 +4,10 @@ a cached copy when we have one, and patient retries when a site is busy."""
 from __future__ import annotations
 
 import io
+import ssl
 import time
+from collections.abc import Mapping
+from functools import cache
 from pathlib import Path
 
 import httpx
@@ -14,8 +17,19 @@ import httpx
 _HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; law-engine)"}
 
 
+@cache
+def _trust() -> ssl.SSLContext:
+    """The usual certificate checks, all of them. Some sites leave out the
+    certificate between their own and the root we trust (ftp.ilga.gov does);
+    certificates/ holds those, as their issuers publish them."""
+    context = httpx.create_ssl_context()
+    for file in sorted((Path(__file__).parent / "certificates").glob("*.pem")):
+        context.load_verify_locations(file)
+    return context
+
+
 def fetch(url: str, dest: Path, *, attempts: int = 6, accept: str = "*/*",
-          fresh: bool = False, body: object = None) -> Path:
+          fresh: bool = False, body: object = None, headers: Mapping[str, str] = {}) -> Path:
     """Returns dest, downloading it if absent (always if `fresh`: pages that
     say which release is current). The file appears only whole. Some sites take
     the question for a page as a small JSON `body` instead of in its address."""
@@ -23,21 +37,25 @@ def fetch(url: str, dest: Path, *, attempts: int = 6, accept: str = "*/*",
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
     partial = dest.with_name(dest.name + ".part")
-    for attempt in range(1, attempts + 1):
+    longest = attempts + 4  # a site that doesn't answer at all may be back in ten minutes
+    for attempt in range(1, longest + 1):
+        wait = 30
         try:
-            with httpx.stream("GET" if body is None else "POST", url, json=body, headers=_HEADERS | {"Accept": accept}, timeout=120, follow_redirects=True) as r:
+            with httpx.stream("GET" if body is None else "POST", url, json=body, headers={**_HEADERS, "Accept": accept, **headers},
+                              timeout=120, follow_redirects=True, verify=_trust()) as r:
                 r.raise_for_status()
                 with partial.open("wb") as out:
                     for chunk in r.iter_bytes():
                         out.write(chunk)
             return partial.replace(dest)
         except httpx.HTTPStatusError as exc:
-            if exc.response.status_code < 500 and exc.response.status_code != 429 or attempt == attempts:
+            if exc.response.status_code < 500 and exc.response.status_code != 429 or attempt >= attempts:
                 raise
         except httpx.TransportError:
-            if attempt == attempts:
+            if attempt == longest:
                 raise
-        time.sleep(min(2**attempt, 30))
+            wait = 120
+        time.sleep(min(2**attempt, wait))
     raise AssertionError("unreachable")
 
 

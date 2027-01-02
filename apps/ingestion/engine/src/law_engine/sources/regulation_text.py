@@ -22,7 +22,7 @@ _WS = re.compile(r"[\s\u00a0\u2002-\u200b\ufeff]+")
 _MARK = re.compile(r"(?:\(?(?:\d{1,3}|[A-Za-z]{1,2}|[ivxlIVXL]{1,6})[.)]|\((?:\d{1,3}|[A-Za-z]{1,5})\))$")
 # What stands where a rule used to be, or is yet to be.
 GONE = re.compile(
-    r"\W*(?:(?:rules? .{0,40}|(?:and|to|through)\W+[\d.]+[\w.-]*)\W*)?(repealed|reserved|removed|deleted|expired|transferred|superseded|rescinded|renumb\w*d|recodified|recompiled|number not yet utilized|"
+    r"\W*(?:(?:rules? .{0,40}|(?:and|to|through)\W+[\d.]+[\w.-]*)\W*)?(repealed|reserved|removed|deleted|expired|transferred|superseded|rescinded|renumb\w*d|redesignated|recodified|recompiled|number not yet utilized|"
     r"suspended|vacated|obsolete|omitted|unassigned|withdrawn|replaced in revision)"
     # "Reserved" and "Repealed by ...", but not "Reserved parking" or "Expired licenses".
     r"(?=\W*$|[.,;:\])\[(—–-]|\s+(?:by|to|at|in|on|as|see|eff\.?|effective|from|under|for (?:future|expansion)|pursuant|IAB|ARC|and (?:repealed|reserved|renumbered)|\d|\W))", re.I)
@@ -54,6 +54,20 @@ class Shelf:
                 raise
             self.unread.append(url)
             return None
+
+
+@dataclass(slots=True)
+class Section:
+    """One line of a state's list of its sections."""
+
+    number: str
+    name: str
+    url: str
+    path: tuple[Level, ...]  # used only where we hold no neighbour to copy it from
+    text: str | None = None  # known already where one page holds a whole chapter
+    void: bool = False  # the section's own page says that it is no law
+    identifier: str = ""  # where a number alone is not enough to name the section
+    citation: str = ""
 
 
 def flat(text: str) -> str:

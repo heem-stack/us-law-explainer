@@ -54,8 +54,10 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: data
-          key: laws-${{ github.run_id }}
-          restore-keys: laws-
+          key: laws-${{ inputs.codes }}-${{ github.run_id }}
+          restore-keys: |
+            laws-${{ inputs.codes }}-
+            laws-
       - name: Load
         id: load
         # State regulations are read page by page, slowly where a state asks for it
@@ -73,7 +75,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: data
-          key: laws-${{ github.run_id }}
+          key: laws-${{ env.CODES }}-${{ github.run_id }}
       - name: Prepare search by meaning
         # Also after a load that stopped partway: each place loads whole or not at all.
         if: steps.ready.outputs.yes && !cancelled()

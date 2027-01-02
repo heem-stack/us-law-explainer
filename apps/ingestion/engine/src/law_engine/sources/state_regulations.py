@@ -11,8 +11,8 @@ import json
 import re
 import time
 from collections import Counter
-from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from collections.abc import Callable, Iterator, Mapping
+from dataclasses import dataclass, field
 from datetime import date
 from hashlib import sha1
 from pathlib import Path
@@ -23,6 +23,7 @@ from lxml import html
 from law_engine.coverage import catalog
 from law_engine.fetch import fetch
 from law_engine.model import Jurisdiction, LawRecord, Level, Release, Source
+from law_engine.sources import big_state_regulations as big
 from law_engine.sources import more_state_regulations as more
 from law_engine.sources import regulation_sites as sites
 from law_engine.sources.constitution_text import html_lines
@@ -407,6 +408,7 @@ class Book:
     note: str = ""  # what the state says about this copy
     title_form: str = "Title {}"
     official: bool = True
+    headers: Mapping[str, str] = field(default_factory=dict)  # the form in which the site is asked
 
 
 BOOKS: dict[str, Book] = {
@@ -459,6 +461,14 @@ BOOKS: dict[str, Book] = {
                "https://rules.nebraska.gov/", "{}", 12824),
     "UT": Book(sites.utah, "Utah Administrative Code", "Utah Office of Administrative Rules",
                "https://adminrules.utah.gov/public/home", "Utah Admin. Code r. {}", 19384),
+    # The counts of Illinois and Texas are careful estimates from a sample, until their first full load.
+    "IL": Book(big.illinois, "Illinois Administrative Code", "Illinois Joint Committee on Administrative Rules",
+               "https://www.ilga.gov/agencies/JCAR/AdminCode", "{}", 45000, pause=10.0, official=False,
+               note="The state calls this online copy unofficial; the Secretary of State holds the official one."),
+    "NM": Book(big.new_mexico, "New Mexico Administrative Code", "New Mexico Commission of Public Records",
+               "https://www.srca.nm.gov/nmac-home/nmac-titles/", "{} NMAC", 42835),
+    "TX": Book(big.texas, "Texas Administrative Code", "Texas Secretary of State",
+               "https://texas-sos.appianportalsgov.com/rules-and-meetings?interface=VIEW_TAC", "{}", 20000, headers=big.TEXAS_HEADERS),
 }
 
 
@@ -471,7 +481,7 @@ class StateRegulations:
             nonlocal newest
             file = root / sha1((url if body is None else f"{url} {json.dumps(body)}").encode()).hexdigest()[:16]
             if not file.exists():
-                fetch(url, file, body=body)
+                fetch(url, file, body=body, headers=book.headers)
                 time.sleep(book.pause)
             newest = max(newest, file.stat().st_mtime)
             return file

@@ -19,7 +19,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-law_engine = ["*.json"]
+law_engine = ["*.json", "certificates/*.pem"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

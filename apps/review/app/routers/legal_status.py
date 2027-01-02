@@ -112,13 +112,15 @@ def add_case(
     court: str = Form(""),
     decision_date: str = Form(""),
     impact_type: str = Form(""),
+    explanation: str = Form(""),
     notes: str = Form(""),
     reviewer: str = Depends(current_reviewer),
     db: Session = Depends(get_db),
 ):
     typed = {
         "case_name": case_name, "case_citation": case_citation, "court": court,
-        "decision_date": decision_date, "impact_type": impact_type, "notes": notes,
+        "decision_date": decision_date, "impact_type": impact_type,
+        "explanation": explanation, "notes": notes,
     }
     values = {**typed, "citation": citation, "code_node_id": code_node_id}
     errors: list[str] = []
@@ -171,6 +173,7 @@ def _detail_page(
     *,
     check: dict | None = None,
     typed_notes: str | None = None,
+    typed_explanation: str | None = None,
     error: str | None = None,
     status_code: int = 200,
 ):
@@ -185,6 +188,7 @@ def _detail_page(
             "citation_check": check or _citation_check(impact),
             "impact_labels": IMPACT_LABELS,
             "notes": (impact.notes or "") if typed_notes is None else typed_notes,
+            "explanation": (impact.explanation or "") if typed_explanation is None else typed_explanation,
             "error": error,
         },
         status_code=status_code,
@@ -204,6 +208,7 @@ def submit_review(
     impact_id: UUID,
     request: Request,
     decision: Literal["verify", "reject", "reopen"] = Form(...),
+    explanation: str = Form(""),
     notes: str = Form(""),
     reviewer: str = Depends(current_reviewer),
     db: Session = Depends(get_db),
@@ -228,6 +233,16 @@ def submit_review(
         )
 
     if decision == "verify":
+        if not explanation.strip():
+            return _detail_page(
+                request,
+                db,
+                impact,
+                typed_notes=notes,
+                typed_explanation=explanation,
+                error="Say what the ruling means before you publish it. Readers see those words.",
+                status_code=422,
+            )
         # Re-run the existence check at sign-off time, not just at page-load time,
         # so a stale page can't be used to verify a citation that was never
         # actually confirmed to exist in this request. An ambiguous match blocks
@@ -246,10 +261,12 @@ def submit_review(
                 impact,
                 check=check,
                 typed_notes=notes,
+                typed_explanation=explanation,
                 error=f"Not confirmed: {reason}",
                 status_code=422,
             )
         impact.verification_status = "human_verified"
+        impact.explanation = explanation.strip()
         if check.get("cluster_id"):
             impact.courtlistener_id = check["cluster_id"]
     elif decision == "reject":

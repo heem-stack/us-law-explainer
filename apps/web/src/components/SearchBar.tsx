@@ -1,5 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
+import { TopicSuggestions } from "./TopicSuggestions";
 import { SearchIcon } from "./icons";
 
 /** A plain GET form, so it works before the page's scripts have loaded. */
@@ -32,11 +33,13 @@ export function SearchBar({
             defaultValue={query}
             required
             maxLength={300}
+            list="search-topics"
             aria-describedby="search-hint"
             className={`h-12 w-full rounded-sm border bg-surface-0 pl-11 pr-4 text-[17px] text-ink-900 focus-visible:relative focus-visible:z-10 sm:rounded-r-none ${
               onNavy ? "border-surface-0" : "border-border-strong sm:border-r-0"
             }`}
           />
+          <TopicSuggestions id="search-topics" inputId="search-input" />
         </div>
         {within && <input type="hidden" name="jurisdiction" value={within.code} />}
         <button

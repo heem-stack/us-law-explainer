@@ -388,6 +388,7 @@ def run() -> None:
                 court="California Court of Appeal",
                 decision_date=date(2003, 9, 1),
                 impact_type="struck_down_whole",
+                explanation="The state cannot enforce this law. It is still printed in the code.",
                 courtlistener_id="cl-fake-ca-zombie-2003",
                 verification_status="human_verified",
                 reviewed_by="legal-editor-sam-lee",

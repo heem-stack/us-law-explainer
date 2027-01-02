@@ -2,6 +2,7 @@ import pytest
 
 from app.services.main_laws import IDEAS, STATE_LAWS, laws_for
 from app.services.query import landmarks, parse
+from app.services.topic_directory import TOPICS, citations_of
 
 
 @pytest.mark.parametrize("raw, place", [
@@ -70,3 +71,9 @@ def test_a_story_is_recognised_by_its_ideas(raw, law):
 ])
 def test_a_section_named_in_a_story(raw, named):
     assert parse(raw, ["California", "Florida"]).named_section == named
+
+
+def test_every_suggested_topic_leads_to_its_laws():
+    for topic, (_, title, _) in TOPICS.items():
+        for place, laws in citations_of(topic).items():
+            assert landmarks(parse(title, []).said, place)[0] in [law.lower() for law in laws], (title, place)

@@ -19,6 +19,7 @@ FIELD_LABELS = {
     "court": "Court",
     "decision_date": "Decision date",
     "impact_type": "What the court did",
+    "explanation": "What it means, for readers",
     "notes": "Notes",
     "added_by": "Added by",
     "code_node_id": "Law",

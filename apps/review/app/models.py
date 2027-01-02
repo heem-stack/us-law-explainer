@@ -103,6 +103,7 @@ class CaseStatuteImpact(Base):
     court: Mapped[str] = mapped_column(Text, nullable=False)
     decision_date: Mapped[date_] = mapped_column(Date, nullable=False)
     impact_type: Mapped[str] = mapped_column(Text, nullable=False)
+    explanation: Mapped[str | None] = mapped_column(Text)
     courtlistener_id: Mapped[str | None] = mapped_column(Text)
     verification_status: Mapped[str] = mapped_column(Text, nullable=False, default="ai_candidate")
     reviewed_by: Mapped[str | None] = mapped_column(Text)

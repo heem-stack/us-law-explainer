@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 
 from app.services.main_laws import laws_for
 from app.services.state_citations import read_state_citation
+from app.services.topic_directory import TOPICS, citations_of
 
 Phrase = tuple[str, ...]
 
@@ -524,9 +525,17 @@ def parse(raw: str, jurisdiction_names: list[str]) -> Plan:
     return plan
 
 
+_TITLES = {" ".join(words(title)): topic for topic, (_, title, _) in TOPICS.items()}
+
+
 def landmarks(said: str, place: str | None) -> list[str]:
     """Citations of the well-known laws for what was said, lowercase: the
-    main laws of the state when a place is chosen, federal ones when none is."""
+    main laws of the state when a place is chosen, federal ones when none is.
+    The name of a topic, which the search box suggests, gives that topic's laws."""
+    name = said.strip()
+    if topic := _TITLES.get(name) or _TITLES.get(name.removesuffix(" in")):  # "adoption in Texas"
+        if laws := citations_of(topic).get(place or "United States"):
+            return [c.lower() for c in laws]
     if place not in (None, "United States"):
         return [c.lower() for c in laws_for(said, place)]
     name = max((n for n in LANDMARKS if f" {n} " in said), key=len, default=None)

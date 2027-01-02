@@ -49,6 +49,7 @@ interface ApiRuling {
   court: string;
   decision_date: string;
   impact_type: RulingType;
+  explanation?: string | null;
   applies_to_current_version: boolean;
 }
 
@@ -148,6 +149,7 @@ const toRuling = (r: ApiRuling): CourtRuling => ({
   court: r.court,
   decisionDate: r.decision_date,
   type: r.impact_type,
+  explanation: r.explanation ?? null,
   aboutCurrentText: r.applies_to_current_version,
 });
 

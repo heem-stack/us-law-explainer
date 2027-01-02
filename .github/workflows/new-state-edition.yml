@@ -1,0 +1,37 @@
+# Once a month, looks for a newer edition of the state codes than the one in use, and
+# opens an issue when there is one. It loads nothing itself: a full load of the states
+# makes the live database bigger, so a person starts it.
+name: New state edition
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 7 3 * *"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Open an issue if there is a newer edition
+        run: |
+          pattern='51-jurisdictions-[0-9]{4}-Q[1-4]'
+          used=$(grep -oE "$pattern" apps/ingestion/engine/src/law_engine/sources/open_state_codes.py | head -1)
+          newest=$(gh api "repos/mpersinger87/mayaclerk-open-law/releases?per_page=100" --jq '.[].tag_name' | grep -xE "$pattern" | sort | tail -1)
+          echo "In use: $used. Newest: $newest."
+          test -n "$used" && test -n "$newest"
+          [[ "$newest" > "$used" ]] || exit 0
+          title="A newer edition of the state codes is out: $newest"
+          known=$(gh issue list --state all --limit 200 --json title --jq '.[].title' | grep -cxF "$title" || true)
+          [ "$known" = 0 ] || exit 0
+          gh issue create --title "$title" --assignee "$GITHUB_REPOSITORY_OWNER" --body "The site uses $used.
+
+          To load the new one, run the **Load laws** workflow with one state first (codes: \`WY\`, edition: \`$newest\`) and look at a few of its laws on the site. Then run it again with the other states. After that, change EDITION in open_state_codes.py to \`$newest\`, so this check looks for the next one."

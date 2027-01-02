@@ -1,7 +1,9 @@
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 
-from app.auth import LOCAL_REVIEWER, AuthConfigurationError, check_configuration, parse_users
+from app.auth import LOCAL_REVIEWER, MAX_WRONG, WAIT_SECONDS, AuthConfigurationError, check_configuration, parse_users
 from app.config import Settings, settings
 from app.main import app
 from app.models import DemographicImpactAnnotation, PlainLanguageSummary
@@ -41,7 +43,7 @@ def test_malformed_login_header_is_401_not_500(client, header):
 def test_shared_database_without_users_refuses_to_start():
     with pytest.raises(AuthConfigurationError):
         check_configuration(Settings(database_url=POSTGRES, review_users=""))
-    check_configuration(Settings(database_url=POSTGRES, review_users="a:b"))
+    check_configuration(Settings(database_url=POSTGRES, review_users="a:" + "b" * 16))
     check_configuration(Settings(database_url="sqlite:///x.db", review_users=""))
 
 
@@ -114,3 +116,34 @@ def test_same_origin_post_is_accepted(client, db_session, add_law):
     )
     db_session.refresh(summary)
     assert summary.human_reviewed is True
+
+
+def test_shared_database_refuses_a_short_password_without_showing_it():
+    with pytest.raises(AuthConfigurationError) as caught:
+        check_configuration(Settings(database_url=POSTGRES, review_users=f"ann:{'x' * 16},bob:secretpw"))
+    assert "bob" in str(caught.value) and "ann" not in str(caught.value) and "secretpw" not in str(caught.value)
+
+
+def test_an_address_that_keeps_guessing_has_to_wait(client, db_session, monkeypatch):
+    guesser, page = {"X-Real-IP": "203.0.113.9"}, "/review/plain-language"
+    for _ in range(MAX_WRONG):
+        assert client.get(page, auth=("editor1", "wrong"), headers=guesser).status_code == 401
+    assert client.get(page, headers=guesser).status_code == 429  # even with the right password
+    assert client.get(page).status_code == 200  # everyone else carries on
+
+    now = time.monotonic()
+    monkeypatch.setattr("app.auth.time.monotonic", lambda: now + WAIT_SECONDS + 1)
+    assert client.get(page, headers=guesser).status_code == 200
+
+
+def test_opening_the_page_without_a_login_is_not_a_guess(client, db_session):
+    client.auth = None
+    for _ in range(MAX_WRONG + 1):
+        assert client.get("/review/plain-language").status_code == 401
+    assert client.get("/review/plain-language", auth=("editor1", "pw-one")).status_code == 200
+
+
+@pytest.mark.parametrize("scheme", ["postgres", "postgresql", "postgresql+psycopg", "postgresql+psycopg2"])
+def test_any_form_of_the_database_address_works(scheme):
+    url = Settings(database_url=f"{scheme}://u:p@host/db?sslmode=require").database_url
+    assert url == "postgresql+psycopg2://u:p@host/db?sslmode=require"

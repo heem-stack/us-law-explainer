@@ -1,0 +1,52 @@
+[
+ {
+  "citation": "18 U.S.C. § 3553",
+  "dimension": "race",
+  "finding_text": "Black men received federal sentences 13.4% longer than white men, and Hispanic men 11.2% longer, after the study took into account details such as the crime and criminal history. Counting only people who were sent to prison, the prison terms were 4.7% longer for Black men and 1.9% longer for Hispanic men. The study does not say what caused the differences.",
+  "source_name": "U.S. Sentencing Commission, 2023 Demographic Differences in Federal Sentencing",
+  "source_url": "https://www.ussc.gov/research/research-reports/2023-demographic-differences-federal-sentencing",
+  "source_year": 2023,
+  "population_studied": "People sentenced in federal court from fiscal year 2017 to 2021",
+  "added_by": "site owner"
+ },
+ {
+  "citation": "18 U.S.C. § 3553",
+  "dimension": "gender",
+  "finding_text": "Women received federal sentences 29.2% shorter than men, after the study took into account details such as the crime and criminal history. Women were also 39.6% more likely to get probation instead of prison. The study does not say what caused the differences.",
+  "source_name": "U.S. Sentencing Commission, 2023 Demographic Differences in Federal Sentencing",
+  "source_url": "https://www.ussc.gov/research/research-reports/2023-demographic-differences-federal-sentencing",
+  "source_year": 2023,
+  "population_studied": "People sentenced in federal court from fiscal year 2017 to 2021",
+  "added_by": "site owner"
+ },
+ {
+  "citation": "Tenn. Code Ann. § 2-19-143",
+  "dimension": "race",
+  "finding_text": "More than 15% of African American adults in Tennessee who could otherwise vote cannot, because of a felony conviction. Across the country the share is 4.5% of African American adults and 1.3% of all other adults.",
+  "source_name": "The Sentencing Project, Locked Out 2024",
+  "source_url": "https://www.sentencingproject.org/reports/locked-out-2024-four-million-denied-voting-rights-due-to-a-felony-conviction/",
+  "source_year": 2024,
+  "population_studied": "Estimates for citizens of voting age in Tennessee as of the November 2024 election",
+  "added_by": "site owner"
+ },
+ {
+  "citation": "Fla. Stat. § 98.0751",
+  "dimension": "race",
+  "finding_text": "More than 10% of African American adults in Florida who could otherwise vote cannot, because of a felony conviction. Across the country the share is 4.5% of African American adults and 1.3% of all other adults.",
+  "source_name": "The Sentencing Project, Locked Out 2024",
+  "source_url": "https://www.sentencingproject.org/reports/locked-out-2024-four-million-denied-voting-rights-due-to-a-felony-conviction/",
+  "source_year": 2024,
+  "population_studied": "Estimates for citizens of voting age in Florida as of the November 2024 election",
+  "added_by": "site owner"
+ },
+ {
+  "citation": "Ariz. Rev. Stat. § 13-904",
+  "dimension": "race",
+  "finding_text": "More than 10% of African American adults in Arizona who could otherwise vote cannot, because of a felony conviction. Across the country the share is 4.5% of African American adults and 1.3% of all other adults.",
+  "source_name": "The Sentencing Project, Locked Out 2024",
+  "source_url": "https://www.sentencingproject.org/reports/locked-out-2024-four-million-denied-voting-rights-due-to-a-felony-conviction/",
+  "source_year": 2024,
+  "population_studied": "Estimates for citizens of voting age in Arizona as of the November 2024 election",
+  "added_by": "site owner"
+ }
+]

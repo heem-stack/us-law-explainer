@@ -26,6 +26,7 @@ export function CourtRulings({ rulings }: { rulings: CourtRuling[] }) {
               {!r.aboutCurrentText && (
                 <> This ruling was about a different version of this law. The words may have changed since then.</>
               )}
+              {r.explanation && <p className="mt-1">{r.explanation}</p>}
             </li>
           ))}
         </ul>

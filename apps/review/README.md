@@ -18,9 +18,11 @@ recorded as `reviewed_by` / `added_by`. With a non-sqlite `DATABASE_URL` and no
 without a login, as `local-reviewer`. Requests a browser marks as coming from
 another website are refused.
 
-There is no limit on login attempts and passwords are sent with each request, so
-use long random passwords and serve the app only over HTTPS. A proxy in front of
-it must pass the original `Host` header through, or form posts will be refused.
+Against a shared database each password must have at least 16 characters, and an
+address that gets the login wrong 10 times has to wait 15 minutes. Passwords are
+sent with each request, so serve the app only over HTTPS. A proxy in front of it
+must pass the original `Host` header through, or form posts will be refused, and
+should set `X-Real-IP`, or every visitor counts as one address.
 
 ## Four areas
 
@@ -79,6 +81,32 @@ Point `DATABASE_URL` in `.env` at the real shared Postgres instance (the one
 `apps/api`'s migrations create) to review real ingested data; `app/models.py`
 must never run migrations against it -- `Base.metadata.create_all()` is only
 ever called from `seed/seed_data.py` against a local sqlite file.
+
+## Hosting it
+
+The `Dockerfile` here runs the tool on any container host. On Railway, beside the API:
+
+1. In Neon's SQL editor, make a database login for this tool. It can read the laws and
+   change only what an editor reviews. Put a long password of your own in the first line.
+
+   ```sql
+   CREATE ROLE law_review LOGIN PASSWORD 'put-a-long-password-here';
+   GRANT USAGE ON SCHEMA public TO law_review;
+   GRANT SELECT ON jurisdiction, code_node, statute_version TO law_review;
+   GRANT SELECT, INSERT, UPDATE, DELETE
+     ON plain_language_summary, case_statute_impact, demographic_impact_annotation TO law_review;
+   ```
+
+2. In the Railway project that runs the API, add a service from this repository. In its
+   settings set Root Directory to `/apps/review`, Watch Paths to `/apps/review/**`, the
+   healthcheck path to `/healthz`, and turn Serverless on, so it sleeps when nobody uses it.
+3. Add its variables: `DATABASE_URL` (Neon's address with the login from step 1),
+   `REVIEW_USERS`, and `COURTLISTENER_API_KEY` (a free token from a courtlistener.com
+   account; without it no court ruling can be confirmed).
+4. Under Networking, generate a domain. The first page after a sleep can take some
+   seconds, or need one reload.
+
+It must not run migrations, and it does not: only the API does.
 
 ## Drafting with a free model
 

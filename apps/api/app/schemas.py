@@ -53,6 +53,7 @@ class CaseStatuteImpactOut(BaseModel):
     court: str
     decision_date: date
     impact_type: str
+    explanation: str | None
     courtlistener_id: str | None
     reviewed_at: datetime | None
     # False when the ruling was recorded against an earlier text of this law.

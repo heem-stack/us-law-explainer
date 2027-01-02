@@ -1,66 +1,55 @@
-# Demonstration entries for the curated disparity loader (mvp-tech-spec.md §6.3).
-# Every entry is hand-transcribed from a named, dated, published source -- none is
-# AI-generated, per the MVP rule that disparity claims are curated, not generated.
-# Sources are drawn from docs/research-report.md ("US laws rights explainer app.md").
+# The documented differences the site shows, for the curated loader (mvp-tech-spec.md §6.3).
+# Every entry restates a named, dated, published source, and a person approves it. The
+# public site gets the same entries from apps/api/alembic/data/findings_0014.json.
 entries:
-  - dimension: race
-    finding_text: >
-      A 2023 multivariate regression analysis by the U.S. Sentencing Commission found
-      that, among federal offenders, Black male defendants received prison sentences
-      that were, on average, 13.4% longer than those of white male defendants in
-      cases the Commission classified as comparable. The Commission's own report is
-      explicit that this analysis "cannot explain why the observed differences in
-      sentencing outcomes exist, but can only show that they exist" -- it is
-      presented here as an association documented by the Commission, not as a claim
-      about this platform's own opinion of why it occurs.
-    source_name: U.S. Sentencing Commission
-    source_url: https://www.ussc.gov/research/research-reports/2023-demographic-differences-federal-sentencing
-    source_year: 2023
-    population_studied: Federal offenders sentenced under the U.S. Sentencing Guidelines, comparable-case subset (per USSC's own regression methodology).
-    added_by: review-workstream-seed
-
-  - dimension: geography
-    finding_text: >
-      Guttmacher Institute reporting identifies roughly 10 U.S. states that still
-      have pre-Roe abortion bans on their books that are not currently being
-      enforced following Dobbs v. Jackson Women's Health Organization (2022) --
-      a "zombie law" pattern, since the underlying statute was never repealed and
-      could become enforceable again if current case law changes. NOTE: this
-      specific count was sourced in our research pass only through secondary
-      reporting, not Guttmacher's primary dataset directly, and should be
-      independently re-verified against Guttmacher's live state policy tracker
-      before being treated as authoritative in production.
-    source_name: Guttmacher Institute (state abortion policy tracking)
-    source_url: https://www.guttmacher.org/state-policy
-    source_year: 2024
-    population_studied: State-level abortion statutes, pre-Roe-era bans specifically, as tracked by Guttmacher's state policy team.
-    added_by: review-workstream-seed
-
-  - dimension: geography
-    finding_text: >
-      The Brennan Center for Justice maintains a state-by-state map of felony
-      disenfranchisement law, tracking which states permanently or temporarily bar
-      people with felony convictions from voting, and under what conditions voting
-      rights are restored. States vary widely, from automatic restoration upon
-      release to permanent disenfranchisement absent a governor's individual
-      clemency.
-    source_name: Brennan Center for Justice (felony disenfranchisement map)
-    source_url: https://www.brennancenter.org/our-work/research-reports/felony-disenfranchisement-laws-map
-    source_year: 2024
-    population_studied: Adults with felony convictions, by state of residence/conviction.
-    added_by: review-workstream-seed
-
-  - dimension: gender
-    finding_text: >
-      The Movement Advancement Project (MAP) scores each state across more than 50
-      laws in seven categories relevant to LGBTQ people (including sexual
-      orientation and gender identity as separate, parallel tracks), assigning
-      weighted point values and sorting states into five tiers -- High, Medium,
-      Fair, Low, and Negative -- by the percentage of total possible points
-      achieved. A state's tier reflects its codified legal landscape as of MAP's
-      methodology, not this platform's own assessment of fairness.
-    source_name: Movement Advancement Project (LGBTQ Equality Maps methodology)
-    source_url: https://mapresearch.org/about/methodology/equality/
-    source_year: 2024
-    population_studied: LGBTQ residents, scored per state across sexual-orientation and gender-identity law categories separately.
-    added_by: review-workstream-seed
+- citation: 18 U.S.C. § 3553
+  dimension: race
+  finding_text: Black men received federal sentences 13.4% longer than white men, and Hispanic men
+    11.2% longer, after the study took into account details such as the crime and criminal history.
+    Counting only people who were sent to prison, the prison terms were 4.7% longer for Black men
+    and 1.9% longer for Hispanic men. The study does not say what caused the differences.
+  source_name: U.S. Sentencing Commission, 2023 Demographic Differences in Federal Sentencing
+  source_url: https://www.ussc.gov/research/research-reports/2023-demographic-differences-federal-sentencing
+  source_year: 2023
+  population_studied: People sentenced in federal court from fiscal year 2017 to 2021
+  added_by: site owner
+- citation: 18 U.S.C. § 3553
+  dimension: gender
+  finding_text: Women received federal sentences 29.2% shorter than men, after the study took into
+    account details such as the crime and criminal history. Women were also 39.6% more likely to
+    get probation instead of prison. The study does not say what caused the differences.
+  source_name: U.S. Sentencing Commission, 2023 Demographic Differences in Federal Sentencing
+  source_url: https://www.ussc.gov/research/research-reports/2023-demographic-differences-federal-sentencing
+  source_year: 2023
+  population_studied: People sentenced in federal court from fiscal year 2017 to 2021
+  added_by: site owner
+- citation: Tenn. Code Ann. § 2-19-143
+  dimension: race
+  finding_text: More than 15% of African American adults in Tennessee who could otherwise vote cannot,
+    because of a felony conviction. Across the country the share is 4.5% of African American adults
+    and 1.3% of all other adults.
+  source_name: The Sentencing Project, Locked Out 2024
+  source_url: https://www.sentencingproject.org/reports/locked-out-2024-four-million-denied-voting-rights-due-to-a-felony-conviction/
+  source_year: 2024
+  population_studied: Estimates for citizens of voting age in Tennessee as of the November 2024 election
+  added_by: site owner
+- citation: Fla. Stat. § 98.0751
+  dimension: race
+  finding_text: More than 10% of African American adults in Florida who could otherwise vote cannot,
+    because of a felony conviction. Across the country the share is 4.5% of African American adults
+    and 1.3% of all other adults.
+  source_name: The Sentencing Project, Locked Out 2024
+  source_url: https://www.sentencingproject.org/reports/locked-out-2024-four-million-denied-voting-rights-due-to-a-felony-conviction/
+  source_year: 2024
+  population_studied: Estimates for citizens of voting age in Florida as of the November 2024 election
+  added_by: site owner
+- citation: Ariz. Rev. Stat. § 13-904
+  dimension: race
+  finding_text: More than 10% of African American adults in Arizona who could otherwise vote cannot,
+    because of a felony conviction. Across the country the share is 4.5% of African American adults
+    and 1.3% of all other adults.
+  source_name: The Sentencing Project, Locked Out 2024
+  source_url: https://www.sentencingproject.org/reports/locked-out-2024-four-million-denied-voting-rights-due-to-a-felony-conviction/
+  source_year: 2024
+  population_studied: Estimates for citizens of voting age in Arizona as of the November 2024 election
+  added_by: site owner

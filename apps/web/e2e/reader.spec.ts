@@ -70,6 +70,7 @@ test("a struck-down law says so in the list, the badge and the rulings", async (
   await page.getByRole("link", { name: /Illustrative Court Ruling.*data\) \(2003\)/ }).click();
   await expect(heading(page, "Court Rulings")).toBeInViewport();
   await expect(page.getByText("September 1, 2003")).toBeVisible();
+  await expect(page.getByText("The state cannot enforce this law.")).toBeVisible();
 });
 
 test("an earlier version can be read, and its ruling is explained", async ({ page }) => {
@@ -267,4 +268,17 @@ test("the topic list leads to the main law on a topic in each state", async ({ p
   await page.getByRole("link", { name: "Overtime pay (made up)" }).click();
   await expect(heading(page, "Text of the law")).toBeVisible();
   expect((await page.goto("/topics/nope"))?.status()).toBe(404);
+});
+
+test("the search box suggests topics once someone goes to it", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#search-input").focus();
+  await expect(page.locator('#search-topics option[value="Security deposits"]')).toBeAttached();
+});
+
+test("reporting a mistake starts an email that names the page", async ({ page }) => {
+  await openLaw(page, "18 U.S.C. § 1001");
+  const mail = decodeURIComponent((await page.getByRole("link", { name: "Report a mistake" }).getAttribute("href"))!);
+  expect(mail).toContain("Mistake on the page for 18 U.S.C. § 1001");
+  expect(mail).toContain(`/statute/${page.url().split("/statute/")[1]}`);
 });

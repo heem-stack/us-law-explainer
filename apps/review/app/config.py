@@ -1,3 +1,4 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,6 +22,15 @@ class Settings(BaseSettings):
     langsmith_tracing: bool = False
     langsmith_api_key: str = ""
     langsmith_project: str = "law-explainer-review"
+
+    @field_validator("database_url")
+    @classmethod
+    def use_the_installed_driver(cls, url: str) -> str:
+        """Accept the address as Neon shows it, or as apps/api has it: this app connects with psycopg2."""
+        scheme, separator, rest = url.strip().partition("://")
+        if scheme in {"postgres", "postgresql", "postgresql+psycopg"}:
+            scheme = "postgresql+psycopg2"
+        return f"{scheme}{separator}{rest}"
 
     @property
     def is_sqlite(self) -> bool:

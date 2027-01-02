@@ -77,3 +77,18 @@ def test_every_suggested_topic_leads_to_its_laws():
     for topic, (_, title, _) in TOPICS.items():
         for place, laws in citations_of(topic).items():
             assert landmarks(parse(title, []).said, place)[0] in [law.lower() for law in laws], (title, place)
+
+
+@pytest.mark.parametrize("raw, place, citation", [
+    ("Okla. Stat. tit. 47, § 11-902", "Oklahoma", "okla. stat. tit. 47, § 11-902"),
+    ("Cal. Penal Code § 459(a)", "California", "cal. penal code § 459"),
+    ("720 ILCS 5/16-25", "Illinois", "720 ilcs 5/16-25"),
+    ("KSA 58-25,108", "Kansas", "k.s.a. 58-25,108"),
+])
+def test_a_citation_as_we_write_it_is_looked_up_and_nothing_else(raw, place, citation):
+    plan = parse(raw, ["California", "Illinois", "Kansas", "Oklahoma"])
+    assert (plan.jurisdiction, plan.sure_citation, plan.alternatives) == (place, citation, [])
+
+
+def test_state_rules_are_not_read_as_a_code():
+    assert parse("Cal. Code Regs. tit. 8, § 3203", ["California"]).sure_citation is None

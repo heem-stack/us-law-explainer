@@ -249,10 +249,11 @@ def _run(search: _Search, plan: Plan, place: str | None, chosen: bool) -> list[u
         search.citations(citations)
         search.run()
     if not search.score and plan.sure_citation:
-        # "29 CFR 1910" is a part and "RCW 9A.32" a chapter: list its sections.
+        # "29 CFR 1910" is a part and "RCW 9A.32" a chapter: list its sections. A
+        # citation can also end in a note: "39 C.F.R. § 956.2 (Rule 2)".
         # Anything else we do not hold, and a law that merely shares its
         # numbers would mislead.
-        for weight, mark in ((1.0, "."), (0.01, "-"), (0.0001, ":")):
+        for weight, mark in ((100.0, " ("), (1.0, "."), (0.01, "-"), (0.0001, ":")):
             search.citation_prefix(weight, plan.sure_citation + mark)
         search.run()
         return search.ordered()

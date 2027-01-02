@@ -136,6 +136,10 @@ def _copied_on(manifest: dict) -> date:
     return date.fromisoformat(d[:10])
 
 
+# The menu of Vermont's site, which was copied after the words of 1,066 sections.
+_MENU = re.compile(r"\nStatutes\nVermont Statutes Online\nStatutes Search\n.*\Z", re.S)
+
+
 class OpenStateCodes:
     def __init__(self, root: Path, code: str) -> None:
         self.dir = root / code
@@ -166,7 +170,7 @@ class OpenStateCodes:
         self.extra: Supplement | None = None
         self.missing: list[str] = []
         if code in SITES:
-            held = {row["section_number"].lower(): _path(row) for row in self._rows()}
+            held = {row["public_id"].lower(): _path(row) for row in self._rows()}
             self.extra = extra = Supplement(root / f"{code}-statutes", code, held)
             self.missing = extra.missing
             self.release.more_sources = (extra.source,)
@@ -183,7 +187,7 @@ class OpenStateCodes:
         yield from self.extra.records(None)
         for r in self._ours():
             yield r
-            yield from self.extra.records((r.section_number or "").lower())
+            yield from self.extra.records(r.identifier.lower())
         for left in list(self.extra.after):  # those that follow a row that failed its checksum
             yield from self.extra.records(left)
 
@@ -204,7 +208,7 @@ class OpenStateCodes:
                 citation=row["citation"],
                 section_number=row["section_number"],
                 heading=heading or None,
-                text=row["text"],
+                text=_MENU.sub("", row["text"]),
                 path=_path(row),
                 source_url=row["source_url"],
                 raw_format="open_state_codes",

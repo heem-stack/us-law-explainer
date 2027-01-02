@@ -153,6 +153,13 @@ Virginia by itself (`VA-regulations`). The step stops after 5 hours
 and keeps the pages it fetched; run the same places again with "carry_on" ticked
 to finish. Because of this, prefer naming places over `all`.
 
+Illinois asks for 10 seconds between its 54,700 files, about 6 days, and Texas
+takes about 2. For those, run "Collect pages" with the place (`IL-regulations`).
+It reads for 5 hours, keeps the pages and starts itself again until it has them
+all, then starts "Load laws". Other loads can run meanwhile. Cancel a run to stop
+the series. Start it again before the kept pages expire (GitHub deletes a cache
+that nothing used for 7 days) to go on from there.
+
 It can be repeated or stopped at any point: each place loads whole or not at
 all, and laws already held stay as they are.
 

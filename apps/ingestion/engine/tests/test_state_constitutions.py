@@ -113,5 +113,5 @@ def test_codes_name_their_jobs():
     assert jobs_for(["ca"]) == (["CA-statutes", "CA-constitution"], [])
     assert jobs_for(["US"])[0] == ["US-constitution", "US-statutes", "US-regulations"]
     assert jobs_for(["constitutions"])[0] == [f"{c}-constitution" for c in SITES]
-    assert jobs_for(["AL-constitution", "TX-constitution"]) == (["TX-constitution"], ["AL-constitution"])
+    assert jobs_for(["NH-constitution", "TX-constitution"]) == (["TX-constitution"], ["NH-constitution"])
     assert set(jobs_for(["all"])[0]) >= {"US-statutes", "CA-statutes", "CA-constitution"}

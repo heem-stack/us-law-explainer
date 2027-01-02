@@ -171,6 +171,7 @@ class Site:
     wrapped: bool = False  # lines are cut to a page width, as in a PDF
     sections: int = 0  # how many we found when we last checked the result by hand
     cite: Callable[[Section], str] | None = None  # what follows "Const." when not "art. I, § 2"
+    pause: float = 0.3  # seconds between two pages
 
 
 def _join(lines: list[str], wrapped: bool) -> str:

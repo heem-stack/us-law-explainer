@@ -15,8 +15,7 @@
    "name": "Alabama",
    "kind": "state",
    "statutes_url": "https://alison.legislature.state.al.us/code-of-alabama",
-   "constitution_url": "https://alison.legislature.state.al.us/",
-   "constitution_gaps": "The state's site refuses automated readers, so we link to it instead.",
+   "constitution_url": "https://alison.legislature.state.al.us/constitution",
    "regulations_gaps": "The state's site refuses automated readers, so we could not load them."
   },
   {
@@ -58,9 +57,8 @@
    "name": "Colorado",
    "kind": "state",
    "statutes_url": "https://olls.info/crs/crs2026-htm.zip",
-   "constitution_url": "https://leg.colorado.gov/colorado-constitution",
-   "constitution_gaps": "Not loaded yet.",
-   "regulations_gaps": "The state's site could not be read automatically when we last tried."
+   "constitution_url": "https://content.leg.colorado.gov/publication-search",
+   "regulations_gaps": "The state's site asks automated readers to stay away, so we did not load them."
   },
   {
    "code": "CT",
@@ -114,8 +112,7 @@
    "statutes_url": "https://data.capitol.hawaii.gov/hrscurrent/",
    "statutes_gaps": "Title and chapter names are not available from our sources.",
    "statutes_whole": true,
-   "constitution_url": "https://lrb.hawaii.gov/constitution",
-   "constitution_gaps": "The state's site refuses automated readers, so we link to it instead.",
+   "constitution_url": "https://data.capitol.hawaii.gov/hrscurrent/Vol01_Ch0001-0042F/05-CONST/",
    "regulations_gaps": "The state publishes them only in pieces, on each agency's own site."
   },
   {
@@ -132,8 +129,9 @@
    "kind": "state",
    "statutes_url": "https://www.ilga.gov/ftp/ILCS/",
    "constitution_url": "https://www.ilga.gov/commission/lrb/conmain.htm",
-   "constitution_gaps": "The state's site could not be read automatically when we last tried, so we link to it instead.",
-   "regulations_gaps": "The state's site could not be read automatically when we last tried."
+   "constitution_gaps": "The state's site refuses automated readers, so we link to it instead.",
+   "regulations_gaps": "Tables, forms and drawings that the state publishes only as pictures are not included.",
+   "regulations_url": "https://www.ilga.gov/agencies/JCAR/AdminCode"
   },
   {
    "code": "IN",
@@ -176,8 +174,6 @@
    "name": "Louisiana",
    "kind": "state",
    "statutes_url": "https://legis.la.gov/legis/LawSearch.aspx",
-   "statutes_gaps": "10 sections empty at the source and sections with unresolved versions are held back.",
-   "statutes_whole": false,
    "constitution_url": "https://senate.la.gov/Documents/LAConstitution.pdf",
    "regulations_url": "https://www.doa.la.gov/doa/osr/louisiana-administrative-code/"
   },
@@ -186,8 +182,6 @@
    "name": "Maine",
    "kind": "state",
    "statutes_url": "https://legislature.maine.gov/statutes/",
-   "statutes_gaps": "Sections with conflicting versions are held back.",
-   "statutes_whole": false,
    "constitution_url": "https://legislature.maine.gov/ros/LawsOfMaine/Content/documents/2024%20Constitution%20of%20Maine.pdf",
    "regulations_gaps": "The state's site refuses automated readers, so we could not load them."
   },
@@ -233,7 +227,7 @@
    "constitution_url": "https://www.sos.ms.gov/sites/default/files/publications/Mississippi_Constitution.pdf",
    "constitution_gaps": "Article 16 (medical marijuana) is left out because the Mississippi Supreme Court held it void in 2021.",
    "constitution_whole": true,
-   "regulations_gaps": "Not loaded yet."
+   "regulations_gaps": "The state's site refuses automated readers, so we could not load them."
   },
   {
    "code": "MO",
@@ -300,7 +294,7 @@
    "statutes_gaps": "Sections with conflicting versions are held back.",
    "statutes_whole": false,
    "constitution_url": "https://www.sos.nm.gov/wp-content/uploads/2025/01/NM_Constitution_-2025-for-SOS.pdf",
-   "regulations_gaps": "The state's site could not be read automatically when we last tried."
+   "regulations_url": "https://www.srca.nm.gov/nmac-home/nmac-titles/"
   },
   {
    "code": "NY",
@@ -308,7 +302,7 @@
    "kind": "state",
    "statutes_url": "https://legislation.nysenate.gov/api/3/laws",
    "constitution_url": "https://www.nysenate.gov/legislation/laws/CNS",
-   "constitution_gaps": "The state's site refuses automated readers, so we link to it instead.",
+   "constitution_gaps": "The state's site turns automated readers away unless they register for a key, so we link to it instead.",
    "regulations_gaps": "The state publishes them through a private company, so we could not load them."
   },
   {
@@ -352,8 +346,8 @@
    "name": "Oregon",
    "kind": "state",
    "statutes_url": "https://www.oregonlegislature.gov/bills_laws/Pages/ORS.aspx",
-   "statutes_gaps": "2025 special-session and 2026 regular-session changes are not included, and 673 records with parallel versions are held back.",
-   "statutes_whole": false,
+   "statutes_gaps": "Changes made by the 2025 special session and the 2026 regular session are not included.",
+   "statutes_whole": true,
    "constitution_url": "https://www.oregonlegislature.gov/bills_laws/Pages/OrConst.aspx",
    "regulations_gaps": "The state's site could not be read automatically when we last tried."
   },
@@ -411,15 +405,14 @@
    "kind": "state",
    "statutes_url": "https://statutes.capitol.texas.gov/Download.aspx",
    "constitution_url": "https://tcss.legis.texas.gov/resources/CN/htm/CN.1.htm",
-   "regulations_gaps": "Not loaded yet."
+   "regulations_gaps": "Tables and forms that the state attaches as separate files are not included.",
+   "regulations_url": "https://texas-sos.appianportalsgov.com/rules-and-meetings?interface=VIEW_TAC"
   },
   {
    "code": "UT",
    "name": "Utah",
    "kind": "state",
    "statutes_url": "https://le.utah.gov/xcode/code.html",
-   "statutes_gaps": "Sections with parallel or contingent versions, images or unreadable symbols are held back.",
-   "statutes_whole": false,
    "constitution_url": "https://le.utah.gov/xcode/constitution.html",
    "regulations_url": "https://adminrules.utah.gov/public/home"
   },
@@ -428,10 +421,8 @@
    "name": "Vermont",
    "kind": "state",
    "statutes_url": "https://legislature.vermont.gov/statutes/",
-   "statutes_gaps": "Appendix titles (executive orders and municipal charters) are not included.",
-   "statutes_whole": false,
    "constitution_url": "https://legislature.vermont.gov/statutes/constitution-of-the-state-of-vermont",
-   "regulations_gaps": "Not loaded yet."
+   "regulations_gaps": "The state publishes them through a private company, so we could not load them."
   },
   {
    "code": "VA",
@@ -471,8 +462,6 @@
    "name": "Wyoming",
    "kind": "state",
    "statutes_url": "https://wyoleg.gov/stateStatutes/StatutesDownload",
-   "statutes_gaps": "Complex tables, conflicting extractions and unverified conditional provisions are held back.",
-   "statutes_whole": false,
    "constitution_url": "https://wyoleg.gov/statutes/compress/title97.pdf",
    "regulations_gaps": "The state's site could not be read automatically when we last tried."
   },

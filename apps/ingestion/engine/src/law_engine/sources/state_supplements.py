@@ -22,19 +22,8 @@ from lxml import html
 
 from law_engine.fetch import fetch
 from law_engine.model import LawRecord, Level, Source
-from law_engine.sources.regulation_text import GONE, Shelf, flat, join_marks, layout, lines_of, paragraphs, tidy_name, tree
-
-
-@dataclass(slots=True)
-class Section:
-    """One line of a state's list of its sections."""
-
-    number: str
-    name: str
-    url: str
-    path: tuple[Level, ...]  # used only where we hold no neighbour to copy it from
-    text: str | None = None  # known already where one page holds a whole chapter
-    void: bool = False  # the section's own page says that it is no law
+from law_engine.sources import more_state_supplements as more
+from law_engine.sources.regulation_text import GONE, Section, Shelf, flat, join_marks, layout, lines_of, paragraphs, tidy_name, tree
 
 
 @dataclass(slots=True, frozen=True)
@@ -431,22 +420,34 @@ SITES: dict[str, Site] = {
                "https://www.kslegislature.gov/b2025_26/laws/", "KS:KSA:{}", "K.S.A. {}", 29424, 0.7),
     "KY": Site(kentucky, kentucky_section, "Kentucky Revised Statutes", "Kentucky Legislative Research Commission",
                "https://apps.legislature.ky.gov/law/statutes/", "KY:KRS:{}", "KRS {}", 40462),
+    "LA": Site(more.louisiana, more.louisiana_section, "Louisiana Laws", "Louisiana State Legislature",
+               "https://legis.la.gov/legis/LawSearch.aspx", "", "", 52525),
+    "ME": Site(more.maine, more.maine_section, "Maine Revised Statutes", "Maine Revisor of Statutes",
+               "https://legislature.maine.gov/statutes/", "", "", 36002),
     "NE": Site(nebraska, nebraska_section, "Nebraska Revised Statutes", "Nebraska Legislature",
                "https://nebraskalegislature.gov/laws/browse-statutes.php", "NE:RS:{}", "Neb. Rev. Stat. § {}", 55677, 3.0),
     "ND": Site(north_dakota, north_dakota_section, "North Dakota Century Code", "North Dakota Legislative Council",
                "https://ndlegis.gov/general-information/north-dakota-century-code", "ND:NDCC:{}", "N.D. Cent. Code § {}", 29116),
     "NV": Site(nevada, None, "Nevada Revised Statutes", "Nevada Legislative Counsel Bureau",
                "https://www.leg.state.nv.us/nrs/", "NV:NRS:{}", "Nev. Rev. Stat. § {}", 47707),
+    "OR": Site(more.oregon, None, "Oregon Revised Statutes", "Oregon Legislative Counsel",
+               "https://www.oregonlegislature.gov/bills_laws/Pages/ORS.aspx", "OR:ORS:{}", "Or. Rev. Stat. § {}", 65625),
     "RI": Site(rhode_island, rhode_island_section, "Rhode Island General Laws", "Rhode Island General Assembly",
                "https://webserver.rilegislature.gov/Statutes/", "RI:RIGL:{}", "R.I. Gen. Laws § {}", 35254),
     "SD": Site(south_dakota, south_dakota_section, "South Dakota Codified Laws", "South Dakota Legislative Research Council",
                "https://sdlegislature.gov/Statutes", "SD:SDCL:{}", "S.D. Codified Laws § {}", 45884, headings=False),
+    "UT": Site(more.utah, None, "Utah Code", "Utah State Legislature",
+               "https://le.utah.gov/xcode/code.html", "UT:UC:{}", "Utah Code § {}", 27740),
+    "VT": Site(more.vermont, None, "Vermont Statutes, appendices", "Vermont General Assembly",
+               "https://legislature.vermont.gov/statutes/", "", "", 3011, 30.0),  # the pause that the site asks for
+    "WY": Site(more.wyoming, None, "Wyoming Statutes", "Wyoming Legislative Service Office",
+               "https://wyoleg.gov/stateStatutes/StatutesDownload", "WY:WS:{}", "Wyo. Stat. § {}", 20521),
 }
 
 
 class Supplement:
-    """What one state's site has and `held` does not. `held` maps the numbers
-    we have to where they sit in the code."""
+    """What one state's site has and `held` does not. `held` maps the
+    identifiers we have, in lower case, to where they sit in the code."""
 
     def __init__(self, root: Path, code: str, held: dict[str, tuple[Level, ...]]) -> None:
         self.site = site = SITES[code]
@@ -464,12 +465,14 @@ class Supplement:
         self.shelf = Shelf(get)
         self._unread: list[Section] = []
         self.missing: list[str] = []  # listed, but with no text we could read
-        # The new sections, under the number of the held section they follow.
+        # The new sections, under the identifier of the held section they follow.
         self.after: dict[str | None, list[Section]] = {}
         listed, previous, waiting = 0, None, []
         for s in site.sections(self.shelf):
             listed += 1
-            key = s.number.lower()
+            s.identifier = s.identifier or site.identifier.format(s.number)
+            s.citation = s.citation or site.cite.format(s.number)
+            key = s.identifier.lower()
             if key in held:
                 # The first sections of a chapter sit where the next one we hold does.
                 for w in waiting:
@@ -509,15 +512,18 @@ class Supplement:
         pages = {s.url for s in self._unread}
         self.missing += [url for url in self.shelf.unread if url not in pages]
         self.found = sum(map(len, self.after.values()))
-        self._seen: dict[str, int] = {}
+        self._seen: dict[str, list[str]] = {}
 
     def records(self, previous: str | None) -> Iterator[LawRecord]:
         for s in self.after.pop(previous, ()):
-            n = self._seen[s.number] = self._seen.get(s.number, 0) + 1
+            if self._seen.setdefault(s.identifier, []).count(s.text):
+                continue  # the same words twice
+            self._seen[s.identifier].append(s.text)
+            n = len(self._seen[s.identifier])
             again = f" [{n}]" if n > 1 else ""  # printed as it is and as it will be
             yield LawRecord(
-                identifier=self.site.identifier.format(s.number) + again,
-                citation=self.site.cite.format(s.number) + again,
+                identifier=s.identifier + again,
+                citation=s.citation + again,
                 section_number=s.number,
                 heading=self.site.headings and s.name or None,
                 text=s.text,

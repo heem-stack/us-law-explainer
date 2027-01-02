@@ -7,6 +7,8 @@
                                     CA-statutes, IA-regulations; or 'constitutions' or
                                     'regulations' for every state's
   law-engine download [CODES...]    only fetch the state codes, checksum-verified
+  law-engine collect JOB            only fetch one body of law that is read page by page,
+                                    such as IL-regulations; a repeat goes on where it stopped
   law-engine coverage               rebuild the coverage ledger and print it
 """
 
@@ -104,6 +106,9 @@ def main(argv: list[str] | None = None) -> int:
             c.add_argument("--jobs", type=int, default=4)
             c.add_argument("--max-shrink", type=float, default=0.05,
                            help="refuse a release missing more than this share of current sections")
+    c = sub.add_parser("collect")
+    c.add_argument("job", choices=[*(f"{x}-constitution" for x in SITES), *(f"{x}-regulations" for x in BOOKS)], metavar="JOB")
+    c.add_argument("--data", type=Path, default=Path("data"))
     sub.add_parser("coverage")
     a = p.parse_args(argv)
 
@@ -111,6 +116,11 @@ def main(argv: list[str] | None = None) -> int:
         with psycopg.connect(dsn()) as conn:
             coverage.sync_catalog(conn)
             print(coverage.report(conn))
+        return 0
+
+    if a.command == "collect":
+        src = source(a.data, a.job)
+        print(f"{a.job}: {len(src.found)} sections read, {len(getattr(src, 'missing', []))} listed but not read")
         return 0
 
     jobs_wanted, unknown = jobs_for(a.codes or ["all"])

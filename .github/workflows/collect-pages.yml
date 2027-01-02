@@ -1,0 +1,71 @@
+# Reads the pages of a state whose site is too slow for one "Load laws" run, and
+# keeps them for it. It never touches the database, so other loads can go on.
+#
+# Illinois asks for 10 seconds between its 54,700 files: about 6 days. A run
+# reads for 5 hours, saves what it has and starts the next run, which goes on
+# from there. The last one starts "Load laws" with the saved pages.
+name: Collect pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        description: "One place that is read page by page, such as IL-regulations"
+        required: true
+      round:
+        description: "Which run of the series this is (the runs count for themselves)"
+        default: "1"
+
+permissions:
+  contents: read
+  actions: write # starts the next run
+
+concurrency:
+  group: collect-pages-${{ inputs.code }} # never two readers on one state's site
+
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      CODE: ${{ inputs.code }}
+      ROUND: ${{ inputs.round }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Take up the pages of the run before
+        uses: actions/cache/restore@v5
+        with:
+          path: data
+          key: laws-${{ inputs.code }}-${{ github.run_id }}
+          restore-keys: laws-${{ inputs.code }}-
+      - name: Read for up to 5 hours
+        id: read
+        run: |
+          pip install -q ./apps/ingestion/engine
+          pages() { find data -type f 2>/dev/null | wc -l; }
+          before=$(pages)
+          code=0
+          timeout 300m law-engine collect "$CODE" || code=$?
+          echo "Pages held: $before before, $(pages) now."
+          echo "new=$(( $(pages) - before ))" >> "$GITHUB_OUTPUT"
+          if [ "$code" = 0 ]; then echo "done=yes" >> "$GITHUB_OUTPUT"; fi
+      - name: Keep the pages
+        if: steps.read.outputs.new > 0
+        uses: actions/cache/save@v5
+        with:
+          path: data
+          key: laws-${{ inputs.code }}-${{ github.run_id }}
+      - name: Start what comes next
+        run: |
+          if [ "${{ steps.read.outputs.done }}" = yes ]; then
+            gh workflow run load-laws.yml --ref "$GITHUB_REF_NAME" -f codes="$CODE" -f carry_on=true
+          elif [ "${{ steps.read.outputs.new }}" -lt 100 ] || [ "$ROUND" -ge 45 ]; then
+            echo "::error::Too little progress to go on. The pages read so far are kept."; exit 1
+          else
+            gh workflow run collect-pages.yml --ref "$GITHUB_REF_NAME" -f code="$CODE" -f round="$((ROUND + 1))"
+          fi

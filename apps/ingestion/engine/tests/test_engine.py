@@ -13,6 +13,7 @@ from law_engine.cli import dsn
 from law_engine.loader import ShrinkError, load
 from law_engine.model import Jurisdiction, LawRecord, Level, Release, Source
 from law_engine.sources.open_state_codes import OpenStateCodes, _copied_on, _normalise, _path, canonical_hash
+from law_engine.sources.state_supplements import SITES
 
 SOURCE = Source("t-1", "Test edition", "P", False, "https://x.test", "PD", "Credit P", date(2026, 1, 1), None)
 PLACE = Jurisdiction("WY", "Testland", "state")
@@ -136,7 +137,8 @@ def _row(n, text="Texte légal."):
             "status": "active", "effective_date": None, "source_version_date": None, "source_url": None, "edition": {}}
 
 
-def test_a_section_altered_after_publication_is_not_loaded(tmp_path):
+def test_a_section_altered_after_publication_is_not_loaded(monkeypatch, tmp_path):
+    monkeypatch.delitem(SITES, "WY")
     folder = _edition(tmp_path, [_row(1), _row(2)])
     with gzip.open(folder / "data.jsonl.gz", "wt", encoding="utf-8") as fh:
         fh.writelines(json.dumps(r) + "\n" for r in [_row(1), _row(2, "Tampered.")])

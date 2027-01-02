@@ -64,7 +64,7 @@ class StateConstitution:
             file = root / sha1(url.encode()).hexdigest()[:16]
             if not file.exists():
                 fetch(url, file)
-                time.sleep(0.3)
+                time.sleep(site.pause)
             newest = max(newest, file.stat().st_mtime)
             return file
 
@@ -351,7 +351,81 @@ def _utah(get: Get) -> Iterator[Page]:
             yield Page(url, [x for x in lines if x not in dates] + [f"[{x}]" for x in dates])
 
 
+# A reader that already knows where each article and section starts says so with these marks.
+_MARKED = {"article": r"⁂A (?P<num>[^|]*)\|(?P<name>.*)$", "section": r"⁂S (?P<num>[^|]*)\|(?P<rest>.*)$"}
+
+
+def _alabama(get: Get) -> Iterator[Page]:
+    """The state's own list of every article and section, in pages of 500. After
+    the constitution proper come the amendments that hold for one county."""
+    url, rows = "https://alaleg.gov/api/constitution?page=", []
+    for n in range(1, 50):
+        rows += (more := json.loads(get(f"{url}{n}").read_text("utf-8")))
+        if len(more) < 500:
+            break
+    names: dict[str, tuple[str, str]] = {}
+    for row in sorted(rows, key=lambda r: int(r["sortOrder"])):
+        if row["type"] != "Section":
+            # A county's chapters and articles only group its sections.
+            name = (row["catchLine"] or "").strip(" .")
+            names[row["codeId"]] = {"Article": (row["displayId"], name), "Title": (name, "")}.get(row["type"]) if row["parentId"] is None or row["type"] == "Title" else names[row["parentId"]]
+            continue
+        heading = (row["catchLine"] or "").strip()
+        if row["content"] and not re.match(r"(Repealed|Reserved)\b|.*\(Repealed\)", heading):
+            article, name = names[row["parentId"]]
+            yield Page("https://alison.legislature.state.al.us/constitution", [f"⁂A {article}|{name}", f"⁂S {row['displayId']}|{heading}", *html_lines(f"<div>{row['content']}</div>".encode(), "/*")])
+
+
+def _alabama_cite(s: Section) -> str:
+    return f"art. {s.article}, § {s.number}" if re.fullmatch("[IVXLC]+", s.article) else f"{s.article}, § {s.number}"
+
+
+_HAWAII_NOTES = re.compile(r"(?:Revision |Editor's )?Notes?$|Cross References?$|Attorney General Opinions?$|Law Journals and Reviews$|Case Notes$|Rules? of Court$|Previous$|Research and Practice|Vol01_", re.I)
+
+
+def _colorado(get: Get) -> Iterator[Page]:
+    """The state's annotated volume, without its tables of contents and the old
+    sections that its notes quote in full."""
+    for page in one_html("https://olls.info/crs/crs2026-title-00.htm")(get):
+        lines, quoting = [], False
+        for line in page.lines:
+            quoting = line.startswith("Historical background of") or quoting and line != "ANNOTATION"
+            if quoting or re.match(r"Sec\. \d+\w*\. ", line):
+                continue
+            # "Section 44. 1." is how the page prints section 44.1.
+            lines += ["ARTICLE SCHEDULE", line] if line == "Schedule" else [re.sub(r"^(Section \d+)\. (\d+\.) ", r"\1.\2 ", line)]
+        yield Page(page.url, lines)
+
+
+def _hawaii(get: Get) -> Iterator[Page]:
+    index = "https://data.capitol.hawaii.gov/hrscurrent/Vol01_Ch0001-0042F/05-CONST/"
+    files = (a.rpartition("/")[2] for a in html.fromstring(get(index).read_bytes()).xpath("//a/@href"))
+    names: dict[str, str] = {}
+    for file in sorted({f for f in files if re.match(r"CONST_\d{4}-.*\.htm$", f)}):
+        lines = html_lines(get(index + file).read_bytes())
+        article = _numeral(int(file[6:10]))
+        if lines[0] == f"ARTICLE {article}":  # only the first file of an article names it
+            names[article] = lines[1]
+        out = [f"⁂A {article}|{names.get(article, '')}"]
+        at = next((i for i, line in enumerate(lines) if re.match(r"\[?Sections? \[?\d", line)), None)
+        if at is None:  # an article of one section, which has no number
+            at = lines.index("Note") + 2 if "Note" in lines else 2
+            body = lines[at:]
+        else:
+            m = re.match(r"\[?Sections? \[?([\d.]+)\]?\.\]?\s*(.*)", lines[at])
+            out.append(f"⁂S {m[1].rstrip('.')}|{lines[at - 1] if at else ''}")
+            body = [m[2], *lines[at + 1 :]]
+        end = next((i for i, line in enumerate(body) if _HAWAII_NOTES.match(line)), len(body))
+        if not re.match(r"\[(?:Omitted|Repealed|Reserved)|REPEALED", body[0]):
+            yield Page(index + file, out + [line for line in body[:end] if line])
+
+
+def _numeral(n: int) -> str:
+    return "".join("X" * (n // 10)) + ("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")[n % 10]
+
+
 SITES: dict[str, Site] = {
+    "AL": Site("Alabama Legislature", "https://alison.legislature.state.al.us/constitution", _alabama, **_MARKED, sections=1157, cite=_alabama_cite, pause=10),  # seconds, as the site asks
     "AK": Site(
         "Alaska Legislature",
         "https://akleg.gov/docs/pdf/Alaska_Constitution.pdf",
@@ -389,6 +463,19 @@ SITES: dict[str, Site] = {
         heading=None,
         sections=376,
     ),
+    "CO": Site(
+        "Colorado Office of Legislative Legal Services",
+        "https://content.leg.colorado.gov/publication-search",
+        _colorado,
+        start=r"ARTICLE I$",
+        article=r"ARTICLE (?P<num>[IVXL]+|SCHEDULE)(?P<name>)$",
+        name_next=True,
+        section=rf"Section {NUMBER}\. (?P<rest>.*)$",
+        notes=r"(Source|Editor's note|Cross references|Law reviews)\s*:|ANNOTATION$|Law reviews\.",
+        omit=r"\((Repealed|Deleted by amendment)\)",
+        sections=367,
+        cite=lambda s: f"sched. § {s.number}" if s.article == "SCHEDULE" else _cite(s),
+    ),
     "CT": Site(
         "Connecticut General Assembly",
         "https://www.cga.ct.gov/asp/Content/constitutions/Constitution_State_CT.pdf",
@@ -417,6 +504,7 @@ SITES: dict[str, Site] = {
         drop=r"SECTION \w+\.[^—]*$|Sec\.$",
         sections=207,
     ),
+    "HI": Site("Hawaii State Legislature", "https://data.capitol.hawaii.gov/hrscurrent/Vol01_Ch0001-0042F/05-CONST/", _hawaii, **_MARKED, sections=168),
     "IA": Site(
         "Iowa Legislature",
         "https://www.legis.iowa.gov/law/statutory/constitution",

@@ -1,6 +1,6 @@
 """State regulations whose sites serve their pages as data: Montana, Kansas,
 Idaho, Indiana, Nebraska, Utah and Delaware; Florida's Word files; Michigan's PDFs;
-and West Virginia's Word files."""
+West Virginia's Word files; and Arkansas's pages, one rule each."""
 
 from __future__ import annotations
 
@@ -515,6 +515,43 @@ def west_virginia_series(shelf: Shelf, page: str, path: tuple[Level, ...], url: 
             longest[number] = -1
             lines = paragraphs(body) if "\f" in page else [flat(x) for x in body.split("\n") if x.strip()]
             yield from _rule(shelf, ours + number, heading, "\n".join(lines), path, url)
+
+
+def arkansas(shelf: Shelf) -> Iterator[Rule]:
+    site = "https://codeofarrules.arkansas.gov/"
+    names = ("title", "chapter", "subchapter", "part", "subpart")
+
+    def under(kind: str, unit: dict) -> list[dict]:
+        ids = "&".join(f"{n}ID={unit.get(f'{n}ID') or ''}" for n in names)
+        return _json(shelf.fetch(f"{site}Home/GetRulesTreeViewData?levelType={kind.upper()}&{ids}"))
+
+    def walk(unit: dict, path: tuple[Level, ...], below: tuple[str, ...]) -> Iterator[Rule]:
+        for item in under(below[0], unit):
+            if item["nodeType"] == "SECTION":
+                ids = "&".join(f"{n}={item[k]}" for n, k in (("titleID", "titleID"), ("chapterID", "chapterID"), ("subChapterID", "subchapterID"),
+                                                              ("partID", "partID"), ("subPartID", "subpartID"), ("sectionID", "sectionID")))
+                url = f"{site}Rules/Rule?levelType=section&{ids}"
+                if page := shelf.get(url):
+                    yield from arkansas_rule(shelf, tree(page), item, path, url)
+            elif item["hasChildren"] and len(below) > 1:  # appendices, which are mostly forms, have none
+                yield from walk(item, (*path, Level(below[0], item["nodeNumber"], tidy_name(item["nodeText"]))), below[1:])
+
+    for title in under("title", {}):
+        if title["hasChildren"]:
+            yield from walk(title, (Level("title", title["nodeNumber"], tidy_name(title["nodeText"])),), (*names[1:], "section"))
+
+
+def arkansas_rule(shelf: Shelf, page: html.HtmlElement, item: dict, path: tuple[Level, ...], url: str) -> Iterator[Rule]:
+    number, (heading, _, rest) = item["nodeCitation"], item["nodeText"].strip().partition("\t")  # some headings run on into the text
+    lines = lines_of(words[0]) if (words := page.xpath("//div[@id='docxContent']")) else []
+    # The page repeats the number and heading, sometimes with the number misprinted.
+    if lines and (lines[0].startswith(number) or re.match(rf"\d+ CAR § [\d-]+\.\s*{re.escape(heading[:20])}", lines[0])):
+        lines = lines[1:]
+    if rest.strip() and not (lines and lines[0].startswith(flat(rest)[:40])):
+        lines = [flat(rest), *lines]
+    notes = "" if words else flat(" ".join(page.xpath("//*[contains(@class, 'tab-content')]//text()")))
+    gone = "[Reserved]" in heading or "was repealed by" in notes
+    yield from _rule(shelf, number, flat(heading), "\n".join(lines), path, url, gone)
 
 
 def _run_in(lines: list[str]) -> tuple[str, str]:

@@ -229,3 +229,32 @@ Hampshire laws above.
 
 One slip came with this round: the page still said "we only searched Texas law" when a federal law was in the list.
 It now says when federal law was included.
+
+## Fifth round: the newly loaded state laws (27 December 2026)
+
+The law engine loaded the statutes that were missing for Hawaii, Idaho, Kansas, Kentucky, Nebraska, Nevada, North Dakota,
+Rhode Island and South Dakota. Checked on the live site before any change here:
+
+| Search | Before the laws were loaded | After |
+| --- | --- | --- |
+| Do I need car insurance in Hawaii | not held | found, but not the main law first |
+| Trespassing in Kansas | not held | first |
+| Drunk driving in Kentucky | not held | first |
+| Drunk driving in Hawaii | not held | second |
+| Seat belts in New Hampshire, homeschooling in Tennessee | not held | still not held |
+
+Fixed:
+
+- 576 of the new laws are listed as the main laws of their topics (451 topics that had no law for that state). Each was
+  looked up on the live site and its heading read; laws on another subject, repealed or not held were left out.
+- A state citation copied the way we write it ("Okla. Stat. tit. 47, § 11-902") was read as loose words, so a law we do
+  not hold brought up others that share its numbers. It is now looked up exactly (all but a few unusual codes, such as New York court acts), and the page
+  says no matching law was found.
+- State regulations are found by the short names people use: "WAC 296-155-716", "NAC 449.364", "LAC 33:V.5117",
+  "18 AAC 60.200", "K.A.R. 28-1-2", "Rule 64B8-9.007, F.A.C." and others, for the 23 states whose rules we load. Before,
+  these brought up unrelated federal rules. 1,894 of 1,895 rule citations taken from the live site are read back exactly.
+  This part cannot be tried on real rules until it is live, because the local copy holds none.
+- Kansas numbers with a comma ("K.S.A. 58-25,108") were cut at the comma.
+
+The 739 earlier questions, asked of the same local copy, give the same results as before, but for one: the Kansas furniture warranty question finds its
+law third instead of second.

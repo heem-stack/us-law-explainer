@@ -214,3 +214,48 @@ def test_a_passage_from_the_middle_says_so(db_session):
     _law(db_session, j, "Long. Code § 1", "Fences", "Opening words. " + "Filler sentence here. " * 80 + "A zebra needs a fence.")
     assert hybrid_search(db_session, "zebra fence")[0]["snippet"].startswith("...")
     assert hybrid_search(db_session, "Long. Code § 1")[0]["snippet"].startswith("Opening words.")
+
+
+def test_a_citation_that_ends_in_a_note_is_still_found(db_session):
+    j = make_jurisdiction(db_session, name="Oklahoma")
+    _law(db_session, j, "Okla. Stat. tit. 47, § 11-901 (Rule 2)", "Reckless driving", "No one may drive recklessly.")
+    _law(db_session, j, "Okla. Stat. tit. 47, § 11-955", "Towing", "See section 11-902.")
+
+    assert _citations(db_session, "Okla. Stat. tit. 47, § 11-901") == ["Okla. Stat. tit. 47, § 11-901 (Rule 2)"]
+    assert _citations(db_session, "Okla. Stat. tit. 47, § 11-902") == []
+
+
+@pytest.mark.parametrize("query, state, citation", [
+    ("WAC 296-155-716", "Washington", "wash. admin. code § 296-155-716"),
+    ("what does WAC 296-155-716(2) say", "Washington", "wash. admin. code § 296-155-716"),
+    ("Washington Administrative Code 296-155-716", "Washington", "wash. admin. code § 296-155-716"),
+    ("NAC 449.364", "Nevada", "nev. admin. code § 449.364"),
+    ("1 NAC 2-001", "Nebraska", "1 nac 2-001"),
+    ("441 IAC 78.16", "Iowa", "iowa admin. code r. 441-78.16"),
+    ("410 IAC 1-2-3", "Indiana", "410 iac 1-2-3"),
+    ("N.D.A.C. 33.1-24-05-532", "North Dakota", "n.d. admin. code § 33.1-24-05-532"),
+    ("ARSD 20:14:10:07", "South Dakota", "s.d. admin. r. 20:14:10:07"),
+    ("LAC 33:V.5117.A", "Louisiana", "la. admin. code tit. 33:v.5117"),
+    ("18 AAC 60.200(b)", "Alaska", "alaska admin. code tit. 18 aac 60.200"),
+    ("103 KAR 8:160", "Kentucky", "103 kar 8:160"),
+    ("K.A.R. 28-1-2", "Kansas", "kan. admin. regs. § 28-1-2"),
+    ("Rule 64B8-9.007, F.A.C.", "Florida", "fla. admin. code r. 64b8-9.007"),
+    ("IDAPA 16.03.09.010.02", "Idaho", "idaho admin. code r. 16.03.09.010"),
+    ("ARM 37.104.101", "Montana", "mont. admin. r. 37.104.101"),
+    ("UAC R1-2-1", "Utah", "utah admin. code r. r1-2-1"),
+    ("Mich Admin Code R 325.1001", "Michigan", "mich. admin. code r 325.1001"),
+    ("10 C.S.R. 10-6.020", "Missouri", "10 csr 10-6.020"),
+    ("47 CSR 9-5", "West Virginia", "w. va. code r. § 47-9-5"),
+    ("216 RICR 40-05-27.5", "Rhode Island", "216-ricr-40-05-27.5"),
+    ("12 VAC 5-410-10", "Virginia", "12vac5-410-10"),
+    ("7 DE Admin. Code 1101", "Delaware", "7 del. admin. code 1101"),
+    ("Minnesota Rules, part 7035.0300", "Minnesota", "minn. r. 7035.0300"),
+    ("S.C. Reg. 61-105", "South Carolina", "s.c. code ann. regs. 61-105"),
+])
+def test_state_rules_are_read_by_their_short_names(query, state, citation):
+    assert read_state_citation(query) == (state, citation)
+
+
+@pytest.mark.parametrize("query", ["I broke my arm 2.5 years ago", "240 VAC 10-20 outlet", "fac 40 hours"])
+def test_everyday_words_are_not_state_rules(query):
+    assert read_state_citation(query) is None

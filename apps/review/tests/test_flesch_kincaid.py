@@ -60,3 +60,8 @@ def test_in_target_band():
     assert in_target_band(5.0) is True
     assert in_target_band(3.9) is False
     assert in_target_band(6.1) is False
+
+
+def test_each_item_of_a_list_counts_as_a_sentence():
+    items = ["The tenant must pay rent", "The tenant must keep the home clean", "The tenant must not break things"]
+    assert flesch_kincaid_grade("- " + ";\n- ".join(items)) == flesch_kincaid_grade(". ".join(items))

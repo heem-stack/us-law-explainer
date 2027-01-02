@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Law } from "@/lib/api/types";
 import { ordinal } from "@/lib/format";
+import { summaryBlocks } from "@/lib/summary-blocks";
 import { ReadAloudButton } from "./ReadAloudButton";
 
 /**
@@ -24,7 +25,30 @@ export function PlainLanguagePanel({ summary }: { summary: Law["summary"] }) {
       </div>
       {summary ? (
         <>
-          <p className="mt-4 max-w-[62ch] whitespace-pre-line text-[19px] leading-[31px] text-ink-900">{summary.text}</p>
+          <div className="mt-4 max-w-[62ch] space-y-4 text-[19px] leading-[31px] text-ink-900">
+            {summaryBlocks(summary.text).map((block, index) =>
+              block.kind === "text" ? (
+                <p key={index} className="whitespace-pre-line">
+                  {block.text}
+                </p>
+              ) : (
+                <ul key={index} className="list-disc space-y-1 pl-6">
+                  {block.items.map((item, position) => (
+                    <li key={position}>
+                      {item.text}
+                      {item.children.length > 0 && (
+                        <ul className="list-[circle] space-y-1 pl-6">
+                          {item.children.map((child, place) => (
+                            <li key={place}>{child}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ),
+            )}
+          </div>
           <p className="mt-4 text-[15px] text-ink-500">
             {summary.gradeLevel !== null &&
               `Written at about a ${ordinal(Math.max(1, Math.round(summary.gradeLevel)))}-grade reading level. `}

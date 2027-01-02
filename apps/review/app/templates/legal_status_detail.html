@@ -31,7 +31,16 @@
          {% if citation_check.absolute_url %}<a href="https://www.courtlistener.com{{ citation_check.absolute_url }}" target="_blank" rel="noopener">Read the full opinion</a>{% endif %}
       </p>
     {% elif citation_check.status == "ambiguous" %}
-      <p><span class="pill pill-citation-ambiguous">Multiple matches</span> Work out which case this is before you rely on it.</p>
+      <p><span class="pill pill-citation-ambiguous">Multiple matches</span> {% if impact.verification_status == "ai_candidate" %}Choose the one you mean.{% else %}These cases share the citation.{% endif %}</p>
+      <div class="field">
+        {% for match in citation_check.matches %}
+        {% if impact.verification_status == "ai_candidate" %}<label class="choice"><input type="radio" name="cluster_id" value="{{ match.cluster_id }}" form="case-review" />{% else %}<p>{% endif %}
+          {{ match.case_name or "Unnamed case" }}{% if match.date_filed %}, {{ match.date_filed }}{% endif %}
+        {% if impact.verification_status == "ai_candidate" %}</label>{% endif %}
+        {% if match.absolute_url %}<a href="https://www.courtlistener.com{{ match.absolute_url }}" target="_blank" rel="noopener" aria-label="Read the opinion in {{ match.case_name or 'this case' }}">Read the opinion</a>{% endif %}
+        {% if impact.verification_status != "ai_candidate" %}</p>{% endif %}
+        {% endfor %}
+      </div>
     {% elif citation_check.status == "not_found" %}
       <p><span class="pill pill-citation-notfound">Not found</span> CourtListener has no case with this citation. Reject this one.</p>
     {% else %}
@@ -41,7 +50,7 @@
     <h3>Step 2. Does the case support this claim? (you decide)</h3>
     {% if impact.verification_status == "ai_candidate" %}<p>Read the opinion above, then confirm or reject.</p>{% endif %}
 
-    <form method="post" action="/review/legal-status/{{ impact.id }}">
+    <form id="case-review" method="post" action="/review/legal-status/{{ impact.id }}">
       {% if impact.verification_status == "ai_candidate" %}
       <div class="field">
         <label for="explanation">What it means, for readers (shown on the site)</label>

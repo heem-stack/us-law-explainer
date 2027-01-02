@@ -83,6 +83,14 @@ test("an earlier version can be read, and its ruling is explained", async ({ pag
   await expect(page.getByText("Rule 1.").first()).toBeVisible();
 });
 
+test("a list in a summary is a real list", async ({ page }) => {
+  await openLaw(page, "42 U.S.C. § 1983");
+  const summary = page.getByRole("region", { name: "Plain-language summary" });
+  await expect(summary.getByRole("listitem").filter({ hasText: /^a police officer; or$/ })).toBeVisible();
+  await expect(summary.getByRole("listitem").getByRole("listitem")).toHaveText(["a jail guard; or", "a school official."]);
+  await expect(summary).not.toContainText("- a");
+});
+
 test("related laws link to each other", async ({ page }) => {
   await openLaw(page, "18 U.S.C. § 1001");
   await page.getByRole("link", { name: /42 U\.S\.C\. § 1983/ }).click();

@@ -439,6 +439,8 @@ BOOKS: dict[str, Book] = {
                "https://app.leg.wa.gov/wac/", "Wash. Admin. Code § {}", 51263),
     "WV": Book(sites.west_virginia, "West Virginia Code of State Rules", "West Virginia Secretary of State",
                "https://apps.sos.wv.gov/adlaw/csr/", "W. Va. Code R. § {}", 14303),
+    "AR": Book(sites.arkansas, "Code of Arkansas Rules", "Arkansas Bureau of Legislative Research",
+               "https://codeofarrules.arkansas.gov/Rules/Search", "{}", 21654),
     "DE": Book(sites.delaware, "Delaware Administrative Code", "Delaware Registrar of Regulations",
                "https://regulations.delaware.gov/AdminCode", "{}", 9005),
     "FL": Book(sites.florida, "Florida Administrative Code", "Florida Department of State",

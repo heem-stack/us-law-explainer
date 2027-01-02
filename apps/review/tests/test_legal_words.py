@@ -33,3 +33,29 @@ def test_terms_without_an_exact_everyday_phrase_are_kept_and_explained():
 ])
 def test_legalese_left_in_a_rewrite(text, found):
     assert legalese(text) == found
+
+
+@pytest.mark.parametrize("text", [
+    "sent later if, in the judgment of the provider, that is needed",
+    "transfer an estate or interest in land",
+    "adopted under the Administrative Procedure Act",
+    "a bond or serial note issue",
+])
+def test_a_term_used_in_another_sense_is_not_explained(text):
+    assert words_to_know(text) == []
+
+
+def test_a_term_used_in_its_legal_sense_is_explained():
+    assert [term for term, _ in words_to_know("The court enters a judgment against the estate.")] == ["judgment", "estate"]
+
+
+@pytest.mark.parametrize(
+    ("part", "phrase"),
+    [
+        ("The holder shall mail the lessee a document.", "person or business leasing"),
+        ("The lessee of the vehicle shall sign.", "person or business leasing"),
+        ("The lessee shall leave the premises clean.", "tenant"),
+    ],
+)
+def test_lessee_is_a_tenant_only_when_the_lease_is_of_property(part, phrase):
+    assert phrase in [wording for _, wording in everyday_wording(part)]

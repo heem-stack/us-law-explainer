@@ -67,6 +67,14 @@ def jobs_for(codes: list[str]) -> tuple[list[str], list[str]]:
 
 
 def load_one(root: Path, job: str, max_shrink: float) -> str:
+    try:
+        return _load_one(root, job, max_shrink)
+    except httpx.HTTPStatusError as exc:
+        # This error can't be sent between processes: it would stop every other load too.
+        raise OSError(str(exc)) from None
+
+
+def _load_one(root: Path, job: str, max_shrink: float) -> str:
     start = time.monotonic()
     src = source(root, job)
     with psycopg.connect(dsn()) as conn:

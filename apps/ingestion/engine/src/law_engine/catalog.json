@@ -42,7 +42,7 @@
    "statutes_url": "https://arkleg.state.ar.us/",
    "constitution_url": "https://digitalheritage.arkansas.gov/constitutions/2",
    "constitution_gaps": "The state's site could not be read automatically when we last tried, so we link to it instead.",
-   "regulations_gaps": "Not loaded yet.",
+   "regulations_gaps": "We hold the rules themselves, not their appendices, which are mostly forms.",
    "regulations_url": "https://codeofarrules.arkansas.gov/Rules/Search"
   },
   {

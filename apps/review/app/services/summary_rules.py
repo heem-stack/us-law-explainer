@@ -179,6 +179,7 @@ _REMARK = (
 
 # Numbers that are an outline or a pointer to another law, not an amount.
 _NOT_AMOUNTS = [
+    r"(?:(?<=[.;:])|(?<=[.;:]\s))\d{1,2}\.(?=[A-Z])",  # "if it is: 1.Already covered ... 2.A motorboat"
     r"(?m)^\s*\d{1,2}\.(?=\s)",
     r"\b\d+[A-Za-z]?(?:[.-]\d+[A-Za-z]?)*\.\d{3,}\b|\b\d{1,3}-\d+(?:[.-]\d+)*\b",
     r"\b(?:s|ss|secs?|§+|ORS|RCW|IC)\.?\s*\d[\w.:-]*(?:\s*(?:,|or|and|to)\s*\d[\w.:-]*)*",
@@ -274,6 +275,13 @@ def problems(law: str, rewrite: str) -> list[str]:
         found.append("the law does not say that all the listed items are needed")
     if _has(r"\bany of (?:these|the following)\b", rewrite) and not _has(r"\bor\b|\bany\b|\beither\b|\bone\b", law):
         found.append("the law does not say that any one of the listed items is enough")
+
+    if re.match(r"\s*- ", rewrite):
+        found.append("the list has no opening words: first say who must, may or cannot do what is listed")
+    if _has(r"\bvotes? (?:up)?on\b", law) and _has(r"\bvotes? to (?:adopt|approve|pass)\b", rewrite) and not _has(r"\bvotes? to\b", law):
+        found.append('the law has them vote on it, and they can vote no; write "vote on whether to"')
+    if _has(r"\b(?:any|one) of (?:such|these|those) purposes\b|\b(?:any )?such purposes?\b", law) and _has(r"\bany purpose\b", rewrite):
+        found.append('"any purpose" is wider than the law, which means only the purposes it lists')
 
     if _has(_REMARK, rewrite):
         found.append("a stray remark about the text itself")

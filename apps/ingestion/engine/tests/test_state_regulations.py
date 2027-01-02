@@ -1,13 +1,14 @@
 """State regulations, on small pages shaped like each state's own."""
 
 import json
+import pickle
 import zipfile
 
 import httpx
 import pytest
 from lxml import html
 
-from law_engine import coverage
+from law_engine import cli, coverage
 from law_engine.cli import jobs_for
 from law_engine.model import Level
 from law_engine.sources import more_state_regulations as more
@@ -522,6 +523,35 @@ def test_words_struck_out_of_a_law_are_left_out(tmp_path):
     assert sites.rich_text(r"{\rtf1 A dog {\strike may }\strike can \strike0 must be on a leash.}") == "A dog must be on a leash."
 
 
+def test_arkansas_walks_down_to_each_rule_and_skips_appendices(tmp_path):
+    unit = lambda kind, number, **more: {"nodeType": kind, "nodeNumber": number, "nodeText": f"{kind} NAME", "nodeCitation": None, "hasChildren": True,  # noqa: E731
+                                         "titleID": 3, "chapterID": None, "subchapterID": None, "partID": None, "subpartID": None, "sectionID": None} | more
+    rule = lambda n, name: unit("SECTION", str(n), hasChildren=False, nodeCitation=f"3 CAR § 1-10{n}", nodeText=name, chapterID=15, subchapterID=19, partID=12, subpartID=70, sectionID=n)  # noqa: E731
+    answers = {
+        "TITLE": [unit("TITLE", "3"), unit("TITLE", "4", titleID=4, hasChildren=False)],
+        "CHAPTER": [unit("CHAPTER", "I", chapterID=15)],
+        "SUBCHAPTER": [unit("SUBCHAPTER", "A", chapterID=15, subchapterID=19)],
+        "PART": [unit("PART", "1", chapterID=15, subchapterID=19, partID=12)],
+        "SUBPART": [unit("SUBPART", "1", chapterID=15, subchapterID=19, partID=12, subpartID=70), unit("APPENDIX", "1", hasChildren=False)],
+        "SECTION": [rule(1, "Leashes"), rule(2, "Reserved")],
+    }
+
+    def fetch(url):
+        path = tmp_path / str(len(list(tmp_path.iterdir())))
+        if "TreeViewData" in url:
+            path.write_text(json.dumps(answers[url.split("levelType=")[1].split("&")[0]]))
+        else:
+            words = "<p>3 CAR § 1-101. Leashes.</p><p>(a) A dog must be on a leash.</p><p>(b) At home it need not be.</p>" if url.endswith("sectionID=1") else ""
+            path.write_text(f"<html><body><h1>x</h1><div id='docxContent'>{words}</div><p>Notes</p></body></html>")
+        return path
+
+    s = Shelf(fetch)
+    (found,) = sites.arkansas(s)
+    assert (found.number, found.heading, found.text) == ("3 CAR § 1-101", "Leashes", "(a) A dog must be on a leash.\n(b) At home it need not be.")
+    assert [level.num for level in found.path] == ["3", "I", "A", "1", "1"] and s.gone == {"3 CAR § 1-102"}
+    assert found.url.endswith("levelType=section&titleID=3&chapterID=15&subChapterID=19&partID=12&subPartID=70&sectionID=1")
+
+
 def test_a_washington_chapter_too_long_for_the_site_is_read_by_section(tmp_path):
     def fetch(url):
         if url.endswith("full=true"):
@@ -539,3 +569,33 @@ def test_a_washington_chapter_too_long_for_the_site_is_read_by_section(tmp_path)
     s = Shelf(fetch)
     assert [(r.number, r.heading, r.text) for r in more.washington(s)] == [("1-02-010", "Length", "A leash must be short.")]
     assert s.listed == {"1-02-010"} and not s.unread
+
+
+def test_arkansas_reads_past_misprints_and_knows_a_repealed_rule():
+    def read(heading, page):
+        s = Shelf(None)
+        item = {"nodeCitation": "12 CAR § 1-129", "nodeText": heading}
+        return s, list(sites.arkansas_rule(s, html.fromstring(f"<html><body>{page}</body></html>"), item, (), "u"))
+
+    s, (rule,) = read("Right to carry", "<div id='docxContent'><p>12 CAR § 12-129. Right to carry.</p><p>An officer may.</p></div>")
+    assert rule.text == "An officer may."
+    s, (rule,) = read("Review\t(a) It is reviewed.", "<div id='docxContent'><p>12 CAR § 1-129. Review</p><p>(b) It is final.</p></div>")
+    assert (rule.heading, rule.text) == ("Review", "(a) It is reviewed.\n(b) It is final.")
+    s, rules = read("Transfers [Reserved]", "<div id='docxContent'><p>12 CAR § 1-129. Transfers [Reserved]</p></div>")
+    assert not rules and s.gone == {"12 CAR § 1-129"} and not s.listed
+    s, rules = read("Turf", "<div class='tab-content'><p>12 CAR § 1-129, concerning turf, was repealed by Ark. R. 2026-160.</p></div>")
+    assert not rules and s.gone == {"12 CAR § 1-129"}
+    s, rules = read("Turf", "<div class='tab-content'><p>Authority: Arkansas Code</p></div>")
+    assert not rules and s.listed == {"12 CAR § 1-129"}  # no words and no reason: missing
+
+
+def test_a_site_that_refuses_stops_only_its_own_load(monkeypatch, tmp_path):
+    request = httpx.Request("GET", "https://example.test/rules")
+
+    def refused(*_):
+        raise httpx.HTTPStatusError("403 Forbidden", request=request, response=httpx.Response(403, request=request))
+
+    monkeypatch.setattr(cli, "source", refused)
+    with pytest.raises(OSError, match="403 Forbidden") as error:
+        cli.load_one(tmp_path, "UT-regulations", 0.05)
+    assert "403 Forbidden" in str(pickle.loads(pickle.dumps(error.value)))  # it can travel between processes

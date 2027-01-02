@@ -139,33 +139,38 @@ under "Words to know" come from the lists in `app/services/legal_words.py`, whic
 editor can add to. A part that does not pass the checks is shown "In the law's own
 words", so a doubtful rewrite is never presented as if it were right.
 
-Accuracy, on 100 laws that were not used to build the method, each read against the law
-by one reader (Claude, not a lawyer):
+Accuracy, on two sets of 100 laws that were not used to build the method, each read against
+the law by one reader (Claude, not a lawyer):
 
-| Result | Laws |
-|---|---|
-| Accurate, nothing to change | 71 |
-| Accurate, wording or layout could be better | 21 |
-| Wrong or misleading | 4 |
-| Nothing saved, write the summary by hand | 4 |
+| Result | First 100 | Second 100 |
+|---|---|---|
+| Accurate, nothing to change | 71 | 61 |
+| Accurate, wording or layout could be better | 21 | 27 |
+| Wrong or misleading | 4 | 10 |
+| Nothing saved, write the summary by hand | 4 | 2 |
+| **Accurate in all** | **92** | **88** |
 
-So 92 of 100 laws got an accurate summary, or 92 of the 96 that were written (96%). The
-goal was 97 of 100, and this misses it. With 100 laws the true rate could be anywhere from
-about 85% to 96%. The four wrong ones:
+The goal was 97 of 100, and both sets miss it. With 100 laws the true rate could be anywhere
+from about 85% to 96% for the first set and 80% to 93% for the second, so the two do not show
+a change. What was wrong:
 
-- the words a warning sign must show were cut (the rules now check this; the model was not
-  run again after that change);
-- a ban on part of a repair lien was given as a ban on all of it;
-- "except as otherwise provided" was dropped, so a time limit read as fixed;
-- the right to answer as if a sealed arrest never happened was given only as a right to
-  answer questions about it.
+- a condition was told as a fact, or a rule about some people as a rule about all of them;
+- "fails to do A and B" was told as failing at both;
+- a duty was given to the wrong party;
+- a list lost its opening words, so an item read as an order;
+- "except as otherwise provided", or part of a warning, was left out;
+- a word was explained in a sense it does not have in that law, such as "estate" in land.
 
-The rules do not catch the last three kinds, so a person must compare every draft with its
-law. Thirteen of the 96 summaries show at least one part in the law's own words. The middle
-reading grade was 11.3, against 18.1 for the laws. The longest law was about 3,400
-characters; longer ones are not tested. A draft took 3 to 4 minutes on average, and up to 14,
-on a 4-core computer. The test ran the model file inside Python, not through the server
-command above.
+The rules, word lists and prompts were changed after each set. The 12 laws that failed in the
+second set, and 13 that had not, were then drafted again: 23 of the 25 came out accurate, and the last two did
+after one more fix each. Those laws were used to make the changes, so that is a check of the
+fixes, not a new score. Expect about one draft in ten to be
+wrong, and compare every draft with its law.
+
+The middle reading grade in the first set was 11.3, against 18.1 for the laws. The longest law
+was about 3,400 characters; longer ones are not tested. A draft took 3 to 4 minutes on average,
+and up to 14, on a 4-core computer. The test ran the model file inside Python, not through the
+server command above.
 
 The review page also compares the numbers in a summary with those in the law
 (`app/services/summary_check.py`) and lists any that do not match.

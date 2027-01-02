@@ -242,6 +242,7 @@ def test_a_citation_that_ends_in_a_note_is_still_found(db_session):
     ("ARSD 20:14:10:07", "South Dakota", "s.d. admin. r. 20:14:10:07"),
     ("LAC 33:V.5117.A", "Louisiana", "la. admin. code tit. 33:v.5117"),
     ("18 AAC 60.200(b)", "Alaska", "alaska admin. code tit. 18 aac 60.200"),
+    ("17 CAR 350-302", "Arkansas", "17 car § 350-302"),
     ("103 KAR 8:160", "Kentucky", "103 kar 8:160"),
     ("K.A.R. 28-1-2", "Kansas", "kan. admin. regs. § 28-1-2"),
     ("Rule 64B8-9.007, F.A.C.", "Florida", "fla. admin. code r. 64b8-9.007"),
@@ -261,6 +262,6 @@ def test_state_rules_are_read_by_their_short_names(query, state, citation):
     assert read_state_citation(query) == (state, citation)
 
 
-@pytest.mark.parametrize("query", ["I broke my arm 2.5 years ago", "240 VAC 10-20 outlet", "fac 40 hours"])
+@pytest.mark.parametrize("query", ["I broke my arm 2.5 years ago", "240 VAC 10-20 outlet", "fac 40 hours", "2 car 10-20 accident"])
 def test_everyday_words_are_not_state_rules(query):
     assert read_state_citation(query) is None

@@ -38,6 +38,13 @@ Auto-deploys on every push to `master`.
 - Environment variables set on the service: `API_DATABASE_URL` (Neon pooled
   connection string), `API_ALLOWED_ORIGINS` (the two usalawexplained.com
   origins). `API_EMBEDDING_DIM` is no longer read and can be removed.
+- **When a new version takes over**, the API is gone for some seconds: on
+  2 January 2027, 38 of 100 searches failed in that gap. The site now asks
+  again for up to about 20 seconds (`real-client.ts`), so a reader waits
+  instead of seeing an error. To close the gap itself, set in the service's
+  settings: healthcheck path `/health` with the variable `PORT=8000`, and a few
+  seconds of overlap and draining. Railway no longer reads these from a file
+  in the repository (`railway.json` ended on 1 January 2027).
 - Verified end-to-end with real HTTP requests against real seeded data
   (`/health`, `/search`, `/jurisdictions`, `/statute/:id` all confirmed
   working) before and after the frontend was wired to it.

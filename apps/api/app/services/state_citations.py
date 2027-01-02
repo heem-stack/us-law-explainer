@@ -83,6 +83,7 @@ _RULES = [
         (_rules("IAC", r"iowa" + _CODE) + _SIGN + r"(\d+-\d+(?:\.\d+)?)\b(?!-)", "Iowa", "iowa admin. code r. {}"),
         (r"\b(\d+)\s*i\.?\s?a\.?\s?c\.?" + _SIGN + r"(\d+\.\d+)", "Iowa", "iowa admin. code r. {}-{}"),
         (_rules("LAC", r"(?:la\.|louisiana)" + _CODE + r"(?:\s?tit\.)?") + r"\s*(\d+:[IVXLC]+(?:\.\d+)?)\b", "Louisiana", "la. admin. code tit. {}"),
+        (r"\b(\d+)\s*(?-i:C\.?\s?A\.?\s?R\b)\.?" + _SIGN + r"(\d+-\d+\w*)", "Arkansas", "{} car § {}"),
         (r"\b(\d+)\s*a\.?\s?a\.?\s?c\.?" + _SIGN + r"(\d+(?:\.\d+)?)", "Alaska", "alaska admin. code tit. {} aac {}"),
         (r"\b(\d+)\s*k\.?\s?a\.?\s?r\.?\s*(\d+:\d+\w*)", "Kentucky", "{} kar {}"),
         (_rules("KAR", r"kan(?:sas|\.)?" + _CODE) + _NUMBER, "Kansas", "kan. admin. regs. § {}"),

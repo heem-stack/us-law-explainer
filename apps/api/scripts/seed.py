@@ -289,7 +289,11 @@ def run() -> None:
                 statute_version_id=sv_1983.id,
                 summary_text=(
                     "If a government official violates your constitutional rights while doing "
-                    "their job, you can sue them in court for damages."
+                    "their job, you can sue them in court for damages. You can sue:\n"
+                    "- a police officer; or\n"
+                    "- another person who used the power of the state, such as:\n"
+                    "  - a jail guard; or\n"
+                    "  - a school official."
                 ),
                 reading_grade_level=6.2,
                 model_used="claude-sonnet-5",

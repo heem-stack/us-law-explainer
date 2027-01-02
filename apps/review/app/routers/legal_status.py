@@ -25,7 +25,12 @@ from app.db import get_db
 from app.models import CaseStatuteImpact, CodeNode, StatuteVersion
 from app.schemas import CaseCandidateCreate
 from app.services.citations import CitationNotResolved, current_version, resolve_law
-from app.services.courtlistener import CourtListenerNotConfigured, lookup_citation
+from app.services.courtlistener import (
+    CourtListenerNotConfigured,
+    lookup_citation,
+    settle_by_choice,
+    settle_by_name,
+)
 from app.web import error_messages, templates
 
 router = APIRouter(prefix="/review/legal-status", tags=["legal-status-review"])
@@ -40,7 +45,7 @@ IMPACT_LABELS = {
 QUEUE_STATUS = {"waiting": "ai_candidate", "verified": "human_verified", "rejected": "rejected"}
 
 
-def _citation_check(impact: CaseStatuteImpact) -> dict:
+def _citation_check(impact: CaseStatuteImpact, chosen_id: str = "") -> dict:
     """Run (or report the absence of) the automated existence check for one row.
 
     Never raises: a missing/misconfigured CourtListener token, or a network
@@ -52,12 +57,15 @@ def _citation_check(impact: CaseStatuteImpact) -> dict:
         result = lookup_citation(impact.case_citation)
     except CourtListenerNotConfigured as exc:
         return {"status": "not_configured", "detail": str(exc)}
+    result = settle_by_name(result, impact.case_name, impact.decision_date)
+    result = settle_by_choice(result, chosen_id)
     return {
         "status": result.status,
         "found": result.found,
         "case_name": result.case_name,
         "absolute_url": result.absolute_url,
         "cluster_id": result.cluster_id,
+        "matches": result.matches,
     }
 
 
@@ -210,6 +218,7 @@ def submit_review(
     decision: Literal["verify", "reject", "reopen"] = Form(...),
     explanation: str = Form(""),
     notes: str = Form(""),
+    cluster_id: str = Form(""),
     reviewer: str = Depends(current_reviewer),
     db: Session = Depends(get_db),
 ):
@@ -247,11 +256,11 @@ def submit_review(
         # so a stale page can't be used to verify a citation that was never
         # actually confirmed to exist in this request. An ambiguous match blocks
         # too: "a case exists" is not "this specific cited case is confirmed".
-        check = _citation_check(impact)
+        check = _citation_check(impact, cluster_id)
         if check["status"] != "found" or not check.get("found"):
             reason = {
-                "ambiguous": "this citation matches more than one case on CourtListener. Reject it, then add the "
-                "case again with a more exact citation.",
+                "ambiguous": "this citation matches more than one case on CourtListener. Choose the right one "
+                "under step 1, or reject it if none is.",
                 "not_configured": "the CourtListener check is not set up (COURTLISTENER_API_KEY).",
                 "not_found": "CourtListener has no case with this citation. Reject it if the citation is wrong.",
             }.get(check["status"], "CourtListener could not be reached. Try again later.")

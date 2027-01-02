@@ -14,7 +14,9 @@ Free tier is 125 req/day authenticated, far too low for bulk verification at
 corpus scale (mvp-tech-spec.md §2) -- this client is meant for the editor's
 on-demand spot check inside the review queue, not for bulk ingestion.
 """
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, field, replace
+from datetime import date
 
 import httpx
 
@@ -27,6 +29,14 @@ class CourtListenerNotConfigured(Exception):
 
 
 @dataclass
+class CaseMatch:
+    cluster_id: str
+    case_name: str
+    date_filed: str  # "2021-06-23", or "" when CourtListener gives none
+    absolute_url: str | None
+
+
+@dataclass
 class CitationLookupResult:
     query: str
     found: bool
@@ -35,6 +45,7 @@ class CitationLookupResult:
     absolute_url: str | None
     status: str  # "found" | "not_found" | "ambiguous" | "error"
     raw: dict | None = None
+    matches: list[CaseMatch] = field(default_factory=list)
 
 
 def lookup_citation(citation_text: str, *, timeout: float = 10.0) -> CitationLookupResult:
@@ -66,10 +77,18 @@ def lookup_citation(citation_text: str, *, timeout: float = 10.0) -> CitationLoo
         )
 
     citations = payload if isinstance(payload, list) else payload.get("citations", [])
-    matches = []
+    matches: dict[str, CaseMatch] = {}
     for item in citations:
-        clusters = item.get("clusters") or []
-        matches.extend(clusters)
+        for cluster in item.get("clusters") or []:
+            if cluster.get("id") is None:
+                continue
+            match = CaseMatch(
+                cluster_id=str(cluster["id"]),
+                case_name=cluster.get("case_name") or cluster.get("caseName") or "",
+                date_filed=str(cluster.get("date_filed") or "")[:10],
+                absolute_url=cluster.get("absolute_url"),
+            )
+            matches.setdefault(match.cluster_id, match)
 
     if not matches:
         return CitationLookupResult(
@@ -77,13 +96,55 @@ def lookup_citation(citation_text: str, *, timeout: float = 10.0) -> CitationLoo
             absolute_url=None, status="not_found", raw=payload,
         )
 
-    first = matches[0]
-    return CitationLookupResult(
-        query=citation_text,
-        found=True,
-        cluster_id=str(first.get("id")) if first.get("id") is not None else None,
-        case_name=first.get("case_name") or first.get("caseName"),
-        absolute_url=first.get("absolute_url"),
-        status="ambiguous" if len(matches) > 1 else "found",
-        raw=payload,
+    result = CitationLookupResult(
+        query=citation_text, found=True, cluster_id=None, case_name=None, absolute_url=None,
+        status="ambiguous", raw=payload, matches=list(matches.values()),
     )
+    return _settled(result, result.matches[0]) if len(matches) == 1 else result
+
+
+def _settled(result: CitationLookupResult, match: CaseMatch) -> CitationLookupResult:
+    return replace(
+        result, status="found", cluster_id=match.cluster_id,
+        case_name=match.case_name, absolute_url=match.absolute_url,
+    )
+
+
+def _parties(case_name: str) -> list[set[str]]:
+    """The words naming each side: "Collins v. Yellen" gives [{"collins"}, {"yellen"}]."""
+    sides = re.split(r"\s+(?:v|vs)\.?\s+", case_name.lower())
+    ignored = {"the", "of", "and", "et", "al", "inc", "llc", "co", "corp", "ltd"}
+    return [set(re.findall(r"[a-z0-9]+", side.replace("'", "").replace("’", ""))) - ignored for side in sides]
+
+
+def same_case_name(one: str, other: str) -> bool:
+    """Whether both names have the same sides, allowing one to be the shorter form.
+
+    "Collins v. Yellen" is "Collins v. Yellen, Secretary of the Treasury". When in
+    doubt this says no, and the editor chooses.
+    """
+    first, second = _parties(one), _parties(other)
+    return len(first) == len(second) and all(a and b and (a <= b or b <= a) for a, b in zip(first, second))
+
+
+def settle_by_name(result: CitationLookupResult, case_name: str, decision_date: date) -> CitationLookupResult:
+    """Pick the one record that has the case's name, when a citation matches several.
+
+    CourtListener can hold the same decision twice, so records with that name count
+    as one case when they have the same date. Same name but different dates: only the
+    records from the day of the decision count. Anything else stays ambiguous.
+    """
+    if result.status != "ambiguous":
+        return result
+    named = [match for match in result.matches if same_case_name(match.case_name, case_name)]
+    if len(named) > 1 and (len({match.date_filed for match in named}) > 1 or not named[0].date_filed):
+        named = [match for match in named if match.date_filed == decision_date.isoformat()]
+    return _settled(result, named[0]) if named else result
+
+
+def settle_by_choice(result: CitationLookupResult, cluster_id: str) -> CitationLookupResult:
+    """The record an editor chose, if it is one of those CourtListener just returned."""
+    if result.status != "ambiguous":
+        return result
+    chosen = next((match for match in result.matches if match.cluster_id == cluster_id), None)
+    return _settled(result, chosen) if chosen else result

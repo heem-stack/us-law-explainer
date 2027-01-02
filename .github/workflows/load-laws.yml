@@ -68,7 +68,9 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils antiword libwpd-tools
           pip install -q ./apps/ingestion/engine
           read -ra codes <<< "$CODES"
-          law-engine load "${codes[@]}" --jobs 2
+          # timeout ends the engine and its workers. The step's own limit leaves them
+          # writing pages, and then the next step can't pack a folder that changes.
+          timeout --kill-after=30s 290m law-engine load "${codes[@]}" --jobs 2
           law-engine coverage
       - name: Keep the pages of an unfinished run
         if: ${{ !cancelled() && steps.load.outcome == 'failure' }}

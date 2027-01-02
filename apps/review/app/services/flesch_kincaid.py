@@ -13,7 +13,8 @@ than substituting for it* (mvp-tech-spec.md §6.1 step 2).
 """
 import re
 
-_SENTENCE_END_RE = re.compile(r"[.!?]+(?:\s|$)")
+# A line break ends a sentence too, so each item of a list counts as one.
+_SENTENCE_END_RE = re.compile(r"[.!?]+(?:\s|$)|\n+")
 _WORD_RE = re.compile(r"[A-Za-z]+(?:'[A-Za-z]+)?")
 _VOWEL_GROUP_RE = re.compile(r"[aeiouy]+")
 

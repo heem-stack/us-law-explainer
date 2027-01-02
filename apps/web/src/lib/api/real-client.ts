@@ -19,13 +19,36 @@ const SEARCH_PAGE_SIZE = 20;
 const SEARCH_MAX_OFFSET = 200;
 const CODE_PAGE_SIZE = 100;
 
+/** Waits between tries, in milliseconds. When a new version of the API takes
+ * over, nothing answers for up to about 20 seconds. */
+const RETRY_WAITS = [500, 1000, 2000, 3000, 4000, 5000, 5000];
+
+/** Whether the host answered because the API itself was not running. Its 404
+ * ("Application not found") must not pass for a law that does not exist. */
+const notRunning = (res: Response) => [502, 503, 504].includes(res.status) || res.headers.has("x-railway-fallback");
+
+async function request(url: string): Promise<Response> {
+  for (let tries = 0; ; tries++) {
+    const last = tries === RETRY_WAITS.length;
+    try {
+      const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
+      if (last || !notRunning(res)) return res;
+      await res.body?.cancel();
+    } catch (error) {
+      // A slow answer is not a missing one: asking again would double the wait.
+      if (last || (error instanceof Error && error.name === "TimeoutError")) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, RETRY_WAITS[tries]));
+  }
+}
+
 /** Null when the API says there is no such thing; throws when it fails. */
 async function fetchOrNull<T>(path: string): Promise<T | null> {
   const base = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
-  const res = await fetch(`${base}${path}`, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
+  const res = await request(`${base}${path}`);
   // 422 is an id that isn't an id at all, such as a mistyped address.
-  if (res.status === 404 || res.status === 422) return null;
-  if (!res.ok) throw new Error(`API request failed: ${path} -> ${res.status}`);
+  if (!notRunning(res) && (res.status === 404 || res.status === 422)) return null;
+  if (!res.ok || notRunning(res)) throw new Error(`API request failed: ${path} -> ${res.status}`);
   return res.json() as Promise<T>;
 }
 

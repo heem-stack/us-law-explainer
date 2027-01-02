@@ -19,4 +19,5 @@ EXPOSE 8000
 # available for `CREATE EXTENSION vector` in migration 0001 to succeed.
 # No access log: it would keep what people searched for (see the site's
 # privacy notice).
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"]
+# `exec` hands the stop signal to the API, so it finishes the searches under way.
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"]

@@ -258,3 +258,15 @@ Fixed:
 
 The 739 earlier questions, asked of the same local copy, give the same results as before, but for one: the Kansas furniture warranty question finds its
 law third instead of second.
+
+Live since 2 January 2027, and tested there the same day:
+
+- The 100 searches (93 with a known answer): right law first 81, first 3 91, first 10 92. No errors, typical page 1.2 s,
+  slowest 5.2 s. The one miss is the New Hampshire seat belt law, which we do not hold.
+- 456 topic searches for the nine states ("security deposit in Kansas"): the main law came first in all 456, by design.
+- 138 rules from 23 states, typed with their short names: all 138 first.
+- "Okla. Stat. tit. 47, § 11-902", which we do not hold, now finds nothing instead of unrelated laws.
+- A first run, started as the new version was going live, had 38 of 100 pages say the law database could not be reached.
+  The rerun minutes later had none. The likely cause is the switch to the new version, which was seen before.
+
+Still not held: New Hampshire seat belts, Tennessee homeschooling, Okla. Stat. tit. 47, § 11-902.
